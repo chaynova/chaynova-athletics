@@ -1,0 +1,309 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Shop | CHAYNOVA ATHLETICS</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f5f5f5;
+  color: #111;
+}
+
+header {
+  background: #111;
+  color: white;
+  padding: 22px;
+  text-align: center;
+}
+
+header h1 {
+  font-size: 25px;
+  letter-spacing: 2px;
+  margin: 0 0 12px;
+}
+
+header a {
+  color: white;
+  text-decoration: none;
+}
+
+.promotion {
+  background: #e4ef38;
+  padding: 35px 20px;
+  text-align: center;
+}
+
+.promotion h2 {
+  font-size: 42px;
+  margin: 10px 0;
+}
+
+.notice {
+  padding: 12px;
+  background: #fff3cd;
+  text-align: center;
+  font-size: 14px;
+}
+
+main {
+  max-width: 1100px;
+  margin: auto;
+  padding: 24px;
+}
+
+.products {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 20px;
+}
+
+.product, .cart {
+  background: white;
+  padding: 20px;
+  border-radius: 14px;
+  box-shadow: 0 2px 10px #0000000a;
+}
+
+.product-image {
+  height: 210px;
+  background: #ededed;
+  display: grid;
+  place-items: center;
+  color: #777;
+  border-radius: 8px;
+}
+
+.price {
+  font-size: 25px;
+  font-weight: bold;
+}
+
+.old-price {
+  color: #777;
+  text-decoration: line-through;
+}
+
+button {
+  background: #111;
+  color: white;
+  border: none;
+  padding: 13px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 15px;
+}
+
+.product button {
+  width: 100%;
+}
+
+button:disabled {
+  background: #aaa;
+  cursor: not-allowed;
+}
+
+.cart {
+  margin-top: 30px;
+}
+
+.cart-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 15px 0;
+  border-bottom: 1px solid #ddd;
+}
+
+.cart-row button {
+  padding: 8px 12px;
+}
+
+footer {
+  background: #111;
+  color: white;
+  padding: 25px;
+  text-align: center;
+  margin-top: 30px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>CHAYNOVA ATHLETICS</h1>
+  <a href="/">Home</a>
+  &nbsp; | &nbsp;
+  <a href="#cart">Cart (<span id="cartCount">0</span>)</a>
+</header>
+
+<section class="promotion">
+  <div>GRAND OPENING</div>
+  <h2>33.88% OFF</h2>
+  <p>December 19, 2026 – January 6, 2027</p>
+  <p>Performance. Comfort. Everyday Athletics.</p>
+</section>
+
+<div class="notice">
+  STORE PREVIEW — Sample products and prices.
+  Orders are not available yet.
+</div>
+
+<main>
+  <h2>Shop Our Collection</h2>
+  <div class="products" id="products"></div>
+
+  <section class="cart" id="cart">
+    <h2>Your Shopping Cart</h2>
+    <div id="cartItems"></div>
+
+    <p>Regular subtotal: <span id="regular">$0.00</span></p>
+    <p>Grand Opening savings: <span id="savings">$0.00</span></p>
+
+    <h2>Subtotal: <span id="total">$0.00</span></h2>
+
+    <p>Shipping and applicable taxes are not included.</p>
+
+    <button disabled>Checkout — Coming Soon</button>
+  </section>
+</main>
+
+<footer>
+  CHAYNOVA ATHLETICS<br>
+  Albany, New York, USA<br><br>
+  support@chaynova.com
+</footer>
+
+<script>
+const DISCOUNT = 0.3388;
+
+const products = [
+  {
+    id: "demo-1",
+    name: "Performance Polo",
+    size: "M",
+    color: "Blue",
+    price: 3000,
+    stock: 2
+  },
+  {
+    id: "demo-2",
+    name: "Long Sleeve Sports Shirt",
+    size: "M",
+    color: "Black",
+    price: 3500,
+    stock: 2
+  },
+  {
+    id: "demo-3",
+    name: "Athletic Polo",
+    size: "L",
+    color: "Navy",
+    price: 3000,
+    stock: 1
+  }
+];
+
+const cart = {};
+
+function money(cents) {
+  return "$" + (cents / 100).toFixed(2);
+}
+
+function salePrice(product) {
+  return Math.round(product.price * (1 - DISCOUNT));
+}
+
+function renderProducts() {
+  document.getElementById("products").innerHTML =
+    products.map(p => `
+      <article class="product">
+        <div class="product-image">Photo Coming Soon</div>
+        <h3>${p.name}</h3>
+        <p>Color: ${p.color} | Size: ${p.size}</p>
+        <p class="old-price">${money(p.price)}</p>
+        <p class="price">${money(salePrice(p))}</p>
+        <p>${p.stock - (cart[p.id] || 0)} available in preview</p>
+        <button
+          onclick="addItem('${p.id}')"
+          ${(cart[p.id] || 0) >= p.stock ? "disabled" : ""}>
+          Add to Cart
+        </button>
+      </article>
+    `).join("");
+}
+
+function addItem(id) {
+  const p = products.find(p => p.id === id);
+  if (!p || (cart[id] || 0) >= p.stock) return;
+
+  cart[id] = (cart[id] || 0) + 1;
+  render();
+}
+
+function removeItem(id) {
+  if (cart[id]) cart[id]--;
+  if (!cart[id]) delete cart[id];
+  render();
+}
+
+function renderCart() {
+  let count = 0;
+  let regular = 0;
+  let total = 0;
+  let html = "";
+
+  for (const p of products) {
+    const qty = cart[p.id] || 0;
+    if (!qty) continue;
+
+    count += qty;
+    regular += p.price * qty;
+    total += salePrice(p) * qty;
+
+    html += `
+      <div class="cart-row">
+        <div>
+          <strong>${p.name}</strong>
+          <p>${p.color} | Size ${p.size}</p>
+          ${money(salePrice(p) * qty)}
+        </div>
+        <div>
+          <button onclick="removeItem('${p.id}')">−</button>
+          ${qty}
+          <button onclick="addItem('${p.id}')"
+            ${qty >= p.stock ? "disabled" : ""}>+</button>
+        </div>
+      </div>
+    `;
+  }
+
+  document.getElementById("cartItems").innerHTML =
+    html || "<p>Your cart is empty.</p>";
+
+  document.getElementById("cartCount").textContent = count;
+  document.getElementById("regular").textContent = money(regular);
+  document.getElementById("savings").textContent = money(regular - total);
+  document.getElementById("total").textContent = money(total);
+}
+
+function render() {
+  renderProducts();
+  renderCart();
+}
+
+render();
+</script>
+
+</body>
+</html>
