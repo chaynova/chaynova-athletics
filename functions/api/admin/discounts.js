@@ -127,7 +127,14 @@ export async function onRequest(context) {
     const action = String(body.action || "")
       .trim().toUpperCase();
 
-    if (action === "CREATE") {
+    if (action === "CREATE" || action === "ACTIVATE") {
+  return json({
+    status: "error",
+    message: "Use the VIP Command Center to create or activate discount codes."
+  }, 403);
+}
+
+if (action === "CREATE") {
       const type = String(body.type || "")
         .trim().toUpperCase();
 
