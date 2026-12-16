@@ -463,6 +463,7 @@ function addItem(id) {
 
   resetShipping();
   render();
+  autoCalculateShipping();
 }
 
 function removeItem(id) {
@@ -471,6 +472,29 @@ function removeItem(id) {
 
   resetShipping();
   render();
+  autoCalculateShipping();
+}
+
+let shippingTimer;
+
+function autoCalculateShipping() {
+  clearTimeout(shippingTimer);
+
+  const zip = document.getElementById("zip").value.trim();
+  const city = document.getElementById("city").value.trim();
+  const state = document.getElementById("state")
+    .value.trim().toUpperCase();
+
+  if (
+    cartQuantity() > 0 &&
+    /^\d{5}$/.test(zip) &&
+    city &&
+    /^[A-Z]{2}$/.test(state)
+  ) {
+    shippingTimer = setTimeout(() => {
+      calculateShipping();
+    }, 1000);
+  }
 }
 
 function renderCart() {
