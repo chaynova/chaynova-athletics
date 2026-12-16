@@ -128,12 +128,129 @@ button:disabled {
   padding: 8px 12px;
 }
 
+.shipping-section {
+  border-top: 1px solid #ddd;
+  margin-top: 24px;
+  padding-top: 20px;
+}
+
+.address-grid {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+
+.address-grid label {
+  display: block;
+  font-size: 14px;
+  font-weight: bold;
+  margin-bottom: 7px;
+}
+
+.address-grid input {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 16px;
+}
+
+.calculate-button {
+  width: 100%;
+}
+
+.shipping-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  padding: 18px;
+  margin-top: 12px;
+  cursor: pointer;
+}
+
+.shipping-option.selected {
+  border: 2px solid #168553;
+  background: #f5fcf8;
+}
+
+.shipping-option input {
+  accent-color: #168553;
+}
+
+.shipping-description {
+  flex: 1;
+}
+
+.shipping-description p {
+  margin: 6px 0;
+  font-size: 14px;
+  color: #666;
+}
+
+.shipping-price {
+  font-size: 21px;
+  font-weight: bold;
+}
+
+.shipping-message {
+  font-size: 14px;
+  color: #666;
+  margin: 12px 0;
+}
+
+.order-summary {
+  border-top: 1px solid #ddd;
+  margin-top: 25px;
+  padding-top: 15px;
+}
+
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  margin: 12px 0;
+}
+
+.grand-total {
+  font-size: 23px;
+  font-weight: bold;
+  border-top: 1px solid #ddd;
+  padding-top: 15px;
+}
+
+.checkout-button {
+  width: 100%;
+  margin-top: 12px;
+}
+
+.small-note {
+  font-size: 13px;
+  color: #666;
+}
+
 footer {
   background: #111;
   color: white;
   padding: 25px;
   text-align: center;
   margin-top: 30px;
+}
+
+@media (max-width: 600px) {
+  .address-grid {
+    grid-template-columns: 1fr;
+  }
+
+  main {
+    padding: 15px;
+  }
+
+  .promotion h2 {
+    font-size: 35px;
+  }
 }
 </style>
 </head>
@@ -172,9 +289,90 @@ footer {
 
     <h2>Subtotal: <span id="total">$0.00</span></h2>
 
-    <p>Shipping and applicable taxes are not included.</p>
+    <section class="shipping-section">
+      <h2>Shipping Destination</h2>
 
-    <button disabled>Checkout — Coming Soon</button>
+      <p class="small-note">
+        TEST MODE — Estimated shipping rates only.
+        United States shipping.
+      </p>
+
+      <div class="address-grid">
+        <div>
+          <label for="zip">ZIP Code</label>
+          <input id="zip"
+            type="text"
+            inputmode="numeric"
+            autocomplete="postal-code"
+            maxlength="5"
+            placeholder="50158">
+        </div>
+
+        <div>
+          <label for="city">City</label>
+          <input id="city"
+            type="text"
+            autocomplete="address-level2"
+            placeholder="Marshalltown">
+        </div>
+
+        <div>
+          <label for="state">State</label>
+          <input id="state"
+            type="text"
+            autocomplete="address-level1"
+            maxlength="2"
+            placeholder="IA">
+        </div>
+      </div>
+
+      <button id="calculateButton"
+        class="calculate-button"
+        onclick="calculateShipping()" disabled>
+        Calculate Shipping
+      </button>
+
+      <div id="shippingMessage"
+        class="shipping-message"
+        role="status"></div>
+
+      <div id="shippingOptions"></div>
+    </section>
+
+    <section class="order-summary">
+      <h2>Order Summary</h2>
+
+      <div class="summary-row">
+        <span>Merchandise subtotal</span>
+        <span id="summarySubtotal">$0.00</span>
+      </div>
+
+      <div class="summary-row">
+        <span>Shipping</span>
+        <span id="summaryShipping">Not calculated</span>
+      </div>
+
+      <div class="summary-row">
+        <span>Sales tax</span>
+        <span>Not calculated</span>
+      </div>
+
+      <div class="summary-row grand-total">
+        <span>Estimated total</span>
+        <span id="grandTotal">$0.00</span>
+      </div>
+
+      <p class="small-note">
+        Estimated total excludes applicable sales tax
+        and any shipping charges not yet calculated.
+        Delivery dates are not guaranteed.
+      </p>
+
+      <button class="checkout-button" disabled>
+        Checkout — Coming Soon
+      </button>
+    </section>
+
   </section>
 </main>
 
@@ -216,12 +414,26 @@ const products = [
 
 const cart = {};
 
+let shippingRates = [];
+let selectedShipping = null;
+let shippingRequest = 0;
+
 function money(cents) {
   return "$" + (cents / 100).toFixed(2);
 }
 
 function salePrice(product) {
   return Math.round(product.price * (1 - DISCOUNT));
+}
+
+function cartQuantity() {
+  return Object.values(cart).reduce((a, b) => a + b, 0);
+}
+
+function cartSubtotal() {
+  return products.reduce((total, p) => {
+    return total + salePrice(p) * (cart[p.id] || 0);
+  }, 0);
 }
 
 function renderProducts() {
@@ -248,12 +460,16 @@ function addItem(id) {
   if (!p || (cart[id] || 0) >= p.stock) return;
 
   cart[id] = (cart[id] || 0) + 1;
+
+  resetShipping();
   render();
 }
 
 function removeItem(id) {
   if (cart[id]) cart[id]--;
   if (!cart[id]) delete cart[id];
+
+  resetShipping();
   render();
 }
 
@@ -295,12 +511,228 @@ function renderCart() {
   document.getElementById("regular").textContent = money(regular);
   document.getElementById("savings").textContent = money(regular - total);
   document.getElementById("total").textContent = money(total);
+
+  document.getElementById("calculateButton").disabled =
+    count === 0;
+}
+
+function resetShipping() {
+  shippingRequest++;
+  shippingRates = [];
+  selectedShipping = null;
+
+  document.getElementById("shippingOptions").replaceChildren();
+
+  document.getElementById("shippingMessage").textContent =
+    cartQuantity() > 0
+      ? "Calculate shipping for your current order."
+      : "";
+
+  const button = document.getElementById("calculateButton");
+
+  button.disabled = cartQuantity() === 0;
+  button.textContent = "Calculate Shipping";
+
+  updateSummary();
+}
+
+async function calculateShipping() {
+  const zip = document.getElementById("zip").value.trim();
+  const city = document.getElementById("city").value.trim();
+  const state = document.getElementById("state")
+    .value.trim().toUpperCase();
+
+  const quantity = cartQuantity();
+
+  const message = document.getElementById("shippingMessage");
+  const button = document.getElementById("calculateButton");
+
+  if (quantity === 0) {
+    message.textContent = "Please add an item to your cart.";
+    return;
+  }
+
+  if (!/^\d{5}$/.test(zip) ||
+      !city ||
+      !/^[A-Z]{2}$/.test(state)) {
+    message.textContent =
+      "Please enter a valid ZIP code, city and state.";
+    return;
+  }
+
+  if (quantity > 6) {
+    message.textContent =
+      "Please contact support for orders above 6 items.";
+    return;
+  }
+
+  resetShipping();
+
+  const requestId = shippingRequest;
+
+  button.disabled = true;
+  button.textContent = "Calculating...";
+  message.textContent = "Getting USPS shipping rates...";
+
+  try {
+    const params = new URLSearchParams({
+      zip,
+      city,
+      state,
+      quantity: String(quantity)
+    });
+
+    const response = await fetch(
+      "/api/shipping?" + params.toString(),
+      { cache: "no-store" }
+    );
+
+    const data = await response.json();
+
+    if (requestId !== shippingRequest) return;
+
+    if (!response.ok || data.status !== "success") {
+      throw new Error(
+        data.message ||
+        data.error ||
+        "Unable to calculate shipping."
+      );
+    }
+
+    shippingRates = (data.rates || []).filter(rate =>
+      ["usps_ground_advantage", "usps_priority"]
+        .includes(rate.service_code) &&
+      rate.currency === "USD" &&
+      Number.isFinite(Number(rate.amount)) &&
+      Number(rate.amount) > 0
+    );
+
+    if (!shippingRates.length) {
+      throw new Error("No shipping rates are available.");
+    }
+
+    shippingRates.sort((a, b) =>
+      Number(b.service_code === "usps_ground_advantage") -
+      Number(a.service_code === "usps_ground_advantage")
+    );
+
+    selectedShipping = shippingRates.find(rate =>
+      rate.service_code === "usps_ground_advantage"
+    ) || shippingRates[0];
+
+    message.textContent =
+      `${data.package} | ${data.weight_oz} oz | ${data.mode} MODE`;
+
+    renderShippingOptions();
+    updateSummary();
+
+  } catch (error) {
+    if (requestId !== shippingRequest) return;
+
+    shippingRates = [];
+    selectedShipping = null;
+
+    message.textContent =
+      error.message || "Shipping is temporarily unavailable.";
+
+    updateSummary();
+
+  } finally {
+    if (requestId === shippingRequest) {
+      button.disabled = cartQuantity() === 0;
+      button.textContent = "Calculate Shipping";
+    }
+  }
+}
+
+function renderShippingOptions() {
+  const container = document.getElementById("shippingOptions");
+
+  container.replaceChildren();
+
+  shippingRates.forEach(rate => {
+    const standard =
+      rate.service_code === "usps_ground_advantage";
+
+    const selected = rate === selectedShipping;
+
+    const label = document.createElement("label");
+
+    label.className =
+      "shipping-option" + (selected ? " selected" : "");
+
+    const radio = document.createElement("input");
+
+    radio.type = "radio";
+    radio.name = "shippingService";
+    radio.checked = selected;
+
+    radio.addEventListener("change", () => {
+      selectedShipping = rate;
+      renderShippingOptions();
+      updateSummary();
+    });
+
+    const description = document.createElement("div");
+    description.className = "shipping-description";
+
+    const title = document.createElement("strong");
+
+    title.textContent = standard
+      ? "Standard Shipping — Default"
+      : "Priority Shipping";
+
+    const service = document.createElement("p");
+
+    service.textContent = standard
+      ? "USPS Ground Advantage"
+      : "USPS Priority Mail";
+
+    const delivery = document.createElement("p");
+
+    delivery.textContent = rate.estimated_days
+      ? `Estimated delivery: ${rate.estimated_days} days`
+      : "Delivery estimate unavailable";
+
+    const price = document.createElement("span");
+
+    price.className = "shipping-price";
+    price.textContent =
+      money(Math.round(Number(rate.amount) * 100));
+
+    description.append(title, service, delivery);
+    label.append(radio, description, price);
+    container.append(label);
+  });
+}
+
+function updateSummary() {
+  const subtotal = cartSubtotal();
+
+  const shipping = selectedShipping
+    ? Math.round(Number(selectedShipping.amount) * 100)
+    : 0;
+
+  document.getElementById("summarySubtotal").textContent =
+    money(subtotal);
+
+  document.getElementById("summaryShipping").textContent =
+    selectedShipping ? money(shipping) : "Not calculated";
+
+  document.getElementById("grandTotal").textContent =
+    money(subtotal + shipping);
 }
 
 function render() {
   renderProducts();
   renderCart();
+  updateSummary();
 }
+
+["zip", "city", "state"].forEach(id => {
+  document.getElementById(id)
+    .addEventListener("input", resetShipping);
+});
 
 render();
 </script>
