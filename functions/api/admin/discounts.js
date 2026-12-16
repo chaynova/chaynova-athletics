@@ -42,15 +42,27 @@ async function authenticate(request, env) {
   return difference === 0;
 }
 
-function generateCode(type) {
-  const bytes = crypto.getRandomValues(new Uint8Array(10));
+async function generateCode(db, type) {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const prefix = type === "TRAVEL" ? "CT" : "CP";
 
-  const random = Array.from(bytes)
-    .map(b => b.toString(16).padStart(2, "0"))
-    .join("")
-    .toUpperCase();
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const bytes = crypto.getRandomValues(new Uint8Array(7));
 
-  return (type === "TRAVEL" ? "CT" : "CP") + random;
+    const code = prefix + Array.from(bytes)
+      .map(b => alphabet[b % alphabet.length])
+      .join("");
+
+    const existing = await db.prepare(
+      "SELECT id FROM discount_codes WHERE code = ?"
+    ).bind(code).first();
+
+    if (!existing) {
+      return code;
+    }
+  }
+
+  throw new Error("Unable to generate unique discount code.");
 }
 
 export async function onRequest(context) {
@@ -152,7 +164,7 @@ export async function onRequest(context) {
         expiresAt = date.toISOString();
       }
 
-      const code = generateCode(type);
+      const code = await generateCode(db, type);
       const freeShipping = type === "TRAVEL" ? 1 : 0;
 
       const deliveryMethod =
