@@ -54,14 +54,27 @@ function normalizePhone(value) {
   return /^\d{10}$/.test(phone) ? "+1" + phone : null;
 }
 
-function generateCode(type) {
-  const bytes = crypto.getRandomValues(new Uint8Array(10));
+async function generateCode(db, type) {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const prefix = type === "TRAVEL" ? "CT" : "CP";
 
-  return (type === "TRAVEL" ? "CT" : "CP") +
-    Array.from(bytes)
-      .map(b => b.toString(16).padStart(2, "0"))
-      .join("")
-      .toUpperCase();
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const bytes = crypto.getRandomValues(new Uint8Array(7));
+
+    const code = prefix + Array.from(bytes)
+      .map(b => alphabet[b % alphabet.length])
+      .join("");
+
+    const existing = await db.prepare(
+      "SELECT id FROM discount_codes WHERE code = ?"
+    ).bind(code).first();
+
+    if (!existing) {
+      return code;
+    }
+  }
+
+  throw new Error("Unable to generate unique discount code.");
 }
 
 const SELECT_CODES = `
@@ -344,7 +357,7 @@ export async function onRequest(context) {
         return fail("Grand Opening invitation period has ended.");
       }
 
-      const code = generateCode(type);
+     const code = await generateCode(db, type);
 
       // Atomic customer and discount creation
       await db.batch([
@@ -457,7 +470,7 @@ export async function onRequest(context) {
       }
 
       const type = action === "P" ? "PRIVATE" : "TRAVEL";
-      const newCode = generateCode(type);
+      const newCode = await generateCode(db, type);
 
       await codeStatement(
         db, row.customer_id, type, newCode
