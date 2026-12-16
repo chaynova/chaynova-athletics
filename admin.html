@@ -1,0 +1,857 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>CHAYNOVA | VIP Command Center</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #0b0b0b;
+    color: #ffffff;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+header {
+    padding: 25px;
+    border-bottom: 1px solid #303030;
+    background: #111;
+}
+
+.brand {
+    font-size: 26px;
+    font-weight: 900;
+    letter-spacing: 4px;
+}
+
+.subtitle {
+    color: #999;
+    font-size: 11px;
+    letter-spacing: 3px;
+    margin-top: 6px;
+}
+
+main {
+    max-width: 1200px;
+    margin: auto;
+    padding: 20px;
+}
+
+.panel {
+    background: #151515;
+    border: 1px solid #303030;
+    border-radius: 12px;
+    padding: 22px;
+    margin-bottom: 20px;
+}
+
+.login {
+    max-width: 440px;
+    margin: 70px auto;
+}
+
+h1, h2, h3 {
+    margin-top: 0;
+}
+
+label {
+    display: block;
+    color: #bbb;
+    font-size: 13px;
+    margin: 12px 0 6px;
+}
+
+input, select, textarea {
+    width: 100%;
+    background: #080808;
+    color: white;
+    border: 1px solid #444;
+    border-radius: 7px;
+    padding: 13px;
+    font-size: 15px;
+}
+
+button {
+    border: 1px solid #444;
+    background: #262626;
+    color: white;
+    padding: 11px 15px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-weight: bold;
+    margin: 5px 3px 5px 0;
+}
+
+button:hover {
+    background: #444;
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: wait;
+}
+
+.primary {
+    background: #fff;
+    color: #000;
+    border-color: #fff;
+}
+
+.primary:hover {
+    background: #ccc;
+}
+
+.full {
+    width: 100%;
+    margin-top: 15px;
+}
+
+.danger {
+    color: #ff7777;
+}
+
+.green {
+    color: #70df9b;
+}
+
+.muted {
+    color: #999;
+    font-size: 13px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.stat {
+    background: #181818;
+    border: 1px solid #333;
+    border-radius: 10px;
+    padding: 20px;
+}
+
+.stat strong {
+    display: block;
+    font-size: 30px;
+    margin-top: 10px;
+}
+
+.columns {
+    display: grid;
+    grid-template-columns: 1fr 1.5fr;
+    gap: 20px;
+    align-items: start;
+}
+
+.customer {
+    border: 1px solid #333;
+    border-radius: 9px;
+    padding: 16px;
+    margin-top: 15px;
+}
+
+.code-card {
+    background: #090909;
+    border-radius: 8px;
+    padding: 13px;
+    margin-top: 12px;
+}
+
+.code-text {
+    font-family: monospace;
+    overflow-wrap: anywhere;
+    color: #ddd;
+    margin: 10px 0;
+}
+
+.toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: #080808;
+    border-radius: 8px;
+    padding: 15px;
+    font-size: 13px;
+}
+
+.notice {
+    padding: 12px;
+    border: 1px solid #444;
+    border-radius: 8px;
+    margin-bottom: 15px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+footer {
+    text-align: center;
+    padding: 25px;
+    color: #666;
+    font-size: 12px;
+}
+
+@media (max-width: 800px) {
+    .columns {
+        grid-template-columns: 1fr;
+    }
+
+    .grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    main {
+        padding: 12px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="brand">CHAYNOVA</div>
+    <div class="subtitle">ATHLETICS | ADMINISTRATION</div>
+</header>
+
+<main>
+
+<section id="loginPanel" class="panel login">
+    <h2>Administrator Login</h2>
+    <p class="muted">Authorized personnel only.</p>
+
+    <form id="loginForm">
+        <label for="secret">Administrator secret</label>
+        <input id="secret" type="password"
+               autocomplete="off" required>
+
+        <button class="primary full" type="submit">
+            Sign In
+        </button>
+    </form>
+
+    <p id="loginMessage" role="alert"></p>
+</section>
+
+<div id="dashboard" hidden>
+
+    <div class="toolbar">
+        <div>
+            <h1>VIP Command Center</h1>
+            <p class="muted">
+                Grand Opening: Dec 19, 2026 – Jan 6, 2027
+            </p>
+        </div>
+
+        <button id="logoutButton">Sign Out</button>
+    </div>
+
+    <div id="notice" class="notice" role="status" hidden></div>
+
+    <div class="grid">
+        <div class="stat">
+            <span class="muted">VIP Customers</span>
+            <strong id="customerCount">0</strong>
+        </div>
+
+        <div class="stat">
+            <span class="muted">Enabled VIP Codes</span>
+            <strong id="activeCount">0</strong>
+        </div>
+
+        <div class="stat">
+            <span class="muted">PRIVATE Codes</span>
+            <strong id="privateCount">0</strong>
+        </div>
+
+        <div class="stat">
+            <span class="muted">TRAVEL Codes</span>
+            <strong id="travelCount">0</strong>
+        </div>
+    </div>
+
+    <div class="columns">
+
+        <section class="panel">
+            <h2>Register VIP</h2>
+
+            <form id="registerForm">
+
+                <label>Full Name *</label>
+                <input id="fullName" required>
+
+                <label>Phone Number *</label>
+                <input id="phone" type="tel"
+                       placeholder="5185550100" required>
+
+                <label>Email (Optional)</label>
+                <input id="email" type="email">
+
+                <label>Street Address (Optional)</label>
+                <input id="address">
+
+                <label>City State ZIP (Optional)</label>
+                <input id="location"
+                       placeholder="Albany NY 12206">
+
+                <label>Discount Type</label>
+                <select id="discountType">
+                    <option value="P">
+                        PRIVATE — 66.33% OFF + USPS
+                    </option>
+                    <option value="T">
+                        TRAVEL — 66.33% OFF + Free Delivery
+                    </option>
+                </select>
+
+                <button class="primary full" type="submit">
+                    Register & Generate Code
+                </button>
+
+            </form>
+        </section>
+
+        <section class="panel">
+            <h2>VIP Customers</h2>
+
+            <form id="searchForm">
+                <input id="searchInput"
+                       placeholder="Name, phone, email or code">
+
+                <button type="submit">Search</button>
+                <button type="button" id="allButton">All</button>
+                <button type="button" id="privateButton">PRIVATE</button>
+                <button type="button" id="travelButton">TRAVEL</button>
+            </form>
+
+            <p id="resultCount" class="muted"></p>
+
+            <div id="customerList"></div>
+        </section>
+
+    </div>
+
+    <section id="invitationPanel" class="panel" hidden>
+        <h2>Invitation Preview</h2>
+
+        <p class="muted">
+            Manual invitation only. No SMS has been sent.
+            Send only to customers who have agreed to receive messages.
+        </p>
+
+        <textarea id="invitationText" rows="10" readonly></textarea>
+
+        <button id="copyInvitation" class="primary">
+            Copy Invitation
+        </button>
+
+        <button id="closeInvitation">Close</button>
+    </section>
+
+    <section class="panel">
+        <h2>Manual Command Center</h2>
+
+        <form id="commandForm">
+            <input id="commandInput" placeholder="VIP/HELP" required>
+
+            <button class="primary" type="submit">
+                Execute Command
+            </button>
+
+            <button type="button" id="helpButton">
+                Command Help
+            </button>
+        </form>
+
+        <pre id="commandOutput">Ready.</pre>
+    </section>
+
+</div>
+
+</main>
+
+<footer>
+    CHAYNOVA ATHLETICS © 2026
+</footer>
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+let adminSecret = "";
+let sessionVersion = 0;
+let busy = false;
+
+const API = "/api/admin/vip";
+
+async function api(command) {
+    const version = sessionVersion;
+
+    if (!adminSecret) {
+        throw new Error("Please sign in.");
+    }
+
+    const response = await fetch(API, {
+        method: "POST",
+        cache: "no-store",
+        credentials: "same-origin",
+        headers: {
+            "Authorization": "Bearer " + adminSecret,
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ command })
+    });
+
+    const data = await response.json();
+
+    if (version !== sessionVersion) {
+        throw new Error("Session ended.");
+    }
+
+    if (response.status === 401) {
+        logout();
+        throw new Error("Invalid administrator secret.");
+    }
+
+    if (!response.ok || data.status !== "success") {
+        throw new Error(data.message || data.error || "Request failed.");
+    }
+
+    return data;
+}
+
+function notify(message, error = false) {
+    $("notice").hidden = false;
+    $("notice").textContent = message;
+    $("notice").style.color = error ? "#ff7777" : "#70df9b";
+}
+
+function logout() {
+    sessionVersion++;
+    adminSecret = "";
+
+    $("dashboard").hidden = true;
+    $("loginPanel").hidden = false;
+    $("secret").value = "";
+    $("loginMessage").textContent = "";
+    $("customerList").replaceChildren();
+    $("commandOutput").textContent = "Ready.";
+    $("invitationText").value = "";
+    $("invitationPanel").hidden = true;
+    $("notice").textContent = "";
+    $("notice").hidden = true;
+    $("registerForm").reset();
+    $("searchForm").reset();
+    $("commandForm").reset();
+    $("resultCount").textContent = "";
+
+    ["customerCount", "activeCount", "privateCount", "travelCount"]
+        .forEach(id => $(id).textContent = "0");
+}
+
+async function run(task) {
+    if (busy) return;
+
+    busy = true;
+
+    const version = sessionVersion;
+    const buttons = [...$("dashboard").querySelectorAll("button")]
+        .filter(button => button.id !== "logoutButton");
+
+    buttons.forEach(button => button.disabled = true);
+
+    try {
+        await task();
+    } catch (error) {
+        if (version === sessionVersion) {
+            notify(error.message, true);
+        }
+    } finally {
+        busy = false;
+        buttons.forEach(button => button.disabled = false);
+    }
+}
+
+function makeElement(tag, text, className) {
+    const element = document.createElement(tag);
+
+    if (text !== undefined) {
+        element.textContent = text;
+    }
+
+    if (className) {
+        element.className = className;
+    }
+
+    return element;
+}
+
+function makeButton(text, action, className) {
+    const button = makeElement("button", text, className);
+
+    button.type = "button";
+    button.addEventListener("click", action);
+
+    return button;
+}
+
+function showInvitation(message) {
+    $("invitationText").value = message;
+    $("invitationPanel").hidden = false;
+    $("invitationPanel").scrollIntoView({
+        behavior: "smooth"
+    });
+}
+
+function invitationFor(row) {
+    const shipping = row.type === "TRAVEL"
+        ? "Free CHAYNOVA delivery in eligible areas."
+        : "USPS shipping charges apply.";
+
+    return [
+        "Hi " + row.full_name + "!",
+        "CHAYNOVA ATHLETICS invites you to our Grand Opening.",
+        "Enjoy " + row.discount_percent + "% OFF merchandise.",
+        shipping,
+        "Your exclusive code: " + row.code,
+        "Shop: https://chaynova.com/shop.html",
+        "Valid Dec 19, 2026 through Jan 6, 2027.",
+        "Phone verification required at checkout.",
+        "Reply STOP to opt out."
+    ].join("\n");
+}
+
+function updateStats(rows) {
+    const vipRows = rows.filter(row => row.customer_id);
+
+    $("customerCount").textContent =
+        new Set(vipRows.map(row => row.customer_id)).size;
+
+    $("activeCount").textContent =
+        vipRows.filter(row =>
+            Number(row.active) === 1 &&
+            Number(row.customer_active) === 1
+        ).length;
+
+    $("privateCount").textContent =
+        vipRows.filter(row => row.type === "PRIVATE").length;
+
+    $("travelCount").textContent =
+        vipRows.filter(row => row.type === "TRAVEL").length;
+}
+
+function renderCustomers(rows) {
+    const list = $("customerList");
+    list.replaceChildren();
+
+    const groups = new Map();
+
+    for (const row of rows) {
+        if (!row.customer_id) continue;
+
+        if (!groups.has(row.customer_id)) {
+            groups.set(row.customer_id, []);
+        }
+
+        groups.get(row.customer_id).push(row);
+    }
+
+    $("resultCount").textContent =
+        groups.size + " customer(s) in results";
+
+    if (!groups.size) {
+        list.append(makeElement("p", "No VIP customers found.", "muted"));
+        return;
+    }
+
+    for (const codes of groups.values()) {
+        const customer = codes[0];
+
+        const card = makeElement("div", undefined, "customer");
+
+        card.append(
+            makeElement("h3", customer.full_name),
+            makeElement("p", customer.phone, "muted")
+        );
+
+        if (customer.email) {
+            card.append(makeElement("p", customer.email, "muted"));
+        }
+
+        const address = [
+            customer.street_address,
+            customer.city,
+            customer.state,
+            customer.zip
+        ].filter(Boolean).join(" ");
+
+        if (address) {
+            card.append(makeElement("p", address, "muted"));
+        }
+
+        card.append(
+            makeButton("New PRIVATE", () =>
+                run(() => execute("VIP/" + customer.code + "/P"))
+            ),
+            makeButton("New TRAVEL", () =>
+                run(() => execute("VIP/" + customer.code + "/T"))
+            )
+        );
+
+        for (const row of codes) {
+            const codeCard = makeElement("div", undefined, "code-card");
+            const enabled = Number(row.active) === 1;
+            const customerEnabled = Number(row.customer_active) === 1;
+
+            let status = "Enabled";
+
+            if (!enabled || !customerEnabled) {
+                status = "Disabled";
+            } else if (Number(row.used_count) >= Number(row.max_uses)) {
+                status = "Used";
+            } else if (row.expires_at && Date.parse(row.expires_at) <= Date.now()) {
+                status = "Expired";
+            } else if (row.starts_at && Date.parse(row.starts_at) > Date.now()) {
+                status = "Scheduled";
+            }
+
+            codeCard.append(
+                makeElement("strong",
+                    row.type + " — " + row.discount_percent + "% OFF"),
+
+                makeElement("p", status,
+                    enabled && customerEnabled ? "green" : "danger"),
+
+                makeElement("div", row.code, "code-text"),
+
+                makeElement("p",
+                    row.type === "TRAVEL"
+                        ? "Free CHAYNOVA delivery"
+                        : "Paid USPS shipping",
+                    "muted"),
+
+                makeElement("p",
+                    "Used: " + row.used_count + " / " + row.max_uses,
+                    "muted")
+            );
+
+            codeCard.append(
+                makeButton("Copy Code", async () => {
+                    try {
+                        await navigator.clipboard.writeText(row.code);
+                        notify("Discount code copied.");
+                    } catch {
+                        notify("Unable to copy. Select the code manually.", true);
+                    }
+                }),
+
+                makeButton("Invitation", () => {
+                    showInvitation(invitationFor(row));
+                }),
+
+                makeButton("Details", () =>
+                    run(() => execute("VIP/" + row.code + "/INFO", false))
+                ),
+
+                makeButton(
+                    enabled ? "Deactivate" : "Activate",
+                    () => {
+                        const action = enabled ? "OFF" : "ON";
+
+                        if (confirm(
+                            (enabled ? "Deactivate " : "Activate ") +
+                            row.code + "?"
+                        )) {
+                            run(() => execute(
+                                "VIP/" + row.code + "/" + action
+                            ));
+                        }
+                    },
+                    enabled ? "danger" : "green"
+                )
+            );
+
+            card.append(codeCard);
+        }
+
+        list.append(card);
+    }
+}
+
+async function refresh() {
+    const data = await api("VIP/LIST");
+    const rows = data.codes || [];
+
+    updateStats(rows);
+    renderCustomers(rows);
+}
+
+async function filterCustomers(command) {
+    const data = await api(command);
+    renderCustomers(data.codes || []);
+}
+
+async function execute(command, reload = true) {
+    const data = await api(command);
+
+    $("commandOutput").textContent =
+        JSON.stringify(data, null, 2);
+
+    notify(data.message || "Command completed successfully.");
+
+    if (data.invitation_preview) {
+        showInvitation(data.invitation_preview);
+    }
+
+    if (reload) {
+        await refresh();
+    }
+
+    return data;
+}
+
+$("loginForm").addEventListener("submit", async event => {
+    event.preventDefault();
+
+    if (busy) return;
+    busy = true;
+
+    adminSecret = $("secret").value.trim();
+    $("secret").value = "";
+    $("loginMessage").textContent = "Signing in...";
+
+    try {
+        await api("VIP/HELP");
+        await refresh();
+
+        $("loginPanel").hidden = true;
+        $("dashboard").hidden = false;
+
+        notify("Administrator signed in successfully.");
+    } catch (error) {
+        logout();
+        $("loginMessage").textContent = error.message;
+    } finally {
+        busy = false;
+    }
+});
+
+$("logoutButton").addEventListener("click", logout);
+
+$("registerForm").addEventListener("submit", event => {
+    event.preventDefault();
+
+    run(async () => {
+        const fields = [
+            $("fullName").value.trim(),
+            $("phone").value.trim(),
+            $("email").value.trim(),
+            $("address").value.trim(),
+            $("location").value.trim()
+        ];
+
+        if (fields.some(value => value.includes("/"))) {
+            throw new Error("Please remove slash characters from customer fields.");
+        }
+
+        while (fields.length > 2 && fields.at(-1) === "") {
+            fields.pop();
+        }
+
+        const command =
+            "VIP/" + $("discountType").value + "/" + fields.join("/");
+
+        await execute(command);
+
+        $("registerForm").reset();
+    });
+});
+
+$("searchForm").addEventListener("submit", event => {
+    event.preventDefault();
+
+    const query = $("searchInput").value.trim();
+
+    if (query.includes("/")) {
+        notify("Please remove slash characters from your search.", true);
+        return;
+    }
+
+    run(() => filterCustomers(
+        query ? "VIP/FIND/" + query : "VIP/LIST"
+    ));
+});
+
+$("allButton").addEventListener("click", () =>
+    run(refresh)
+);
+
+$("privateButton").addEventListener("click", () =>
+    run(() => filterCustomers("VIP/LIST/P"))
+);
+
+$("travelButton").addEventListener("click", () =>
+    run(() => filterCustomers("VIP/LIST/T"))
+);
+
+$("commandForm").addEventListener("submit", event => {
+    event.preventDefault();
+
+    const command = $("commandInput").value.trim();
+
+    run(async () => {
+        const data = await execute(command, false);
+
+        if (Array.isArray(data.codes)) {
+            renderCustomers(data.codes);
+        } else {
+            await refresh();
+        }
+    });
+});
+
+$("helpButton").addEventListener("click", () =>
+    run(() => execute("VIP/HELP", false))
+);
+
+$("copyInvitation").addEventListener("click", async () => {
+    try {
+        await navigator.clipboard.writeText($("invitationText").value);
+        notify("Invitation copied.");
+    } catch {
+        notify("Unable to copy. Select the invitation manually.", true);
+    }
+});
+
+$("closeInvitation").addEventListener("click", () => {
+    $("invitationPanel").hidden = true;
+    $("invitationText").value = "";
+});
+
+window.addEventListener("pagehide", logout);
+</script>
+
+</body>
+</html>
