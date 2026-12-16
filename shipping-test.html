@@ -1,1 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Chaynova Shipping Calculator</title>
 
+<style>
+* { box-sizing: border-box; }
+
+body {
+  font-family: Arial, sans-serif;
+  background: #f4f4f4;
+  color: #111;
+  margin: 0;
+  padding: 25px;
+}
+
+.container {
+  max-width: 500px;
+  margin: auto;
+  background: white;
+  padding: 25px;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px #00000012;
+}
+
+h1 {
+  text-align: center;
+  font-size: 24px;
+}
+
+.subtitle {
+  text-align: center;
+  color: #666;
+}
+
+.test-mode {
+  background: #fff3cd;
+  padding: 10px;
+  border-radius: 8px;
+  text-align: center;
+  font-size: 13px;
+}
+
+label {
+  display: block;
+  margin-top: 18px;
+  font-weight: bold;
+}
+
+input, select {
+  width: 100%;
+  padding: 13px;
+  margin-top: 6px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 16px;
+}
+
+button {
+  width: 100%;
+  padding: 15px;
+  margin-top: 22px;
+  background: #111;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.rate {
+  border: 1px solid #ddd;
+  padding: 16px;
+  margin-top: 12px;
+  border-radius: 10px;
+}
+
+.price {
+  font-size: 24px;
+  font-weight: bold;
+  margin-top: 10px;
+}
+
+.recommended {
+  border: 2px solid #198754;
+}
+
+#result {
+  margin-top: 20px;
+}
+
+small { color: #666; }
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h1>CHAYNOVA ATHLETICS</h1>
+<p class="subtitle">Shipping Calculator</p>
+
+<div class="test-mode">
+  TEST MODE — Estimated shipping rates only
+</div>
+
+<form id="shippingForm">
+
+<label for="zip">Destination ZIP Code</label>
+<input id="zip" inputmode="numeric"
+       maxlength="5" pattern="[0-9]{5}"
+       placeholder="50158" required>
+
+<label for="city">City</label>
+<input id="city" placeholder="Marshalltown" required>
+
+<label for="state">State</label>
+<input id="state" maxlength="2"
+       pattern="[A-Za-z]{2}"
+       placeholder="IA" required>
+
+<label for="quantity">Number of Items</label>
+<select id="quantity">
+  <option value="1">1 item</option>
+  <option value="2">2 items</option>
+  <option value="3">3 items</option>
+  <option value="4">4 items</option>
+  <option value="5">5 items</option>
+  <option value="6">6 items</option>
+</select>
+
+<button id="calculate" type="submit">
+  Calculate Shipping
+</button>
+
+</form>
+
+<div id="result" aria-live="polite"></div>
+
+</div>
+
+<script>
+const form = document.getElementById("shippingForm");
+const result = document.getElementById("result");
+const button = document.getElementById("calculate");
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const params = new URLSearchParams({
+    zip: document.getElementById("zip").value.trim(),
+    city: document.getElementById("city").value.trim(),
+    state: document.getElementById("state").value.trim().toUpperCase(),
+    quantity: document.getElementById("quantity").value
+  });
+
+  button.disabled = true;
+  button.textContent = "Calculating...";
+  result.textContent = "Checking USPS shipping rates...";
+
+  try {
+    const response = await fetch(
+      "/api/shipping?" + params.toString(),
+      { cache: "no-store" }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok || data.status !== "success") {
+      throw new Error(
+        data.message || data.error ||
+        "Unable to calculate shipping."
+      );
+    }
+
+    result.replaceChildren();
+
+    const summary = document.createElement("p");
+    summary.textContent =
+      data.package + " | " + data.weight_oz + " oz";
+    result.appendChild(summary);
+
+    if (!Array.isArray(data.rates) || !data.rates.length) {
+      result.textContent = "No shipping rates available.";
+      return;
+    }
+
+    for (const rate of data.rates) {
+      const standard =
+        rate.service_code === "usps_ground_advantage";
+
+      const card = document.createElement("div");
+      card.className = standard
+        ? "rate recommended" : "rate";
+
+      const title = document.createElement("strong");
+      title.textContent = standard
+        ? "Standard Shipping — Default"
+        : "Express Shipping";
+
+      const service = document.createElement("p");
+      service.textContent =
+        rate.carrier + " " + rate.service;
+
+      const delivery = document.createElement("small");
+      delivery.textContent = rate.estimated_days != null
+        ? "Estimated delivery: " + rate.estimated_days + " days"
+        : "Delivery estimate unavailable";
+
+      const price = document.createElement("div");
+      price.className = "price";
+      price.textContent = new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: rate.currency || "USD"
+      }).format(Number(rate.amount));
+
+      card.append(title, service, delivery, price);
+      result.appendChild(card);
+    }
+
+  } catch (error) {
+    result.textContent = error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = "Calculate Shipping";
+  }
+});
+</script>
+
+</body>
+</html>
