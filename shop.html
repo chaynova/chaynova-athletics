@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -252,6 +251,8 @@ footer {
     font-size: 35px;
   }
 }
+.discount-row { display:flex; gap:10px; flex-wrap:wrap; }
+.discount-row input { flex:1; min-width:140px; padding:13px; border:1px solid #ccc; border-radius:8px; font-size:16px; }
 </style>
 </head>
 
@@ -285,10 +286,19 @@ footer {
     <div id="cartItems"></div>
 
     <p>Regular subtotal: <span id="regular">$0.00</span></p>
-    <p>Grand Opening savings: <span id="savings">$0.00</span></p>
+    <p><span id="discountLabel">Grand Opening savings</span>: <span id="savings">$0.00</span></p>
 
     <h2>Subtotal: <span id="total">$0.00</span></h2>
 
+    <section class="shipping-section">
+      <h2>Discount Code</h2>
+      <div class="discount-row">
+        <input id="discountCode" aria-label="Discount code" placeholder="Enter discount code" maxlength="64" autocomplete="off">
+        <button id="applyDiscount" onclick="applyDiscount()">Apply</button>
+        <button id="removeDiscount" onclick="removeDiscount()" hidden>Remove</button>
+      </div>
+      <p id="discountMessage" class="shipping-message" role="status"></p>
+    </section>
     <section class="shipping-section">
       <h2>Shipping Destination</h2>
 
@@ -297,7 +307,7 @@ footer {
         United States shipping.
       </p>
 
-      <div class="address-grid">
+      <div id="uspsAddress" class="address-grid">
         <div>
           <label for="zip">ZIP Code</label>
           <input id="zip"
@@ -384,6 +394,67 @@ footer {
 
 <script>
 const DISCOUNT = 0.3388;
+let appliedDiscount = null;
+let discountRequest = 0;
+function travelDelivery() {
+  return appliedDiscount?.type === "TRAVEL";
+}
+function refreshDiscount() {
+  document.getElementById("discountLabel").textContent = appliedDiscount
+    ? `${appliedDiscount.discount_percent}% discount savings` : "Grand Opening savings";
+  document.getElementById("removeDiscount").hidden = !appliedDiscount;
+  document.getElementById("uspsAddress").style.display = travelDelivery() ? "none" : "";
+  document.getElementById("calculateButton").hidden = travelDelivery();
+  resetShipping();
+  render();
+  autoCalculateShipping();
+}
+async function applyDiscount() {
+  const input = document.getElementById("discountCode");
+  const message = document.getElementById("discountMessage");
+  const button = document.getElementById("applyDiscount");
+  const code = input.value.trim().toUpperCase();
+  const requestId = ++discountRequest;
+  appliedDiscount = null;
+  refreshDiscount();
+  if (!/^[A-Z0-9_-]{1,64}$/.test(code)) {
+    message.textContent = "Please enter a valid discount code.";
+    return;
+  }
+  button.disabled = true;
+  message.textContent = "Checking discount code...";
+  try {
+    const response = await fetch("/api/discount", {
+      method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({code}), cache: "no-store"
+    });
+    const data = await response.json();
+    if (requestId !== discountRequest) return;
+    const validMethod = (data.type === "PRIVATE" && data.free_shipping === false && data.delivery_method === "USPS") ||
+      (data.type === "TRAVEL" && data.free_shipping === true && data.delivery_method === "CHAYNOVA");
+    if (!response.ok || data.status !== "success" || data.valid !== true || !validMethod ||
+        typeof data.discount_percent !== "number" || !Number.isFinite(data.discount_percent) ||
+        data.discount_percent < 0 || data.discount_percent > 100) {
+      throw new Error("Discount code is invalid or unavailable.");
+    }
+    appliedDiscount = data;
+    input.value = code;
+    message.textContent = `${data.discount_percent}% off applied. ` + (travelDelivery() ? "Free CHAYNOVA Delivery." : "USPS shipping charges apply.");
+    refreshDiscount();
+  } catch (error) {
+    if (requestId === discountRequest) message.textContent = "Unable to apply code. Check the code and try again.";
+  } finally {
+    if (requestId === discountRequest) button.disabled = false;
+  }
+}
+function removeDiscount() {
+  discountRequest++;
+  appliedDiscount = null;
+  document.getElementById("discountCode").value = "";
+  document.getElementById("discountMessage").textContent = "Grand Opening discount restored.";
+  document.getElementById("applyDiscount").disabled = false;
+  refreshDiscount();
+}
 
 const products = [
   {
@@ -423,7 +494,7 @@ function money(cents) {
 }
 
 function salePrice(product) {
-  return Math.round(product.price * (1 - DISCOUNT));
+  return Math.round(product.price * (1 - (appliedDiscount ? appliedDiscount.discount_percent / 100 : DISCOUNT)));
 }
 
 function cartQuantity() {
@@ -479,6 +550,7 @@ let shippingTimer;
 
 function autoCalculateShipping() {
   clearTimeout(shippingTimer);
+  if (travelDelivery()) return;
 
   const zip = document.getElementById("zip").value.trim();
   const city = document.getElementById("city").value.trim();
@@ -537,7 +609,7 @@ function renderCart() {
   document.getElementById("total").textContent = money(total);
 
   document.getElementById("calculateButton").disabled =
-    count === 0;
+    count === 0 || travelDelivery();
 }
 
 function resetShipping() {
@@ -554,13 +626,18 @@ function resetShipping() {
 
   const button = document.getElementById("calculateButton");
 
-  button.disabled = cartQuantity() === 0;
+  button.disabled = cartQuantity() === 0 || travelDelivery();
+  if (travelDelivery() && cartQuantity() > 0) {
+    document.getElementById("shippingMessage").textContent = "Free CHAYNOVA Delivery — delivery address and eligibility to be confirmed at checkout.";
+  }
   button.textContent = "Calculate Shipping";
 
   updateSummary();
 }
 
 async function calculateShipping() {
+  clearTimeout(shippingTimer);
+  if (travelDelivery()) return;
   const zip = document.getElementById("zip").value.trim();
   const city = document.getElementById("city").value.trim();
   const state = document.getElementById("state")
@@ -741,7 +818,7 @@ function updateSummary() {
     money(subtotal);
 
   document.getElementById("summaryShipping").textContent =
-    selectedShipping ? money(shipping) : "Not calculated";
+    travelDelivery() && cartQuantity() > 0 ? "FREE — CHAYNOVA Delivery" : selectedShipping ? money(shipping) : "Not calculated";
 
   document.getElementById("grandTotal").textContent =
     money(subtotal + shipping);
@@ -758,6 +835,9 @@ function render() {
     .addEventListener("input", resetShipping);
 });
 
+document.getElementById("discountCode").addEventListener("keydown", event => {
+  if (event.key === "Enter" && !document.getElementById("applyDiscount").disabled) applyDiscount();
+});
 render();
 </script>
 
