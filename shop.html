@@ -266,15 +266,16 @@ footer {
 </header>
 
 <section class="promotion">
-  <div>GRAND OPENING</div>
-  <h2>33.88% OFF</h2>
-  <p>December 19, 2026 – January 6, 2027</p>
+  <div id="storeModeTitle">STORE PREVIEW</div>
+  <h2 id="storeHeadline">Coming Soon</h2>
+  <p id="promotionDates" hidden></p>
+  <p id="finalSaleNotice" hidden>ALL SALES FINAL — subject to legally required refunds and approved exceptions.</p>
   <p>Performance. Comfort. Everyday Athletics.</p>
 </section>
 
-<div class="notice">
-  STORE PREVIEW — Sample products and prices.
-  Orders are not available yet.
+<div class="notice" role="status">
+  <span id="storeMessage">Checking store availability…</span><br>
+  Sample products and prices. Orders are not available yet.
 </div>
 
 <main>
@@ -286,18 +287,18 @@ footer {
     <div id="cartItems"></div>
 
     <p>Regular subtotal: <span id="regular">$0.00</span></p>
-    <p><span id="discountLabel">Grand Opening savings</span>: <span id="savings">$0.00</span></p>
+    <p><span id="discountLabel">Discount savings</span>: <span id="savings">$0.00</span></p>
 
     <h2>Subtotal: <span id="total">$0.00</span></h2>
 
     <section class="shipping-section">
       <h2>Discount Code</h2>
       <div class="discount-row">
-        <input id="discountCode" aria-label="Discount code" placeholder="Enter discount code" maxlength="64" autocomplete="off">
-        <button id="applyDiscount" onclick="applyDiscount()">Apply</button>
+        <input id="discountCode" disabled aria-label="Discount code" placeholder="Enter discount code" maxlength="64" autocomplete="off">
+        <button id="applyDiscount" disabled onclick="applyDiscount()">Apply</button>
         <button id="removeDiscount" onclick="removeDiscount()" hidden>Remove</button>
       </div>
-      <p id="discountMessage" class="shipping-message" role="status"></p>
+      <p id="discountMessage" class="shipping-message" role="status">Discount codes are unavailable during preview.</p>
     </section>
     <section class="shipping-section">
       <h2>Shipping Destination</h2>
@@ -393,7 +394,9 @@ footer {
 </footer>
 
 <script>
-const DISCOUNT = 0.3388;
+let DISCOUNT = 0;
+let promotionActive = false;
+let finalSale = false;
 let appliedDiscount = null;
 let discountRequest = 0;
 function travelDelivery() {
@@ -401,7 +404,7 @@ function travelDelivery() {
 }
 function refreshDiscount() {
   document.getElementById("discountLabel").textContent = appliedDiscount
-    ? `${appliedDiscount.discount_percent}% discount savings` : "Grand Opening savings";
+    ? `${appliedDiscount.discount_percent}% discount savings` : promotionActive ? "Grand Opening savings" : "Discount savings";
   document.getElementById("removeDiscount").hidden = !appliedDiscount;
   document.getElementById("uspsAddress").style.display = travelDelivery() ? "none" : "";
   document.getElementById("calculateButton").hidden = travelDelivery();
@@ -410,6 +413,7 @@ function refreshDiscount() {
   autoCalculateShipping();
 }
 async function applyDiscount() {
+  if (!promotionActive) return;
   const input = document.getElementById("discountCode");
   const message = document.getElementById("discountMessage");
   const button = document.getElementById("applyDiscount");
@@ -429,7 +433,7 @@ async function applyDiscount() {
       body: JSON.stringify({code}), cache: "no-store"
     });
     const data = await response.json();
-    if (requestId !== discountRequest) return;
+    if (requestId !== discountRequest || !promotionActive) return;
     const validMethod = (data.type === "PRIVATE" && data.free_shipping === false && data.delivery_method === "USPS") ||
       (data.type === "TRAVEL" && data.free_shipping === true && data.delivery_method === "CHAYNOVA");
     if (!response.ok || data.status !== "success" || data.valid !== true || !validMethod ||
@@ -439,7 +443,7 @@ async function applyDiscount() {
     }
     appliedDiscount = data;
     input.value = code;
-    message.textContent = `${data.discount_percent}% off applied. ` + (travelDelivery() ? "Free CHAYNOVA Delivery." : "USPS shipping charges apply.");
+    message.textContent = `${data.discount_percent}% off applied. ` + (travelDelivery() ? "Free CHAYNOVA Delivery." : "USPS shipping charges apply.") + (finalSale ? " ALL SALES FINAL — subject to required refunds and approved exceptions." : "");
     refreshDiscount();
   } catch (error) {
     if (requestId === discountRequest) message.textContent = "Unable to apply code. Check the code and try again.";
@@ -451,8 +455,8 @@ function removeDiscount() {
   discountRequest++;
   appliedDiscount = null;
   document.getElementById("discountCode").value = "";
-  document.getElementById("discountMessage").textContent = "Grand Opening discount restored.";
-  document.getElementById("applyDiscount").disabled = false;
+  document.getElementById("discountMessage").textContent = promotionActive ? "Grand Opening discount restored." : "Discount codes are unavailable.";
+  document.getElementById("applyDiscount").disabled = !promotionActive;
   refreshDiscount();
 }
 
@@ -514,7 +518,7 @@ function renderProducts() {
         <div class="product-image">Photo Coming Soon</div>
         <h3>${p.name}</h3>
         <p>Color: ${p.color} | Size: ${p.size}</p>
-        <p class="old-price">${money(p.price)}</p>
+        ${salePrice(p) < p.price ? `<p class="old-price">${money(p.price)}</p>` : ""}
         <p class="price">${money(salePrice(p))}</p>
         <p>${p.stock - (cart[p.id] || 0)} available in preview</p>
         <button
@@ -839,6 +843,45 @@ document.getElementById("discountCode").addEventListener("keydown", event => {
   if (event.key === "Enter" && !document.getElementById("applyDiscount").disabled) applyDiscount();
 });
 render();
+
+async function loadStoreStatus() {
+  let data = null;
+  try {
+    const response = await fetch("/api/store-status", {cache: "no-store", signal: AbortSignal.timeout(8000)});
+    if (!response.ok) throw new Error("Status unavailable");
+    data = await response.json();
+    if (data.status !== "success" || !["PREPARATION", "MAINTENANCE", "LIVE"].includes(data.store_mode)) throw new Error("Invalid status");
+  } catch (_) { data = null; }
+  const mode = data?.store_mode;
+  const promo = data?.grand_opening;
+  const active = mode === "LIVE" && data?.purchasing_enabled === true && promo?.active === true && typeof promo.public_discount_percent === "number" && Number.isFinite(promo.public_discount_percent) && promo.public_discount_percent >= 0 && promo.public_discount_percent <= 100;
+  const changed = promotionActive !== active || DISCOUNT !== (active ? promo.public_discount_percent / 100 : 0);
+  promotionActive = active;
+  DISCOUNT = active ? promo.public_discount_percent / 100 : 0;
+  finalSale = active && promo.final_sale === true;
+  if (changed || !active) {
+    discountRequest++;
+    appliedDiscount = null;
+    document.getElementById("discountCode").value = "";
+    document.getElementById("discountMessage").textContent = active ? "Enter your discount code." : "Discount codes are unavailable right now.";
+    document.getElementById("applyDiscount").disabled = !active;
+    if (changed) refreshDiscount();
+  }
+  document.getElementById("discountCode").disabled = !active;
+  document.getElementById("storeModeTitle").textContent = active ? "GRAND OPENING" : "CHAYNOVA ATHLETICS";
+  document.getElementById("storeHeadline").textContent = active ? `${promo.public_discount_percent}% OFF` : mode === "PREPARATION" ? "Coming Soon" : mode === "MAINTENANCE" ? "Maintenance" : "Store Preview";
+  document.getElementById("storeMessage").textContent = typeof data?.message === "string" ? data.message : "Store status temporarily unavailable. Please try again later.";
+  const dates = document.getElementById("promotionDates");
+  dates.hidden = !active;
+  dates.textContent = active ? `${promo.start_date} – ${promo.end_date}` : "";
+  document.getElementById("finalSaleNotice").hidden = !finalSale;
+  // Checkout stays locked until the real checkout and payment backend exists.
+  const checkout = document.querySelector(".checkout-button");
+  checkout.disabled = true;
+  checkout.textContent = mode === "PREPARATION" ? "Checkout — Coming Soon" : "Checkout — Unavailable";
+}
+loadStoreStatus();
+
 </script>
 
 </body>
