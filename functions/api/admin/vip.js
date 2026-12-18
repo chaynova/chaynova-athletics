@@ -126,10 +126,54 @@ const COMMANDS = [
   "VIP/HELP"
 ];
 
-const STARTS_AT = "2026-12-19T05:00:00.000Z";
-const EXPIRES_AT = "2027-01-07T05:00:00.000Z";
+const ZONE = "America/New_York";
 
-function codeStatement(db, customerId, type, code) {
+function dateValue(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const date = new Date(value + "T00:00:00Z");
+  return Number.isFinite(+date) && date.toISOString().slice(0, 10) === value ? date : null;
+}
+
+function midnight(date) {
+  const day = date.toISOString().slice(0, 10);
+  const fmt = new Intl.DateTimeFormat("en-CA", {
+    timeZone: ZONE, year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+  });
+  for (const hour of [4, 5]) {
+    const candidate = new Date(+date + hour * 3600000);
+    const parts = Object.fromEntries(fmt.formatToParts(candidate).map(p => [p.type, p.value]));
+    if (`${parts.year}-${parts.month}-${parts.day}` === day && parts.hour === "00" && parts.minute === "00") return candidate.toISOString();
+  }
+  throw new Error("Unable to resolve New York midnight.");
+}
+
+async function promotion(db, type) {
+  const settings = await db.prepare(`
+    SELECT timezone, grand_opening_start, grand_opening_end,
+           private_discount_percent, travel_discount_percent
+    FROM business_settings WHERE id = 1
+  `).first();
+  if (!settings || settings.timezone !== ZONE) return null;
+  const start = dateValue(settings.grand_opening_start);
+  const end = dateValue(settings.grand_opening_end);
+  const percent = type === "TRAVEL" ? settings.travel_discount_percent : settings.private_discount_percent;
+  if (!start || !end || +end < +start || !Number.isFinite(percent) || percent <= 0 || percent > 100) return null;
+  const startsAt = midnight(start);
+  const expiresAt = midnight(new Date(+end + 86400000));
+  if (Date.now() >= Date.parse(expiresAt)) return null;
+  return { percent, startsAt, expiresAt };
+}
+
+function displayDate(value, inclusiveEnd = false) {
+  const timestamp = Date.parse(value);
+  if (!Number.isFinite(timestamp)) return null;
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: ZONE, month: "short", day: "numeric", year: "numeric"
+  }).format(new Date(timestamp - (inclusiveEnd ? 1 : 0)));
+}
+
+function codeStatement(db, customerId, type, code, promo) {
   return db.prepare(`
     INSERT INTO discount_codes (
       customer_id,
@@ -144,15 +188,16 @@ function codeStatement(db, customerId, type, code) {
       starts_at,
       expires_at
     )
-    VALUES (?, ?, ?, 66.33, ?, ?, 1, 1, 0, ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?, 1, 1, 0, ?, ?)
   `).bind(
     customerId,
     code,
     type,
+    promo.percent,
     type === "TRAVEL" ? 1 : 0,
     type === "TRAVEL" ? "CHAYNOVA" : "USPS",
-    STARTS_AT,
-    EXPIRES_AT
+    promo.startsAt,
+    promo.expiresAt
   );
 }
 
@@ -170,11 +215,12 @@ function invitation(row) {
   return [
     `Hi ${row.full_name}!`,
     "CHAYNOVA ATHLETICS invites you to our Grand Opening.",
-    "Enjoy 66.33% OFF merchandise.",
+    `Enjoy ${row.discount_percent}% OFF merchandise.`,
     shipping,
     `Your exclusive code: ${row.code}`,
     "Shop: https://chaynova.com/shop.html",
-    "Valid Dec 19, 2026 through Jan 6, 2027.",
+    `Valid ${displayDate(row.starts_at) || "upon activation"} through ${displayDate(row.expires_at, true) || "the stated expiration"}.`,
+    "ALL SALES FINAL during Grand Opening, except legally required refunds or approved exceptions.",
     "Phone verification required at checkout.",
     "Reply STOP to opt out."
   ].join("\n");
@@ -353,9 +399,8 @@ export async function onRequest(context) {
         );
       }
 
-      if (Date.now() >= Date.parse(EXPIRES_AT)) {
-        return fail("Grand Opening invitation period has ended.");
-      }
+      const promo = await promotion(db, type);
+      if (!promo) return fail("Configure valid, unexpired Grand Opening dates and discounts first.", 409);
 
      const code = await generateCode(db, type);
 
@@ -382,16 +427,17 @@ export async function onRequest(context) {
           )
           VALUES (
             (SELECT id FROM vip_customers WHERE phone = ?),
-            ?, ?, 66.33, ?, ?, 1, 1, 0, ?, ?
+            ?, ?, ?, ?, ?, 1, 1, 0, ?, ?
           )
         `).bind(
           phone,
           code,
           type,
+          promo.percent,
           type === "TRAVEL" ? 1 : 0,
           type === "TRAVEL" ? "CHAYNOVA" : "USPS",
-          STARTS_AT,
-          EXPIRES_AT
+          promo.startsAt,
+          promo.expiresAt
         )
       ]);
 
@@ -465,15 +511,13 @@ export async function onRequest(context) {
         return fail("Active VIP customer required.");
       }
 
-      if (Date.now() >= Date.parse(EXPIRES_AT)) {
-        return fail("Grand Opening invitation period has ended.");
-      }
-
       const type = action === "P" ? "PRIVATE" : "TRAVEL";
+      const promo = await promotion(db, type);
+      if (!promo) return fail("Configure valid, unexpired Grand Opening dates and discounts first.", 409);
       const newCode = await generateCode(db, type);
 
       await codeStatement(
-        db, row.customer_id, type, newCode
+        db, row.customer_id, type, newCode, promo
       ).run();
 
       const created = await findCode(db, newCode);
