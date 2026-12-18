@@ -1,21 +1,18 @@
+
+import {
+  json,
+  requirePromotion
+} from "../_shared/purchasing.js";
+
 export async function onRequestPost(context) {
   const { request, env } = context;
 
-  function json(data, status = 200) {
-    return Response.json(data, {
-      status,
-      headers: {
-        "Cache-Control": "no-store"
-      }
-    });
-  }
-
   try {
-    if (!env.CHAYNOVA_DB) {
-      return json({
-        status: "error",
-        message: "Discount service is not configured."
-      }, 503);
+    // Enforce server-side purchasing and promotion rules.
+    const guard = await requirePromotion(env);
+
+    if (!guard.allowed) {
+      return guard.response;
     }
 
     const body = await request.json().catch(() => null);
@@ -70,6 +67,8 @@ export async function onRequestPost(context) {
     });
 
   } catch (error) {
+    console.error("CHAYNOVA discount validation error.");
+
     return json({
       status: "error",
       message: "Unable to validate discount code."
