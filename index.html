@@ -917,8 +917,8 @@
              class="start-logo"
              alt="CHAYNOVA Logo">
 
-        <div class="start-preview-text">
-            🚧 Early Preview • Coming soon
+        <div class="start-preview-text" id="startStoreStatus">
+            Checking store status…
         </div>
 
         <div class="start-tap-text">
@@ -962,7 +962,8 @@
                 <img src="logo/DYNAMICTRANS.png" alt="CHAYNOVA" class="main-logo">
             </a>
 
-            <h1 id="supportTitle">Built to Move. Coming Soon.</h1>
+            <h1 id="supportTitle">Built to Move.</h1>
+            <p id="storeStatusNotice" class="intro" role="status">Online purchasing is currently unavailable.</p>
 
             <p class="intro">
 CHAYNOVA ATHLETICS Premium sportswear inspired by Thailand, proudly supporting local New York businesses.
@@ -1142,61 +1143,42 @@ We're excited to share that Grand Sport, a well-known Thai sportswear brand, may
         };
 
         function openProductLogin() {
-
-            const token = localStorage.getItem("chaynovaAdminToken");
-
-            // Already logged in
-            if (token) {
-                window.location.href = "admin.html";
-                return;
-            }
-
-            const username = prompt("Username");
-
-            if (!username) return;
-
-            const password = prompt("Password");
-
-            if (!password) return;
-
-            fetch("https://chay1api.mikebewise.workers.dev/login", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    username,
-                    password
-                })
-            })
-                .then(r => r.json())
-                .then(data => {
-
-                    if (data.success) {
-
-                        localStorage.setItem(
-                            "chaynovaAdminToken",
-                            data.token
-                        );
-
-                        window.location.href = "product-manager.html";
-
-                    } else {
-
-                        alert("Login failed.");
-
-                    }
-
-                })
-                .catch(() => {
-
-                    alert("Unable to connect.");
-
-                });
-
+            window.location.href = "admin.html";
         }
 
-
+        async function loadStoreStatus() {
+            const notice = document.getElementById("storeStatusNotice");
+            const welcome = document.getElementById("startStoreStatus");
+            const title = document.getElementById("supportTitle");
+            try {
+                const response = await fetch("/api/store-status", {cache: "no-store"});
+                const data = await response.json();
+                if (!response.ok || data.status !== "success") throw new Error("Unavailable");
+                const mode = data.store_mode;
+                if (mode === "PREPARATION") {
+                    welcome.textContent = "Early Preview • Coming Soon";
+                    title.textContent = "Built to Move. Coming Soon.";
+                } else if (mode === "MAINTENANCE") {
+                    welcome.textContent = "Store Maintenance";
+                    title.textContent = "Built to Move. Maintenance.";
+                } else if (mode === "LIVE" && data.purchasing_enabled === true) {
+                    welcome.textContent = "Welcome to CHAYNOVA ATHLETICS";
+                    title.textContent = "Built to Move.";
+                } else {
+                    throw new Error("Unavailable");
+                }
+                notice.textContent = data.message || "Welcome to CHAYNOVA ATHLETICS.";
+                if (mode === "LIVE" && data.purchasing_enabled === true && data.grand_opening?.active === true && data.grand_opening?.final_sale === true) {
+                    notice.textContent += " — ALL SALES FINAL, subject to legally required refunds and approved exceptions.";
+                }
+            } catch {
+                welcome.textContent = "Store status unavailable";
+                title.textContent = "Built to Move.";
+                notice.textContent = "Online purchasing is currently unavailable. Please check back later.";
+            }
+        }
+        loadStoreStatus();
+        window.addEventListener("pageshow", loadStoreStatus);
     </script>
 </body>
 
