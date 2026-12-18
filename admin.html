@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<title>CHAYNOVA | VIP Command Center</title>
+<title>CHAYNOVA | Master Control Center</title>
 
 <style>
 * {
@@ -258,9 +257,9 @@ footer {
 
     <div class="toolbar">
         <div>
-            <h1>VIP Command Center</h1>
+            <h1>Master Control Center</h1>
             <p class="muted">
-                Grand Opening: Dec 19, 2026 – Jan 6, 2027
+                <span id="openingSummary">Grand Opening: settings not loaded</span>
             </p>
         </div>
 
@@ -269,6 +268,36 @@ footer {
 
     <div id="notice" class="notice" role="status" hidden></div>
 
+    <section class="panel" id="settingsPanel">
+        <div class="toolbar"><h2>Business Settings</h2><button id="settingsRefresh" type="button">Refresh Settings</button></div>
+        <p id="settingsStatus" role="status" class="muted">Settings not loaded.</p>
+        <div class="columns">
+          <div>
+            <h3 id="storeMode">UNKNOWN</h3>
+            <p id="approvalStatus" class="muted"></p>
+            <button id="preparationButton" type="button">Preparation Mode</button>
+            <button id="maintenanceButton" type="button">Maintenance Mode</button>
+            <label for="maintenanceMessage">Maintenance message</label>
+            <textarea id="maintenanceMessage" maxlength="500" rows="3"></textarea>
+            <label><input id="approvalCheck" type="checkbox" style="width:auto"> Required external launch approval received</label>
+            <button id="saveApproval" type="button">Save Approval Confirmation</button>
+            <p><strong>Launch Store — Locked</strong></p>
+            <p class="muted">Checkout and payment enforcement must be completed first. This page cannot launch the store.</p>
+          </div>
+          <form id="promotionForm">
+            <h3>Grand Opening</h3>
+            <label for="promotionStart">Start date (New York)</label><input id="promotionStart" type="date" required>
+            <label for="promotionEnd">End date (inclusive)</label><input id="promotionEnd" type="date" required>
+            <label for="publicDiscount">Public discount (%)</label><input id="publicDiscount" type="number" min="0" max="99.99" step="0.01" required>
+            <label for="privateDiscount">PRIVATE discount (%)</label><input id="privateDiscount" type="number" min="0" max="99.99" step="0.01" required>
+            <label for="travelDiscount">TRAVEL discount (%)</label><input id="travelDiscount" type="number" min="0" max="99.99" step="0.01" required>
+            <label><input id="promotionEnabled" type="checkbox" style="width:auto"> Enable promotion configuration</label>
+            <p class="muted">All sales final during Grand Opening, subject to required refunds and approved exceptions. Settings do not yet change VIP code dates, discounts or checkout.</p>
+            <button class="primary" type="submit">Save Promotion Settings</button>
+          </form>
+        </div>
+    </section>
+    <h2>VIP Command Center</h2>
     <div class="grid">
         <div class="stat">
             <span class="muted">VIP Customers</span>
@@ -451,6 +480,14 @@ function notify(message, error = false) {
 function logout() {
     sessionVersion++;
     adminSecret = "";
+    settingsLoaded = false;
+    $("promotionForm").reset();
+    $("approvalCheck").checked = false;
+    $("maintenanceMessage").value = "";
+    $("storeMode").textContent = "UNKNOWN";
+    $("approvalStatus").textContent = "";
+    $("openingSummary").textContent = "Grand Opening: settings not loaded";
+    $("settingsStatus").textContent = "Settings not loaded.";
 
     $("dashboard").hidden = true;
     $("loginPanel").hidden = false;
@@ -537,7 +574,8 @@ function invitationFor(row) {
         shipping,
         "Your exclusive code: " + row.code,
         "Shop: https://chaynova.com/shop.html",
-        "Valid Dec 19, 2026 through Jan 6, 2027.",
+        "Validity: " + codeValidity(row),
+        "ALL SALES FINAL during Grand Opening, subject to required refunds and approved exceptions.",
         "Phone verification required at checkout.",
         "Reply STOP to opt out."
     ].join("\n");
@@ -750,6 +788,7 @@ $("loginForm").addEventListener("submit", async event => {
         $("dashboard").hidden = false;
 
         notify("Administrator signed in successfully.");
+        try { await loadSettings(); } catch (error) { if (adminSecret) $("settingsStatus").textContent = "Settings unavailable: " + error.message; }
     } catch (error) {
         logout();
         $("loginMessage").textContent = error.message;
@@ -848,6 +887,71 @@ $("copyInvitation").addEventListener("click", async () => {
 $("closeInvitation").addEventListener("click", () => {
     $("invitationPanel").hidden = true;
     $("invitationText").value = "";
+});
+
+
+function codeValidity(row) {
+    const format = value => {
+        if (!value) return "not specified";
+        const date = new Date(value);
+        return Number.isFinite(date.getTime()) ? date.toLocaleString("en-US", {timeZone:"America/New_York", timeZoneName:"short"}) : "invalid date";
+    };
+    return "Starts " + format(row.starts_at) + "; expires " + format(row.expires_at) + " (exclusive).";
+}
+
+let settingsLoaded = false;
+async function settingsApi(body) {
+    const version = sessionVersion;
+    if (!adminSecret) throw new Error("Please sign in.");
+    const response = await fetch("/api/admin/settings", {
+        method: body ? "POST" : "GET", cache: "no-store", credentials: "same-origin",
+        headers: {Authorization: "Bearer " + adminSecret, "Content-Type": "application/json"},
+        ...(body ? {body: JSON.stringify(body)} : {})
+    });
+    if (version !== sessionVersion) throw new Error("Session ended.");
+    if (response.status === 401) { logout(); throw new Error("Please sign in again."); }
+    const data = await response.json();
+    if (version !== sessionVersion) throw new Error("Session ended.");
+    if (!response.ok || data.status !== "success" || !data.settings) throw new Error(data.message || "Settings request failed.");
+    return data.settings;
+}
+function renderSettings(s) {
+    settingsLoaded = true;
+    $("storeMode").textContent = s.store_mode + " MODE";
+    $("approvalStatus").textContent = Number(s.launch_approved) === 1 ? "Approval confirmation recorded" : "Approval pending";
+    $("approvalCheck").checked = Number(s.launch_approved) === 1;
+    $("maintenanceMessage").value = s.maintenance_message || "";
+    $("promotionStart").value = s.grand_opening_start || "";
+    $("promotionEnd").value = s.grand_opening_end || "";
+    $("publicDiscount").value = s.public_discount_percent;
+    $("privateDiscount").value = s.private_discount_percent;
+    $("travelDiscount").value = s.travel_discount_percent;
+    $("promotionEnabled").checked = Number(s.grand_opening_enabled) === 1;
+    $("openingSummary").textContent = "Grand Opening: " + (s.grand_opening_start && s.grand_opening_end ? s.grand_opening_start + " to " + s.grand_opening_end : "Not scheduled") + (Number(s.grand_opening_enabled) === 1 ? " (configured enabled)" : " (disabled)");
+    $("settingsStatus").textContent = "Settings loaded. Launch remains locked.";
+}
+async function loadSettings() { renderSettings(await settingsApi()); }
+function settingsTask(body) {
+    run(async () => {
+        if (!settingsLoaded) throw new Error("Refresh settings first.");
+        renderSettings(await settingsApi(body));
+        notify("Business settings saved.");
+    });
+}
+$("settingsRefresh").addEventListener("click", () => run(loadSettings));
+$("preparationButton").addEventListener("click", () => {
+    if (confirm("Set Preparation Mode and clear launch approval and promotion enablement?")) settingsTask({action:"SET_PREPARATION"});
+});
+$("maintenanceButton").addEventListener("click", () => {
+    if (confirm("Set Maintenance Mode?")) settingsTask({action:"SET_MAINTENANCE", message:$("maintenanceMessage").value});
+});
+$("saveApproval").addEventListener("click", () => {
+    const approved = $("approvalCheck").checked;
+    if (confirm(approved ? "Confirm required external approval has actually been received?" : "Clear approval confirmation?")) settingsTask({action:"SET_LAUNCH_APPROVAL", approved});
+});
+$("promotionForm").addEventListener("submit", event => {
+    event.preventDefault();
+    settingsTask({action:"UPDATE_PROMOTION", grand_opening_start:$("promotionStart").value, grand_opening_end:$("promotionEnd").value, public_discount_percent:$("publicDiscount").valueAsNumber, private_discount_percent:$("privateDiscount").valueAsNumber, travel_discount_percent:$("travelDiscount").valueAsNumber, grand_opening_enabled:$("promotionEnabled").checked ? 1 : 0});
 });
 
 window.addEventListener("pagehide", logout);
