@@ -292,7 +292,7 @@ footer {
             <label for="privateDiscount">PRIVATE discount (%)</label><input id="privateDiscount" type="number" min="0" max="99.99" step="0.01" required>
             <label for="travelDiscount">TRAVEL discount (%)</label><input id="travelDiscount" type="number" min="0" max="99.99" step="0.01" required>
             <label><input id="promotionEnabled" type="checkbox" style="width:auto"> Enable promotion configuration</label>
-            <p class="muted">All sales final during Grand Opening, subject to required refunds and approved exceptions. Settings do not yet change VIP code dates, discounts or checkout.</p>
+            <p class="muted">All sales final during Grand Opening, subject to required refunds and approved exceptions. New VIP codes use the saved promotion dates and discount percentages. Existing codes retain their original terms. Checkout remains locked.</p>
             <button class="primary" type="submit">Save Promotion Settings</button>
           </form>
         </div>
@@ -347,10 +347,10 @@ footer {
                 <label>Discount Type</label>
                 <select id="discountType">
                     <option value="P">
-                        PRIVATE — 66.33% OFF + USPS
+                        PRIVATE — settings not loaded
                     </option>
                     <option value="T">
-                        TRAVEL — 66.33% OFF + Free Delivery
+                        TRAVEL — settings not loaded
                     </option>
                 </select>
 
@@ -481,6 +481,7 @@ function logout() {
     sessionVersion++;
     adminSecret = "";
     settingsLoaded = false;
+    updatePromotionLabels(null);
     $("promotionForm").reset();
     $("approvalCheck").checked = false;
     $("maintenanceMessage").value = "";
@@ -803,6 +804,7 @@ $("registerForm").addEventListener("submit", event => {
     event.preventDefault();
 
     run(async () => {
+        if (!settingsLoaded) throw new Error("Refresh Business Settings first.");
         const fields = [
             $("fullName").value.trim(),
             $("phone").value.trim(),
@@ -915,6 +917,18 @@ async function settingsApi(body) {
     if (!response.ok || data.status !== "success" || !data.settings) throw new Error(data.message || "Settings request failed.");
     return data.settings;
 }
+function updatePromotionLabels(s) {
+    const select = $("discountType");
+    const percent = key => {
+        const value = s?.[key];
+        const n = Number(value);
+        return value != null && Number.isFinite(n) && n >= 0 && n < 100
+            ? String(Number(n.toFixed(2))) + "% OFF"
+            : "settings not loaded";
+    };
+    select.options[0].textContent = "PRIVATE — " + percent("private_discount_percent") + (s ? " + USPS" : "");
+    select.options[1].textContent = "TRAVEL — " + percent("travel_discount_percent") + (s ? " + Free Eligible Delivery" : "");
+}
 function renderSettings(s) {
     settingsLoaded = true;
     $("storeMode").textContent = s.store_mode + " MODE";
@@ -928,9 +942,22 @@ function renderSettings(s) {
     $("travelDiscount").value = s.travel_discount_percent;
     $("promotionEnabled").checked = Number(s.grand_opening_enabled) === 1;
     $("openingSummary").textContent = "Grand Opening: " + (s.grand_opening_start && s.grand_opening_end ? s.grand_opening_start + " to " + s.grand_opening_end : "Not scheduled") + (Number(s.grand_opening_enabled) === 1 ? " (configured enabled)" : " (disabled)");
+    updatePromotionLabels(s);
+    $("openingSummary").textContent += " | Public: " + s.public_discount_percent + "% | PRIVATE: " + s.private_discount_percent + "% | TRAVEL: " + s.travel_discount_percent + "%";
     $("settingsStatus").textContent = "Settings loaded. Launch remains locked.";
 }
-async function loadSettings() { renderSettings(await settingsApi()); }
+async function loadSettings() {
+    settingsLoaded = false;
+    updatePromotionLabels(null);
+    $("openingSummary").textContent = "Grand Opening: settings not loaded";
+    $("settingsStatus").textContent = "Loading settings...";
+    try {
+        renderSettings(await settingsApi());
+    } catch (error) {
+        if (adminSecret) $("settingsStatus").textContent = "Settings unavailable: " + error.message;
+        throw error;
+    }
+}
 function settingsTask(body) {
     run(async () => {
         if (!settingsLoaded) throw new Error("Refresh settings first.");
