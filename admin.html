@@ -297,6 +297,20 @@ footer {
           </form>
         </div>
     </section>
+    <section class="panel" id="inventoryPanel">
+        <div class="toolbar"><h2>Products &amp; Inventory</h2><button type="button" id="inventoryRefresh">Refresh Products</button></div>
+        <p id="inventoryStatus" class="muted" role="status">Select Refresh Products to load inventory.</p>
+        <div class="grid">
+            <div class="stat"><span class="muted">Product models</span><strong id="invModels">—</strong></div>
+            <div class="stat"><span class="muted">Variants (selected model)</span><strong id="invVariants">—</strong></div>
+            <div class="stat"><span class="muted">Available (selected model)</span><strong id="invAvailable">—</strong></div>
+            <div class="stat"><span class="muted">Reserved (selected model)</span><strong id="invReserved">—</strong></div>
+        </div>
+        <label for="inventoryProduct">Product model</label>
+        <select id="inventoryProduct"><option value="">Select a product</option></select>
+        <div id="inventoryDetails"></div>
+        <p class="muted">Read-only overview. Product editing, photos, pricing and stock controls will be added in subsequent steps. Inactive test records are included.</p>
+    </section>
     <h2>VIP Command Center</h2>
     <div class="grid">
         <div class="stat">
@@ -479,6 +493,7 @@ function notify(message, error = false) {
 
 function logout() {
     sessionVersion++;
+    resetInventory();
     adminSecret = "";
     settingsLoaded = false;
     updatePromotionLabels(null);
@@ -979,6 +994,67 @@ $("saveApproval").addEventListener("click", () => {
 $("promotionForm").addEventListener("submit", event => {
     event.preventDefault();
     settingsTask({action:"UPDATE_PROMOTION", grand_opening_start:$("promotionStart").value, grand_opening_end:$("promotionEnd").value, public_discount_percent:$("publicDiscount").valueAsNumber, private_discount_percent:$("privateDiscount").valueAsNumber, travel_discount_percent:$("travelDiscount").valueAsNumber, grand_opening_enabled:$("promotionEnabled").checked ? 1 : 0});
+});
+
+
+function resetInventory() {
+    $("inventoryProduct").replaceChildren(new Option("Select a product", ""));
+    $("inventoryDetails").replaceChildren();
+    ["invModels", "invVariants", "invAvailable", "invReserved"].forEach(id => $(id).textContent = "—");
+    $("inventoryStatus").textContent = "Select Refresh Products to load inventory.";
+}
+async function inventoryGet(query = "") {
+    if (!adminSecret) throw new Error("Please sign in.");
+    const version = sessionVersion;
+    const response = await fetch("/api/admin/products" + query, {
+        cache: "no-store", credentials: "same-origin",
+        headers: {Authorization: "Bearer " + adminSecret}
+    });
+    if (version !== sessionVersion) throw new Error("Session ended.");
+    if (response.status === 401) { logout(); throw new Error("Invalid administrator secret."); }
+    const data = await response.json();
+    if (version !== sessionVersion) throw new Error("Session ended.");
+    if (!response.ok || data.status !== "success") throw new Error(data.message || "Inventory request failed.");
+    return data;
+}
+async function refreshInventory() {
+    resetInventory();
+    $("inventoryStatus").textContent = "Loading products...";
+    try {
+        const data = await inventoryGet();
+        for (const p of data.products) $("inventoryProduct").add(new Option(p.model_number + " — " + p.name + (p.active ? "" : " (Inactive)"), String(p.id)));
+        $("invModels").textContent = data.products.length === 500 ? "500+" : String(data.products.length);
+        $("inventoryStatus").textContent = "Products loaded. Select a model to view variants.";
+    } catch (e) { if (adminSecret) $("inventoryStatus").textContent = e.message; throw e; }
+}
+async function loadInventoryProduct() {
+    const id = $("inventoryProduct").value;
+    $("inventoryDetails").replaceChildren();
+    ["invVariants", "invAvailable", "invReserved"].forEach(k => $(k).textContent = "—");
+    if (!id) return;
+    $("inventoryStatus").textContent = "Loading selected model...";
+    try {
+        const data = await inventoryGet("?product_id=" + encodeURIComponent(id));
+        const variants = data.variants;
+        $("invVariants").textContent = variants.length;
+        $("invAvailable").textContent = variants.reduce((n,v) => n + v.stock_quantity - v.reserved_quantity, 0);
+        $("invReserved").textContent = variants.reduce((n,v) => n + v.reserved_quantity, 0);
+        const heading = document.createElement("h3"); heading.textContent = data.product.name; $("inventoryDetails").append(heading);
+        for (const v of variants) {
+            const line = document.createElement("p");
+            line.textContent = v.sku + " | " + v.color + " / " + v.size + " | Stock: " + v.stock_quantity + " | Reserved: " + v.reserved_quantity + " | Available: " + (v.stock_quantity-v.reserved_quantity) + " | " + (v.active ? "Active" : "Inactive");
+            $("inventoryDetails").append(line);
+        }
+        if (!variants.length) $("inventoryDetails").append(document.createTextNode("No variants yet."));
+        $("inventoryStatus").textContent = "Selected model loaded.";
+    } catch(e) { if(adminSecret) $("inventoryStatus").textContent = e.message; throw e; }
+}
+$("inventoryRefresh").addEventListener("click", () => run(refreshInventory));
+$("inventoryProduct").addEventListener("change", async () => {
+    const select = $("inventoryProduct");
+    if (busy) { select.value = ""; $("inventoryDetails").replaceChildren(); ["invVariants", "invAvailable", "invReserved"].forEach(k => $(k).textContent = "—"); return; }
+    select.disabled = true;
+    try { await run(loadInventoryProduct); } finally { select.disabled = false; }
 });
 
 window.addEventListener("pagehide", logout);
