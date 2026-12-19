@@ -1250,13 +1250,26 @@ async function loadPhotos(id) {
         card.append(makeElement('p', (p.original_filename||'Photo')+' | '+(p.color||'All colors')+' | '+(p.active?'Enabled':'Inactive')+(p.is_primary?' | Primary':'')+' | Order '+p.display_order));
         const img=document.createElement('img'); img.alt=p.alt_text||'Product photo'; img.style.cssText='max-width:220px;max-height:220px;object-fit:contain;display:block'; card.append(img);
         const previewButton=makeElement('button','Preview'); previewButton.type='button';
-        previewButton.onclick=()=>run(async()=>{try{const blob=await photoRequest('?id='+p.id+'&preview=1',null,true); if(version!==sessionVersion || !card.isConnected) return; if(img.src.startsWith('blob:')) {URL.revokeObjectURL(img.src);photoUrls=photoUrls.filter(u=>u!==img.src);} const url=URL.createObjectURL(blob);photoUrls.push(url);img.src=url;}catch(e){if(version===sessionVersion)$('photoStatus').textContent=e.message;}});card.append(previewButton);
+        const showPreview=async()=>{
+            try {
+                const blob=await photoRequest('?id='+p.id+'&preview=1',null,true);
+                if(version!==sessionVersion || !card.isConnected) return;
+                if(img.src.startsWith('blob:')) {URL.revokeObjectURL(img.src);photoUrls=photoUrls.filter(u=>u!==img.src);}
+                const url=URL.createObjectURL(blob);photoUrls.push(url);img.src=url;img.hidden=false;
+                previewButton.textContent='Preview';
+            } catch(e) {
+                if(version===sessionVersion && card.isConnected) {previewButton.textContent='Retry Preview'; previewButton.title=e.message;}
+            }
+        };
+        previewButton.onclick=()=>run(showPreview);card.append(previewButton);
         for(const [label,action] of [[p.active?'Disable':'Enable',p.active?'DISABLE':'ENABLE'],['Set Primary','PRIMARY'],['Delete','DELETE']]) {
             if(action==='PRIMARY' && (!p.active||p.is_primary)) continue;
             const b=makeElement('button',label);b.type='button';b.onclick=()=>{if(busy||$('inventoryProduct').value!==String(id))return;if(action==='DELETE'&&!confirm('Permanently delete this photo?'))return;if(action==='ENABLE'&&!confirm('Enable this photo? It may become public if its product is active.'))return;run(()=>photoAction(id,{action,id:p.id}));};card.append(b);
         }
         const order=document.createElement('input');order.type='number';order.min='0';order.step='1';order.value=p.display_order;order.setAttribute('aria-label','Display order');order.style.maxWidth='100px';
         const save=makeElement('button','Save order');save.type='button';save.onclick=()=>{if(busy||!order.checkValidity()||!Number.isSafeInteger(order.valueAsNumber))return;run(()=>photoAction(id,{action:'REORDER',id:p.id,display_order:order.valueAsNumber}));};card.append(order,save);$('photoList').append(card);
+        await showPreview();
+        if(version!==sessionVersion || $('inventoryProduct').value!==String(id)) return;
     }
 }
 async function photoAction(id,body){const version=sessionVersion;try{await photoRequest('',body);try{await loadPhotos(id);}catch(e){if(version===sessionVersion)$('photoStatus').textContent='Saved, but refresh failed: '+e.message;}}catch(e){if(version===sessionVersion)$('photoStatus').textContent=e.message;}}
