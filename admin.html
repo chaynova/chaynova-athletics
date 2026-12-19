@@ -305,6 +305,16 @@ input[type="checkbox"] { accent-color: #365e50; }
           </form>
         </div>
     </section>
+    <section class="panel" id="publicPreviewPanel">
+      <div class="toolbar"><h2>Public Catalog Preview Manager</h2><button type="button" id="pvRefresh">Refresh Preview</button></div>
+      <p id="pvStatus" role="status">Preview settings not loaded.</p>
+      <p class="muted">Approve products, individual SKUs and photos before publishing. Parent approval and eligible variants are required for visibility. Purchasing remains locked.</p>
+      <div class="grid"><div class="stat">Products approved<strong id="pvProducts">—</strong></div><div class="stat">SKUs approved<strong id="pvVariants">—</strong></div><div class="stat">Photos approved<strong id="pvImages">—</strong></div></div>
+      <button type="button" id="pvOn" disabled>Enable Public Preview</button><button type="button" id="pvOff" disabled>Disable Public Preview</button>
+      <button type="button" id="pvAll" disabled>Approve All</button><button type="button" id="pvNone" disabled>Revoke All</button>
+      <p><a href="/shop.html" target="_blank" rel="noopener noreferrer">Open public shop</a></p>
+      <div id="pvList"></div>
+    </section>
     <section class="panel" id="inventoryPanel">
         <div class="toolbar"><h2>Products &amp; Inventory</h2><button type="button" id="inventoryRefresh">Refresh Products</button></div>
         <p id="inventoryStatus" class="muted" role="status">Select Refresh Products to load inventory.</p>
@@ -528,6 +538,7 @@ function logout() {
     sessionVersion++;
     resetInventory();
     resetPackages();
+    resetPublicPreview();
     delete window.chaynovaAdminKey;
     adminSecret = "";
     settingsLoaded = false;
@@ -581,6 +592,7 @@ async function run(task) {
     } finally {
         busy = false;
         buttons.forEach(button => {if(button.isConnected)button.disabled = false;});
+        pvControls();
         document.querySelectorAll("#inventoryDetails input[type=number]").forEach(input=>{if(input.closest("form"))input.dispatchEvent(new Event("input"));});
     }
 }
@@ -843,6 +855,7 @@ $("loginForm").addEventListener("submit", async event => {
 
         notify("Administrator signed in successfully.");
         try { await loadSettings(); } catch (error) { if (adminSecret) $("settingsStatus").textContent = "Settings unavailable: " + error.message; }
+        if(adminSecret)try { await loadPublicPreview(); } catch {}
     } catch (error) {
         logout();
         $("loginMessage").textContent = error.message;
@@ -1020,10 +1033,12 @@ function settingsTask(body) {
     run(async () => {
         if (!settingsLoaded) throw new Error("Refresh settings first.");
         renderSettings(await settingsApi(body));
+        resetPublicPreview();
+        await loadPublicPreview();
         notify("Business settings saved.");
     });
 }
-$("settingsRefresh").addEventListener("click", () => run(loadSettings));
+$("settingsRefresh").addEventListener("click", () => run(async()=>{resetPublicPreview();await loadSettings();await loadPublicPreview();}));
 $("preparationButton").addEventListener("click", () => {
     if (confirm("Set Preparation Mode and clear launch approval and promotion enablement?")) settingsTask({action:"SET_PREPARATION"});
 });
@@ -1436,6 +1451,58 @@ function renderPackages(){const list=$('packageList');list.replaceChildren();$('
  const status=document.createElement('form');status.append(makeElement('h3','Verification & Availability'));const checks={};for(const [k,label] of [['verified','Physical specifications verified'],['active','Active package'],['auto_select','Enable automatic selection']]){const l=makeElement('label');const c=document.createElement('input');c.type='checkbox';c.style.width='auto';c.checked=Boolean(p[k]);l.append(c,document.createTextNode(' '+label));status.append(l);checks[k]=c;}const sync=()=>{if(!checks.verified.checked)checks.active.checked=false;if(!checks.active.checked||!p.stock_quantity)checks.auto_select.checked=false;checks.active.disabled=!checks.verified.checked;checks.auto_select.disabled=!checks.active.checked||!p.stock_quantity;};Object.values(checks).forEach(c=>c.onchange=sync);sync();status.append(makeElement('p','Verify actual packed dimensions, empty weight and capacity before enabling. Zero stock prevents automatic selection.','muted'));const b=makeElement('button','Save Package Status','primary');b.type='submit';status.append(b);status.onsubmit=e=>{e.preventDefault();if(busy)return;if(checks.verified.checked&&!p.verified&&!confirm('Confirm you physically measured and tested this package?'))return;run(()=>savePackage({action:'SET_STATUS',package_id:p.id,...Object.fromEntries(Object.entries(checks).map(([k,c])=>[k,Number(c.checked)]))}));};card.append(status);list.append(card);}
 }
 $('packageRefresh').onclick=()=>run(loadPackages);$('packageAdd').onclick=()=>{if(!busy&&adminSecret)packageEditor(null,$('packageNew'));};$('packageExpand').onclick=()=>{if(!busy)document.querySelectorAll('.package-card').forEach(x=>x.open=true);};$('packageCollapse').onclick=()=>{if(!busy)document.querySelectorAll('.package-card').forEach(x=>x.open=false);};
+
+
+let pvData = null;
+const pvExpanded = new Set();
+function pvControls(){
+ const prep=pvData?.settings?.store_mode==='PREPARATION';
+ $('pvOn').disabled=!prep||pvData.settings.public_catalog_preview_enabled===1;
+ $('pvOff').disabled=!prep||pvData.settings.public_catalog_preview_enabled!==1;
+ $('pvAll').disabled=!prep;
+ $('pvNone').disabled=!pvData;
+ $('pvList').querySelectorAll('button').forEach(b=>b.disabled=!prep||b.dataset.ineligible==='1');
+}
+function resetPublicPreview(){pvData=null;pvExpanded.clear();$('pvList').replaceChildren();for(const id of ['pvProducts','pvVariants','pvImages'])$(id).textContent='—';$('pvStatus').textContent='Preview settings not loaded.';pvControls();}
+async function pvApi(body){
+ const version=sessionVersion;if(!adminSecret)throw new Error('Please sign in.');
+ const response=await fetch('/api/admin/public-preview',{method:body?'POST':'GET',cache:'no-store',credentials:'same-origin',headers:{Authorization:'Bearer '+adminSecret,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
+ if(version!==sessionVersion)throw new Error('Session ended.');
+ if(response.status===401){logout();throw new Error('Please sign in again.');}
+ const data=await response.json();if(version!==sessionVersion)throw new Error('Session ended.');
+ if(!response.ok||data.status!=='success')throw new Error(data.message||'Preview request failed.');return data;
+}
+function renderPublicPreview(data){
+ if(!data.settings||!data.summary||!Array.isArray(data.products))throw new Error('Unexpected preview response.');
+ pvData=data;const s=data.summary;
+ for(const [id,key] of [['pvProducts','products'],['pvVariants','variants'],['pvImages','images']])$(id).textContent=s['approved_'+key]+' / '+s['total_'+key];
+ $('pvStatus').textContent='Store: '+data.settings.store_mode+' | Master: '+(data.settings.public_catalog_preview_enabled===1?'ON':'OFF')+' | Effective preview: '+(data.preview_effective?'ON':'OFF')+' | Purchasing locked';
+ const list=$('pvList');list.replaceChildren();
+ function approval(row,action,label,parent,eligible=true){
+  const enabled=row.preview_enabled===1;const wrap=makeElement('div',undefined,'code-card');wrap.append(makeElement('p',label+' — '+(enabled?'Approved':'Not approved')));
+  const b=makeButton(enabled?'Revoke approval':'Approve',()=>pvChange({action,id:row.id,enabled:!enabled},(enabled?'Revoke approval for ':'Approve ')+label+'? Changes may immediately affect the public catalog if preview is ON.'));
+  b.dataset.ineligible=(!eligible&&!enabled)?'1':'0';wrap.append(b);parent.append(wrap);
+ }
+ for(const p of data.products){
+  const card=makeElement('details',undefined,'customer');card.open=pvExpanded.has(p.id);card.ontoggle=()=>{if(card.isConnected){if(card.open)pvExpanded.add(p.id);else pvExpanded.delete(p.id);}};
+  card.append(makeElement('summary',p.model_number+' — '+p.name+' | '+(p.preview_enabled===1?'Approved':'Not approved')));
+  approval(p,'SET_PRODUCT','Product '+p.model_number,card);
+  card.append(makeElement('h3','SKU approvals'));
+  for(const v of p.variants||[])approval(v,'SET_VARIANT',v.sku+' | '+v.color+' / '+v.size+' | $'+(v.regular_price_cents/100).toFixed(2),card,v.regular_price_cents>0);
+  card.append(makeElement('h3','Photo approvals'));
+  for(const i of p.images||[])approval(i,'SET_IMAGE','Photo #'+i.id+' | '+(i.color||'All colors')+' | '+(i.alt_text||'No description'),card);
+  list.append(card);
+ }
+ pvControls();
+}
+async function loadPublicPreview(){const version=sessionVersion;try{renderPublicPreview(await pvApi());}catch(e){if(version===sessionVersion){resetPublicPreview();$('pvStatus').textContent='Preview unavailable: '+e.message;}throw e;}}
+function pvChange(body,message){if(busy||!adminSecret||!confirm(message))return;run(async()=>{const version=sessionVersion;try{await pvApi(body);await loadPublicPreview();notify('Preview settings saved.');}catch(e){if(version===sessionVersion){resetPublicPreview();$('pvStatus').textContent='Refresh to verify current state before retrying.';}throw e;}});}
+$('pvRefresh').onclick=()=>run(loadPublicPreview);
+$('pvOn').onclick=()=>pvChange({action:'SET_MASTER',enabled:true},'Publish approved catalog items publicly? Purchasing remains locked.');
+$('pvOff').onclick=()=>pvChange({action:'SET_MASTER',enabled:false},'Disable public preview now? Existing approvals are retained.');
+$('pvAll').onclick=()=>pvChange({action:'APPROVE_ALL',confirm:true},'Approve all eligible products, SKUs and photos? If preview is ON, they may become visible immediately.');
+$('pvNone').onclick=()=>pvChange({action:'REVOKE_ALL',confirm:true},'Emergency shutdown: disable preview and revoke all approvals?');
+pvControls();
 
 window.addEventListener("pagehide", logout);
 </script>
