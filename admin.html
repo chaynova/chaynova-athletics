@@ -14,15 +14,15 @@
 
 body {
     margin: 0;
-    background: #0b0b0b;
-    color: #ffffff;
+    background: #eeece7;
+    color: #26332f;
     font-family: Arial, Helvetica, sans-serif;
 }
 
 header {
     padding: 25px;
-    border-bottom: 1px solid #303030;
-    background: #111;
+    border-bottom: 1px solid #d3d7d0;
+    background: #e4e8e1;
 }
 
 .brand {
@@ -32,7 +32,7 @@ header {
 }
 
 .subtitle {
-    color: #999;
+    color: #53615b;
     font-size: 11px;
     letter-spacing: 3px;
     margin-top: 6px;
@@ -45,8 +45,8 @@ main {
 }
 
 .panel {
-    background: #151515;
-    border: 1px solid #303030;
+    background: #f9f8f4;
+    border: 1px solid #d3d7d0;
     border-radius: 12px;
     padding: 22px;
     margin-bottom: 20px;
@@ -63,25 +63,25 @@ h1, h2, h3 {
 
 label {
     display: block;
-    color: #bbb;
+    color: #46544d;
     font-size: 13px;
     margin: 12px 0 6px;
 }
 
 input, select, textarea {
     width: 100%;
-    background: #080808;
-    color: white;
-    border: 1px solid #444;
+    background: #fffefa;
+    color: #26332f;
+    border: 1px solid #aeb9b0;
     border-radius: 7px;
     padding: 13px;
     font-size: 15px;
 }
 
 button {
-    border: 1px solid #444;
-    background: #262626;
-    color: white;
+    border: 1px solid #aeb9b0;
+    background: #e2e8e1;
+    color: #26332f;
     padding: 11px 15px;
     border-radius: 7px;
     cursor: pointer;
@@ -90,7 +90,7 @@ button {
 }
 
 button:hover {
-    background: #444;
+    background: #cddbd0;
 }
 
 button:disabled {
@@ -99,13 +99,13 @@ button:disabled {
 }
 
 .primary {
-    background: #fff;
-    color: #000;
-    border-color: #fff;
+    background: #365e50;
+    color: #ffffff;
+    border-color: #365e50;
 }
 
 .primary:hover {
-    background: #ccc;
+    background: #284b3e;
 }
 
 .full {
@@ -114,15 +114,15 @@ button:disabled {
 }
 
 .danger {
-    color: #ff7777;
+    color: #a32d32;
 }
 
 .green {
-    color: #70df9b;
+    color: #246342;
 }
 
 .muted {
-    color: #999;
+    color: #53615b;
     font-size: 13px;
 }
 
@@ -134,8 +134,8 @@ button:disabled {
 }
 
 .stat {
-    background: #181818;
-    border: 1px solid #333;
+    background: #e9eee7;
+    border: 1px solid #c8d1c8;
     border-radius: 10px;
     padding: 20px;
 }
@@ -154,14 +154,14 @@ button:disabled {
 }
 
 .customer {
-    border: 1px solid #333;
+    border: 1px solid #c8d1c8;
     border-radius: 9px;
     padding: 16px;
     margin-top: 15px;
 }
 
 .code-card {
-    background: #090909;
+    background: #f0f2ed;
     border-radius: 8px;
     padding: 13px;
     margin-top: 12px;
@@ -170,7 +170,7 @@ button:disabled {
 .code-text {
     font-family: monospace;
     overflow-wrap: anywhere;
-    color: #ddd;
+    color: #34463d;
     margin: 10px 0;
 }
 
@@ -185,7 +185,7 @@ button:disabled {
 pre {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-    background: #080808;
+    background: #fffefa;
     border-radius: 8px;
     padding: 15px;
     font-size: 13px;
@@ -193,7 +193,7 @@ pre {
 
 .notice {
     padding: 12px;
-    border: 1px solid #444;
+    border: 1px solid #aeb9b0;
     border-radius: 8px;
     margin-bottom: 15px;
     white-space: pre-wrap;
@@ -207,7 +207,7 @@ pre {
 footer {
     text-align: center;
     padding: 25px;
-    color: #666;
+    color: #53615b;
     font-size: 12px;
 }
 
@@ -224,6 +224,14 @@ footer {
         padding: 12px;
     }
 }
+
+:root { color-scheme: light; }
+body { font-size: 16px; line-height: 1.5; }
+label, .muted { font-size: 15px; }
+button { font-size: 15px; }
+input, select, textarea { font-size: 16px; }
+input[type="checkbox"] { accent-color: #365e50; }
+:focus-visible { outline: 3px solid #477c68; outline-offset: 2px; }
 </style>
 </head>
 
@@ -488,7 +496,7 @@ async function api(command) {
 function notify(message, error = false) {
     $("notice").hidden = false;
     $("notice").textContent = message;
-    $("notice").style.color = error ? "#ff7777" : "#70df9b";
+    $("notice").style.color = error ? "#a32d32" : "#246342";
 }
 
 function logout() {
@@ -1044,6 +1052,21 @@ async function loadInventoryProduct() {
             const line = document.createElement("p");
             line.textContent = v.sku + " | " + v.color + " / " + v.size + " | Stock: " + v.stock_quantity + " | Reserved: " + v.reserved_quantity + " | Available: " + (v.stock_quantity-v.reserved_quantity) + " | " + (v.active ? "Active" : "Inactive");
             $("inventoryDetails").append(line);
+            const details = document.createElement("dl");
+            details.style.cssText = "display:grid;grid-template-columns:minmax(110px,1fr) 1fr;gap:8px 16px;margin:12px 0 20px;padding:14px;border:1px solid #aeb9b0;border-radius:8px";
+            const money = cents => Number.isSafeInteger(cents) ? new Intl.NumberFormat("en-US", {style:"currency",currency:"USD"}).format(cents / 100) : "Not set";
+            for (const [label, value] of [
+                ["Purchase cost", money(v.purchase_cost_cents)],
+                ["Landed cost", money(v.landed_cost_cents)],
+                ["Regular price", money(v.regular_price_cents)],
+                ["Weight", v.weight_grams == null ? "Not set" : v.weight_grams + " g"],
+                ["Status", v.active ? "Active" : "Inactive"]
+            ]) {
+                const dt = document.createElement("dt"); dt.className = "muted"; dt.textContent = label;
+                const dd = document.createElement("dd"); dd.style.margin = "0"; dd.textContent = value;
+                details.append(dt, dd);
+            }
+            $("inventoryDetails").append(details);
         }
         if (!variants.length) $("inventoryDetails").append(document.createTextNode("No variants yet."));
         $("inventoryStatus").textContent = "Selected model loaded.";
