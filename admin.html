@@ -316,7 +316,7 @@ input[type="checkbox"] { accent-color: #365e50; }
         </div>
         <label for="inventoryProduct">Product model</label>
         <select id="inventoryProduct"><option value="">Select a product</option></select>
-        <div id="inventoryDetails"></div>
+        
         <div class="toolbar" style="margin-top:16px;justify-content:flex-start;gap:10px">
           <button type="button" class="primary" id="productAdd">Add Product</button>
           <button type="button" id="productEdit">Edit Selected Product</button>
@@ -335,8 +335,8 @@ input[type="checkbox"] { accent-color: #365e50; }
           <button class="primary" type="submit">Save Product</button>
           <button type="button" id="productCancel">Cancel</button>
         </form>
-        <form id="variantForm" hidden style="margin-top:16px;border:1px solid #aeb9b0;border-radius:8px;padding:16px"><h3 id="variantTitle">Add Variant</h3><p id="variantModel"></p><label for="variantSku">SKU</label><input id="variantSku" type="text" required maxlength="100"><label for="variantColor">Color</label><input id="variantColor" type="text" required maxlength="80"><label for="variantSize">Size</label><input id="variantSize" type="text" required maxlength="80"><label for="variantPurchase">Purchase cost ($)</label><input id="variantPurchase" type="number" required min="0" max="1000000" step="0.01"><label for="variantLanded">Landed cost ($)</label><input id="variantLanded" type="number" required min="0" max="1000000" step="0.01"><label for="variantPrice">Regular price ($)</label><input id="variantPrice" type="number" required min="0" max="1000000" step="0.01"><label for="variantWeight">Shipping weight (grams, optional)</label><input id="variantWeight" type="number" min="1" max="100000" step="1"><p class="muted">New variants are inactive with zero stock. Editing preserves stock and publication status.</p><p id="variantStatus" role="status"></p><button class="primary" type="submit">Save Variant</button> <button type="button" id="variantCancel">Cancel</button></form><p class="muted">Product and variant editing are available. Photo management is available. Pricing previews are available. Stock adjustments and transaction history are available. Inactive test records are included.</p>
-<section id="photoPanel" hidden style="margin-top:20px;border-top:1px solid #aeb9b0;padding-top:16px"><div class="toolbar"><h3>Product Photos</h3><button type="button" id="photoRefresh">Refresh Photos</button></div><p id="photoStatus" role="status"></p><form id="photoForm"><label for="photoFile">Image (JPEG, PNG or WebP, up to 5 MB)</label><input type="file" id="photoFile" accept="image/jpeg,image/png,image/webp" required><label for="photoColor">Color</label><select id="photoColor"><option value="">All colors</option></select><label for="photoAlt">Image description (alt text)</label><input id="photoAlt" maxlength="500"><p class="muted">New photos are inactive. Enable only when ready.</p><button type="submit" class="primary">Upload Photo</button></form><div id="photoList"></div></section>
+        <form id="variantForm" hidden style="margin-top:16px;border:1px solid #aeb9b0;border-radius:8px;padding:16px"><h3 id="variantTitle">Add Variant</h3><p id="variantModel"></p><label for="variantCopy">Copy pricing and weight from existing SKU (optional)</label><select id="variantCopy"></select><label for="variantSku">SKU</label><input id="variantSku" type="text" required maxlength="100"><label for="variantColor">Color</label><input id="variantColor" type="text" required maxlength="80" autocomplete="off" placeholder="Search or type a new color"><div id="colorChoices" style="max-height:180px;overflow:auto;border:1px solid #aeb9b0;padding:6px;border-radius:6px"></div><p class="muted" id="colorHint"></p><label for="variantSize">Size</label><input id="variantSize" type="text" required maxlength="80"><label for="variantPurchase">Purchase cost ($)</label><input id="variantPurchase" type="number" required min="0" max="1000000" step="0.01"><div id="suggestPurchase" class="toolbar" style="justify-content:flex-start;flex-wrap:wrap"></div><label for="variantLanded">Landed cost ($)</label><input id="variantLanded" type="number" required min="0" max="1000000" step="0.01"><div id="suggestLanded" class="toolbar" style="justify-content:flex-start;flex-wrap:wrap"></div><label for="variantPrice">Regular price ($)</label><input id="variantPrice" type="number" required min="0" max="1000000" step="0.01"><div id="suggestPrice" class="toolbar" style="justify-content:flex-start;flex-wrap:wrap"></div><label for="variantWeight">Shipping weight (grams, optional)</label><input id="variantWeight" type="number" min="1" max="100000" step="1"><div id="suggestWeight" class="toolbar" style="justify-content:flex-start;flex-wrap:wrap"></div><p class="muted">New variants are inactive with zero stock. Editing preserves stock and publication status.</p><p id="variantStatus" role="status"></p><button class="primary" type="submit">Save Variant</button> <button type="button" id="variantCancel">Cancel</button></form><p class="muted">Product and variant editing are available. Photo management is available. Pricing previews are available. Stock adjustments and transaction history are available. Inactive test records are included.</p>
+<div id="inventoryDetails"></div><section id="photoPanel" hidden style="margin-top:20px;border-top:1px solid #aeb9b0;padding-top:16px"><div class="toolbar"><h3>Product Photos</h3><button type="button" id="photoRefresh">Refresh Photos</button></div><p id="photoStatus" role="status"></p><form id="photoForm"><label for="photoFile">Image (JPEG, PNG or WebP, up to 5 MB)</label><input type="file" id="photoFile" accept="image/jpeg,image/png,image/webp" required><label for="photoColor">Color</label><select id="photoColor"><option value="">All colors</option></select><label for="photoAlt">Image description (alt text)</label><input id="photoAlt" maxlength="500"><p class="muted">New photos are inactive. Enable only when ready.</p><button type="submit" class="primary">Upload Photo</button></form><div id="photoList"></div></section>
     </section>
     <h2>VIP Command Center</h2>
     <div class="grid">
@@ -572,7 +572,8 @@ async function run(task) {
         }
     } finally {
         busy = false;
-        buttons.forEach(button => button.disabled = false);
+        buttons.forEach(button => {if(button.isConnected)button.disabled = false;});
+        document.querySelectorAll("#inventoryDetails input[type=number]").forEach(input=>{if(input.closest("form"))input.dispatchEvent(new Event("input"));});
     }
 }
 
@@ -1072,6 +1073,7 @@ function makePricingPreview(v) {
 
 function makeStockPanel(v) {
     const panel = document.createElement('section');
+    panel.id='stock-'+v.id;
     panel.style.cssText='border:1px solid #aeb9b0;border-radius:8px;padding:16px;margin:16px 0';
     const add=(tag,text,parent=panel)=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e;};
     add('h3','Stock Management — '+v.sku);
@@ -1108,14 +1110,18 @@ function makeStockPanel(v) {
         if(!confirm(`Apply ${transactionType} ${change>0?'+':''}${change} to ${v.sku}? Stock: ${v.stock_quantity} → ${v.stock_quantity+change}`))return;
         const body={action:'ADJUST_STOCK',variant_id:v.id,transaction_type:transactionType,quantity_change:change,reference:ref.value.trim()||null,notes:notes.value.trim()};
         run(async()=>{const select=$('inventoryProduct');select.disabled=true;let saved=false;
-            try{status.textContent='Saving...';await inventoryGet('',body);saved=true;form.reset();await loadInventoryProduct();$('inventoryStatus').textContent='Stock adjustment saved successfully.';}
+            try{status.textContent='Saving...';await inventoryGet('',body);saved=true;form.reset();await loadInventoryProduct({focusId:v.id,stock:true});$('inventoryStatus').textContent='Stock adjustment saved successfully.'; const updated=$('stock-'+v.id); if(updated){const msg=updated.querySelector('[role=status]');if(msg)msg.textContent='Stock adjustment saved successfully.';}}
             catch(e){if(adminSecret){if(saved)$('inventoryStatus').textContent='Stock saved; refresh products to verify.';else if(current())status.textContent=e.message+' Verify stock before retrying.';}}
             finally{select.disabled=false;}
         });
-    });return panel;
+    });
+    const another=add('button','Add Another Variant');another.type='button';another.onclick=()=>{if(!busy)$('variantAdd').click();};
+    return panel;
 }
 
+let loadedProduct=null, loadedVariants=[], expandedSkus=new Set(), loadedModelId="";
 function resetInventory() {
+    loadedProduct=null;loadedVariants=[];expandedSkus.clear();loadedModelId="";
     resetPhotos();
     closeVariantForm();
     closeProductForm();
@@ -1149,11 +1155,13 @@ async function refreshInventory() {
         $("inventoryStatus").textContent = "Products loaded. Select a model to view variants.";
     } catch (e) { if (adminSecret) $("inventoryStatus").textContent = e.message; throw e; }
 }
-async function loadInventoryProduct() {
+async function loadInventoryProduct(options={}) {
     resetPhotos();
     closeVariantForm();
     closeProductForm();
     const id = $("inventoryProduct").value;
+    if(id!==loadedModelId){expandedSkus.clear();loadedModelId=id;}
+    loadedProduct=null;loadedVariants=[];
     $("inventoryDetails").replaceChildren();
     ["invVariants", "invAvailable", "invReserved"].forEach(k => $(k).textContent = "—");
     if (!id) return;
@@ -1161,14 +1169,21 @@ async function loadInventoryProduct() {
     try {
         const data = await inventoryGet("?product_id=" + encodeURIComponent(id));
         const variants = data.variants;
+        loadedProduct=data.product;loadedVariants=variants;
+        if(options.focusId)expandedSkus.add(Number(options.focusId));
         $("invVariants").textContent = variants.length;
         $("invAvailable").textContent = variants.reduce((n,v) => n + v.stock_quantity - v.reserved_quantity, 0);
         $("invReserved").textContent = variants.reduce((n,v) => n + v.reserved_quantity, 0);
         const heading = document.createElement("h3"); heading.textContent = data.product.name; $("inventoryDetails").append(heading);
+        const controls=makeElement('div');controls.className='toolbar';
+        for(const [label,open] of [['Expand All',true],['Collapse All',false]]){const btn=makeElement('button',label);btn.type='button';btn.onclick=()=>{for(const el of $('inventoryDetails').querySelectorAll('details.sku-card'))el.open=open;};controls.append(btn);} $('inventoryDetails').append(controls);
         for (const v of variants) {
-            const line = document.createElement("p");
-            line.textContent = v.sku + " | " + v.color + " / " + v.size + " | Stock: " + v.stock_quantity + " | Reserved: " + v.reserved_quantity + " | Available: " + (v.stock_quantity-v.reserved_quantity) + " | " + (v.active ? "Active" : "Inactive");
-            $("inventoryDetails").append(line);
+            const card=document.createElement('details');card.className='sku-card';card.id='sku-'+v.id;card.open=expandedSkus.has(v.id);card.style.cssText='border:1px solid #aeb9b0;border-radius:10px;padding:12px;margin:12px 0;background:#fff';
+            const summary=document.createElement('summary');summary.style.cssText='cursor:pointer;overflow-wrap:anywhere';
+            const title=makeElement('strong',v.sku+' | '+v.color+' / '+v.size+' | '+(v.active?'Active':'Inactive'));
+            const line=makeElement('div',`Available: ${v.stock_quantity-v.reserved_quantity} | Price: $${(v.regular_price_cents/100).toFixed(2)} | Landed: $${(v.landed_cost_cents/100).toFixed(2)}`);line.style.cssText='font-size:14px;margin:5px 0 0 18px';summary.append(title,line);card.append(summary);
+            card.addEventListener('toggle',()=>{if(!card.isConnected)return;if(card.open)expandedSkus.add(v.id);else expandedSkus.delete(v.id);});
+            $('inventoryDetails').append(card);
             const details = document.createElement("dl");
             details.style.cssText = "display:grid;grid-template-columns:minmax(110px,1fr) 1fr;gap:8px 16px;margin:12px 0 20px;padding:14px;border:1px solid #aeb9b0;border-radius:8px";
             const money = cents => Number.isSafeInteger(cents) ? new Intl.NumberFormat("en-US", {style:"currency",currency:"USD"}).format(cents / 100) : "Not set";
@@ -1184,8 +1199,9 @@ async function loadInventoryProduct() {
                 details.append(dt, dd);
             }
             const edit = document.createElement("button"); edit.type = "button"; edit.textContent = "Edit Variant: " + v.sku;
-            edit.addEventListener("click", () => { if (!busy && adminSecret && $("inventoryProduct").value === String(data.product.id)) openVariantForm(data.product, v); });
-            $("inventoryDetails").append(details, edit, makePricingPreview(v), makeStockPanel(v));
+            edit.addEventListener("click", () => { if (!busy && adminSecret && $("inventoryProduct").value === String(data.product.id)) run(()=>openVariantForm(data.product, v)); });
+            const minimize=makeElement("button","Minimize SKU");minimize.type="button";minimize.onclick=()=>{card.open=false;summary.scrollIntoView({block:"nearest"});};
+            card.append(details, edit, makePricingPreview(v), makeStockPanel(v),minimize);
         }
         if (!variants.length) $("inventoryDetails").append(document.createTextNode("No variants yet."));
         $("inventoryStatus").textContent = "Selected model loaded.";
@@ -1194,6 +1210,7 @@ async function loadInventoryProduct() {
             for (const color of new Set(variants.map(v=>v.color))) $("photoColor").add(new Option(color,color));
             try { await loadPhotos(id); } catch(e) { if(adminSecret) $("photoStatus").textContent=e.message; }
         }
+        if(options.focusId){const el=$((options.stock?"stock-":"sku-")+options.focusId);if(el)el.scrollIntoView({block:"start"});}
     } catch(e) { if(adminSecret) $("inventoryStatus").textContent = e.message; throw e; }
 }
 $("inventoryRefresh").addEventListener("click", () => run(refreshInventory));
@@ -1243,6 +1260,7 @@ $("productForm").addEventListener("submit", event => {
         const version = sessionVersion;
         try {
             $("productFormStatus").textContent = "Saving...";
+            const isNew=editingProductId===null;
             const data = await inventoryGet("",body);
             closeProductForm();
             $("inventoryStatus").textContent = "Product saved.";
@@ -1251,6 +1269,7 @@ $("productForm").addEventListener("submit", event => {
                 select.value = String(data.product.id);
                 await loadInventoryProduct();
                 $("inventoryStatus").textContent = "Product saved successfully.";
+                if(isNew)await openVariantForm(data.product);else $("inventoryDetails").scrollIntoView({block:"start"});
             } catch (e) {
                 if (version === sessionVersion) $("inventoryStatus").textContent = "Product saved, but refresh failed. Refresh Products to reload.";
             }
@@ -1266,20 +1285,41 @@ function closeVariantForm() {
     $("variantForm").reset(); $("variantForm").hidden = true;
     $("variantStatus").textContent = ""; $("variantModel").textContent = "";
 }
-function openVariantForm(product, variant = null) {
+const reuseFields=[["Purchase","purchase_cost_cents"],["Landed","landed_cost_cents"],["Price","regular_price_cents"],["Weight","weight_grams"]];
+let colorCatalog=[];
+function renderColorChoices(){
+ const input=$("variantColor"), q=input.value.trim(), list=$("colorChoices");list.replaceChildren();
+ const matches=colorCatalog.filter(c=>c.toLowerCase().includes(q.toLowerCase()));
+ for(const c of matches){const b=makeElement('button',c);b.type='button';b.style.cssText='display:block;width:100%;text-align:left;margin:2px 0';b.onclick=()=>{input.value=c;renderColorChoices();};list.append(b);}
+ if(q&&!colorCatalog.some(c=>c.toLowerCase()===q.toLowerCase())){const b=makeElement('button','Use new color: '+q);b.type='button';b.onclick=()=>{input.value=q;list.hidden=true;};list.append(b);}
+ list.hidden=!list.children.length;$("colorHint").textContent=q?'You may save the typed color exactly as entered (outer spaces removed).':'Choose an existing color or type a new one.';
+}
+$("variantColor").addEventListener('input',renderColorChoices);
+function setupReuse(variant){
+ const others=loadedVariants.filter(v=>!variant||v.id!==variant.id), copy=$("variantCopy");copy.replaceChildren(new Option('Select an existing SKU',''));
+ for(const v of others)copy.add(new Option(v.sku+' — '+v.color+' / '+v.size,String(v.id)));
+ const value=(v,key)=>v[key]==null?'':key==='weight_grams'?String(v[key]):(v[key]/100).toFixed(2);
+ copy.onchange=()=>{const v=others.find(x=>String(x.id)===copy.value);if(v)for(const [field,key] of reuseFields)$("variant"+field).value=value(v,key);};
+ for(const [field,key] of reuseFields){const wrap=$("suggest"+field);wrap.replaceChildren();for(const val of new Set(others.map(v=>value(v,key)).filter(x=>x!==''))){const b=makeElement('button',field==='Weight'?val+' g':'$'+val);b.type='button';b.onclick=()=>{$("variant"+field).value=val;};wrap.append(b);}}
+}
+async function openVariantForm(product, variant = null) {
     closeProductForm(); closeVariantForm();
     variantTarget = {productId: product.id, variantId: variant ? variant.id : null};
     $("variantTitle").textContent = variant ? "Edit Variant" : "Add Variant";
     $("variantModel").textContent = product.model_number + " — " + product.name;
     for (const [id,key] of [["variantSku","sku"],["variantColor","color"],["variantSize","size"],["variantWeight","weight_grams"]]) $(id).value = variant?.[key] ?? "";
     for (const [id,key] of [["variantPurchase","purchase_cost_cents"],["variantLanded","landed_cost_cents"],["variantPrice","regular_price_cents"]]) $(id).value = ((variant?.[key] ?? 0)/100).toFixed(2);
-    $("variantForm").hidden = false; $("variantSku").focus();
+    setupReuse(variant);colorCatalog=[];renderColorChoices();
+    $("variantForm").hidden = false; $("variantForm").scrollIntoView({block:'start'}); $("variantSku").focus({preventScroll:true});
+    const target=variantTarget;
+    try{const data=await inventoryGet('?colors=1');if(variantTarget===target){colorCatalog=data.colors.map(c=>c.color);renderColorChoices();}}catch(e){if(variantTarget===target)$("colorHint").textContent='Color suggestions unavailable. You can still type a color.';}
+
 }
 $("variantAdd").addEventListener("click", () => run(async () => {
     const select = $("inventoryProduct"), id = select.value;
     if (!id) { $("inventoryStatus").textContent = "Select a product first."; return; }
     select.disabled = true;
-    try { const data = await inventoryGet("?product_id=" + encodeURIComponent(id)); openVariantForm(data.product); }
+    try { const data = await inventoryGet("?product_id=" + encodeURIComponent(id)); await openVariantForm(data.product); }
     finally { select.disabled = false; }
 }));
 $("variantCancel").addEventListener("click", () => { if (!busy) closeVariantForm(); });
@@ -1296,9 +1336,9 @@ $("variantForm").addEventListener("submit", event => {
         const version = sessionVersion; select.disabled = true;
         try {
             $("variantStatus").textContent = "Saving...";
-            await inventoryGet("", body);
+            const saved=await inventoryGet("", body);
             closeVariantForm();
-            try { await loadInventoryProduct(); $("inventoryStatus").textContent = "Variant saved successfully."; }
+            try { await loadInventoryProduct({focusId:saved.variant.id,stock:target.variantId===null}); $("inventoryStatus").textContent = "Variant saved successfully."; }
             catch (e) { if (version === sessionVersion) $("inventoryStatus").textContent = "Variant saved, but refresh failed. Refresh Products to reload."; }
         } catch (e) { if (version === sessionVersion) $("variantStatus").textContent = e.message; }
         finally { select.disabled = false; }
