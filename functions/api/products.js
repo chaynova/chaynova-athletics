@@ -1,72 +1,188 @@
+
+import {
+    CATALOG_MODE,
+    getCatalogVisibility,
+    getCatalogConditions
+} from "../lib/catalog-visibility.js";
+
+const HEADERS = {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store, max-age=0",
+    "X-Content-Type-Options": "nosniff"
+};
+
+function json(data, status = 200) {
+    return new Response(JSON.stringify(data), {
+        status,
+        headers: HEADERS
+    });
+}
+
+function emptyCatalog() {
+    return json({
+        status: "success",
+        currency: "USD",
+        catalog_mode: CATALOG_MODE.HIDDEN,
+        catalog_visible: false,
+        purchasing_enabled: false,
+        total_products: 0,
+        products: []
+    });
+}
+
+function unavailable() {
+    return json({
+        status: "error",
+        message: "Product catalog temporarily unavailable.",
+        catalog_mode: CATALOG_MODE.HIDDEN,
+        catalog_visible: false,
+        purchasing_enabled: false,
+        total_products: 0,
+        products: []
+    }, 503);
+}
+
 export async function onRequestGet(context) {
     const { env } = context;
 
-    const headers = {
-        "Content-Type": "application/json; charset=utf-8",
-        "Cache-Control": "no-store",
-        "X-Content-Type-Options": "nosniff"
-    };
-
     try {
         if (!env.CHAYNOVA_DB) {
-            throw new Error("Database unavailable");
+            return unavailable();
         }
 
         const db = env.CHAYNOVA_DB;
 
-        const products = await db.prepare(`
-            SELECT
-                id,
-                model_number,
-                name,
-                description,
-                brand,
-                category,
-                country_of_origin
-            FROM products
-            WHERE active = 1
-              AND model_number NOT LIKE 'TEST%'
-            ORDER BY model_number
-        `).all();
+        const visibility = await getCatalogVisibility(env);
 
-        const variants = await db.prepare(`
-            SELECT
-                v.id,
-                v.product_id,
-                v.sku,
-                v.color,
-                v.size,
-                v.regular_price_cents,
+        if (
+            !visibility ||
+            visibility.visible !== true ||
+            ![
+                CATALOG_MODE.PREVIEW,
+                CATALOG_MODE.LIVE
+            ].includes(visibility.mode)
+        ) {
+            return emptyCatalog();
+        }
+
+        const isPreview =
+            visibility.mode === CATALOG_MODE.PREVIEW;
+
+        const conditions =
+            getCatalogConditions(visibility.mode);
+
+        const settingsGuard = isPreview
+            ? `
+                EXISTS (
+                    SELECT 1
+                    FROM business_settings bs
+                    WHERE bs.id = 1
+                      AND bs.store_mode = 'PREPARATION'
+                      AND bs.public_catalog_preview_enabled = 1
+                )
+            `
+            : `
+                EXISTS (
+                    SELECT 1
+                    FROM business_settings bs
+                    WHERE bs.id = 1
+                      AND bs.store_mode = 'LIVE'
+                      AND bs.launch_approved = 1
+                )
+            `;
+
+        const inventoryFields = isPreview
+            ? ""
+            : `,
                 v.weight_grams,
                 v.stock_quantity - v.reserved_quantity
                     AS available_quantity
-            FROM product_variants v
-            JOIN products p ON p.id = v.product_id
-            WHERE p.active = 1
-              AND v.active = 1
-              AND p.model_number NOT LIKE 'TEST%'
-            ORDER BY v.product_id, v.color, v.size
-        `).all();
+            `;
 
-        const images = await db.prepare(`
-            SELECT
-                i.id,
-                i.product_id,
-                i.color,
-                i.alt_text,
-                i.is_primary,
-                i.display_order
-            FROM product_images i
-            JOIN products p ON p.id = i.product_id
-            WHERE p.active = 1
-              AND i.active = 1
-              AND p.model_number NOT LIKE 'TEST%'
-            ORDER BY
-                i.product_id,
-                i.is_primary DESC,
-                i.display_order,
-                i.id
-        `).all();
+        const imageColorGuard = isPreview
+            ? `
+                AND EXISTS (
+                    SELECT 1
+                    FROM product_variants v
+                    WHERE v.product_id = p.id
+                      AND (${conditions.variant})
+                      AND (
+                          i.color IS NULL
+                          OR TRIM(i.color) = ''
+                          OR v.color = i.color COLLATE NOCASE
+                      )
+                )
+            `
+            : "";
+
+        const [products, variants, images] = await db.batch([
+            db.prepare(`
+                SELECT
+                    p.id,
+                    p.model_number,
+                    p.name,
+                    p.description,
+                    p.brand,
+                    p.category,
+                    p.country_of_origin
+                FROM products p
+                WHERE (${conditions.product})
+                  AND (${settingsGuard})
+                ORDER BY p.model_number
+            `),
+
+            db.prepare(`
+                SELECT
+                    v.id,
+                    v.product_id,
+                    v.sku,
+                    v.color,
+                    v.size,
+                    v.regular_price_cents
+                    ${inventoryFields}
+                FROM product_variants v
+                JOIN products p ON p.id = v.product_id
+                WHERE (${conditions.product})
+                  AND (${conditions.variant})
+                  AND (${settingsGuard})
+                ORDER BY
+                    v.product_id,
+                    v.color,
+                    v.size
+            `),
+
+            db.prepare(`
+                SELECT
+                    i.id,
+                    i.product_id,
+                    i.color,
+                    i.alt_text,
+                    i.is_primary,
+                    i.display_order
+                FROM product_images i
+                JOIN products p ON p.id = i.product_id
+                WHERE (${conditions.product})
+                  AND (${conditions.image})
+                  AND (${settingsGuard})
+                  ${imageColorGuard}
+                ORDER BY
+                    i.product_id,
+                    i.is_primary DESC,
+                    i.display_order,
+                    i.id
+            `)
+        ]);
+
+        const latestVisibility =
+            await getCatalogVisibility(env);
+
+        if (
+            !latestVisibility ||
+            latestVisibility.visible !== true ||
+            latestVisibility.mode !== visibility.mode
+        ) {
+            return emptyCatalog();
+        }
 
         const catalog = products.results.map(product => {
             const productVariants = variants.results.filter(
@@ -80,18 +196,29 @@ export async function onRequestGet(context) {
             return {
                 ...product,
 
-                variants: productVariants.map(v => ({
-                    id: v.id,
-                    sku: v.sku,
-                    color: v.color,
-                    size: v.size,
-                    regular_price_cents:
-                        v.regular_price_cents,
-                    weight_grams: v.weight_grams,
-                    available_quantity:
-                        v.available_quantity,
-                    in_stock: v.available_quantity > 0
-                })),
+                variants: productVariants.map(v => {
+                    const variant = {
+                        id: v.id,
+                        sku: v.sku,
+                        color: v.color,
+                        size: v.size,
+                        regular_price_cents:
+                            v.regular_price_cents
+                    };
+
+                    if (!isPreview) {
+                        variant.weight_grams =
+                            v.weight_grams;
+
+                        variant.available_quantity =
+                            v.available_quantity;
+
+                        variant.in_stock =
+                            v.available_quantity > 0;
+                    }
+
+                    return variant;
+                }),
 
                 images: productImages.map(i => ({
                     id: i.id,
@@ -102,27 +229,23 @@ export async function onRequestGet(context) {
                     url: `/api/product-image?id=${i.id}`
                 }))
             };
-        }).filter(product => product.variants.length > 0);
+        }).filter(
+            product => product.variants.length > 0
+        );
 
-        return new Response(JSON.stringify({
+        return json({
             status: "success",
             currency: "USD",
+            catalog_mode: visibility.mode,
+            catalog_visible: true,
+            purchasing_enabled: false,
             total_products: catalog.length,
             products: catalog
-        }), {
-            status: 200,
-            headers
         });
 
     } catch (error) {
-        console.error("Product catalog error:", error);
+        console.error("Product catalog unavailable.");
 
-        return new Response(JSON.stringify({
-            status: "error",
-            message: "Product catalog temporarily unavailable."
-        }), {
-            status: 500,
-            headers
-        });
+        return unavailable();
     }
 }
