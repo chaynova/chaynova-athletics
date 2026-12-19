@@ -1,12 +1,26 @@
+
+import {
+  json,
+  requirePurchasing
+} from "../_shared/purchasing.js";
+
 export async function onRequestGet(context) {
   const { request, env } = context;
 
   try {
+    // Enforce server-side purchasing restrictions.
+    const guard = await requirePurchasing(env);
+
+    if (!guard.allowed) {
+      return guard.response;
+    }
+
+    // Verify the shipping service binding.
     if (!env.SHIPPING_API) {
-      return Response.json({
+      return json({
         status: "error",
         message: "Shipping service is not configured."
-      }, { status: 503 });
+      }, 503);
     }
 
     const url = new URL(request.url);
@@ -31,15 +45,18 @@ export async function onRequestGet(context) {
     return new Response(response.body, {
       status: response.status,
       headers: {
-        "Content-Type": "application/json",
-        "Cache-Control": "no-store"
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store, max-age=0",
+        "X-Content-Type-Options": "nosniff"
       }
     });
 
   } catch (error) {
-    return Response.json({
+    console.error("CHAYNOVA shipping service error.");
+
+    return json({
       status: "error",
       message: "Shipping service temporarily unavailable."
-    }, { status: 502 });
+    }, 502);
   }
 }
