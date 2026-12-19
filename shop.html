@@ -253,6 +253,10 @@ footer {
 }
 .discount-row { display:flex; gap:10px; flex-wrap:wrap; }
 .discount-row input { flex:1; min-width:140px; padding:13px; border:1px solid #ccc; border-radius:8px; font-size:16px; }
+.product-image img {width:100%;height:100%;object-fit:contain;min-height:0;}
+.product-image {overflow:hidden;}
+.product select, #categoryFilter {padding:10px;border:1px solid #ccc;border-radius:8px;background:white;font-size:16px;max-width:100%;}
+.product label {display:block;margin:10px 0;}
 </style>
 </head>
 
@@ -275,11 +279,13 @@ footer {
 
 <div class="notice" role="status">
   <span id="storeMessage">Checking store availability…</span><br>
-  Sample products and prices. Orders are not available yet.
+  Orders are not available yet.
 </div>
 
 <main>
   <h2>Shop Our Collection</h2>
+  <label for="categoryFilter">Category</label> <select id="categoryFilter"><option value="">All categories</option></select>
+  <p id="catalogMessage" role="status">Loading collection…</p>
   <div class="products" id="products"></div>
 
   <section class="cart" id="cart">
@@ -304,7 +310,7 @@ footer {
       <h2>Shipping Destination</h2>
 
       <p class="small-note">
-        TEST MODE — Estimated shipping rates only.
+        TEST MODE — Estimated shipping rates based on item count only; actual package weights are not yet integrated.
         United States shipping.
       </p>
 
@@ -460,32 +466,28 @@ function removeDiscount() {
   refreshDiscount();
 }
 
-const products = [
-  {
-    id: "demo-1",
-    name: "Performance Polo",
-    size: "M",
-    color: "Blue",
-    price: 3000,
-    stock: 2
-  },
-  {
-    id: "demo-2",
-    name: "Long Sleeve Sports Shirt",
-    size: "M",
-    color: "Black",
-    price: 3500,
-    stock: 2
-  },
-  {
-    id: "demo-3",
-    name: "Athletic Polo",
-    size: "L",
-    color: "Navy",
-    price: 3000,
-    stock: 1
-  }
-];
+let products = [];
+let catalog = [];
+const selections = new Map();
+let catalogReady = false;
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+async function loadCatalog() {
+  const message = document.getElementById("catalogMessage");
+  try {
+    const response = await fetch("/api/products", {cache:"no-store"});
+    const data = await response.json();
+    if (!response.ok || data.status !== "success" || !Array.isArray(data.products)) throw Error("Catalog unavailable");
+    catalog = data.products;
+    products = catalog.flatMap(p => p.variants.map(v => ({id:String(v.id), name:p.name, color:v.color, size:v.size, price:v.regular_price_cents, stock:v.available_quantity, weight:v.weight_grams})));
+    const filter = document.getElementById("categoryFilter");
+    for (const category of [...new Set(catalog.map(p => p.category).filter(Boolean))].sort()) filter.add(new Option(category, category));
+    catalogReady = true;
+    message.textContent = catalog.length ? "" : "Our collection is coming soon.";
+    render();
+  } catch (_) { message.textContent = "Collection temporarily unavailable. Please refresh to try again."; }
+}
 
 const cart = {};
 
@@ -512,22 +514,45 @@ function cartSubtotal() {
 }
 
 function renderProducts() {
-  document.getElementById("products").innerHTML =
-    products.map(p => `
-      <article class="product">
-        <div class="product-image">Photo Coming Soon</div>
-        <h3>${p.name}</h3>
-        <p>Color: ${p.color} | Size: ${p.size}</p>
-        ${salePrice(p) < p.price ? `<p class="old-price">${money(p.price)}</p>` : ""}
-        <p class="price">${money(salePrice(p))}</p>
-        <p>${p.stock - (cart[p.id] || 0)} available in preview</p>
-        <button
-          onclick="addItem('${p.id}')"
-          ${(cart[p.id] || 0) >= p.stock ? "disabled" : ""}>
-          Add to Cart
-        </button>
-      </article>
-    `).join("");
+  const container = document.getElementById("products");
+  container.replaceChildren();
+  const category = document.getElementById("categoryFilter").value;
+  for (const p of catalog.filter(p => !category || p.category === category)) {
+    const colors = [...new Set(p.variants.map(v => v.color))];
+    const previous = selections.get(p.id) || {};
+    const color = colors.includes(previous.color) ? previous.color : colors[0];
+    const variants = p.variants.filter(v => v.color === color);
+    const v = variants.find(v => String(v.id) === previous.id) || variants.find(v => v.available_quantity > (cart[String(v.id)] || 0)) || variants[0];
+    if (!v) continue;
+    const item = products.find(x => x.id === String(v.id));
+    selections.set(p.id, {color, id:item.id});
+    const article = document.createElement("article");
+    article.className = "product";
+    const image = p.images.find(i => i.color === color) || p.images.find(i => !i.color);
+    const imageBox = document.createElement("div");
+    imageBox.className = "product-image";
+    imageBox.textContent = "Photo Coming Soon";
+    if (image && /^\/api\/product-image\?id=\d+$/.test(image.url)) {
+      const img = document.createElement("img"); img.src = image.url; img.alt = image.alt_text || `${p.name} — ${color}`; img.loading = "lazy";
+      img.onerror = () => {imageBox.textContent = "Photo unavailable";}; imageBox.replaceChildren(img);
+    }
+    article.append(imageBox);
+    const title = document.createElement("h3"); title.textContent = p.name; article.append(title);
+    const model = document.createElement("p"); model.textContent = p.model_number; article.append(model);
+    function selector(label, options, value, change) {
+      const wrapper = document.createElement("label"); wrapper.textContent = label + " ";
+      const select = document.createElement("select");
+      for (const [key, text] of options) select.add(new Option(text, key));
+      select.value = value; select.onchange = () => change(select.value); wrapper.append(select); article.append(wrapper);
+    }
+    selector("Color", colors.map(c => [c,c]), color, c => {selections.set(p.id,{color:c});renderProducts();});
+    selector("Size", variants.map(x => [String(x.id), x.size + (x.available_quantity <= (cart[String(x.id)] || 0) ? " — unavailable" : "")]), item.id, id => {selections.set(p.id,{color,id});renderProducts();});
+    if (salePrice(item) < item.price) {const old = document.createElement("p");old.className="old-price";old.textContent=money(item.price);article.append(old);}
+    const price = document.createElement("p");price.className="price";price.textContent=money(salePrice(item));article.append(price);
+    const stock = document.createElement("p");stock.textContent=`${Math.max(0,item.stock-(cart[item.id]||0))} available`;article.append(stock);
+    const button = document.createElement("button");button.textContent="Add to Cart";button.disabled=(cart[item.id]||0)>=item.stock;button.onclick=()=>addItem(item.id);article.append(button);
+    container.append(article);
+  }
 }
 
 function addItem(id) {
@@ -590,14 +615,14 @@ function renderCart() {
     html += `
       <div class="cart-row">
         <div>
-          <strong>${p.name}</strong>
-          <p>${p.color} | Size ${p.size}</p>
+          <strong>${escapeHtml(p.name)}</strong>
+          <p>${escapeHtml(p.color)} | Size ${escapeHtml(p.size)}</p>
           ${money(salePrice(p) * qty)}
         </div>
         <div>
-          <button onclick="removeItem('${p.id}')">−</button>
+          <button onclick="removeItem('${escapeHtml(p.id)}')">−</button>
           ${qty}
-          <button onclick="addItem('${p.id}')"
+          <button onclick="addItem('${escapeHtml(p.id)}')"
             ${qty >= p.stock ? "disabled" : ""}>+</button>
         </div>
       </div>
@@ -880,7 +905,9 @@ async function loadStoreStatus() {
   checkout.disabled = true;
   checkout.textContent = mode === "PREPARATION" ? "Checkout — Coming Soon" : "Checkout — Unavailable";
 }
+document.getElementById("categoryFilter").addEventListener("change", renderProducts);
 loadStoreStatus();
+loadCatalog();
 
 </script>
 
