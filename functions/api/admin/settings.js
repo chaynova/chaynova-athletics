@@ -205,6 +205,7 @@ export async function onRequest({ request, env }) {
         await env.CHAYNOVA_DB.prepare(`
           UPDATE business_settings
           SET store_mode = 'PREPARATION',
+              public_catalog_preview_enabled = 0,
               grand_opening_enabled = 0,
               launch_approved = 0,
               updated_at = CURRENT_TIMESTAMP
@@ -212,29 +213,29 @@ export async function onRequest({ request, env }) {
         `).run();
 
         break;
+case "SET_MAINTENANCE": {
+  const message = typeof body.message === "string"
+    ? body.message.trim()
+    : "Our store is temporarily unavailable for new orders.";
 
-      case "SET_MAINTENANCE": {
-        const message = typeof body.message === "string"
-          ? body.message.trim()
-          : "Our store is temporarily unavailable for new orders.";
+  if (!message || message.length > 500) {
+    return json({
+      status: "error",
+      message: "Invalid maintenance message."
+    }, 400);
+  }
 
-        if (!message || message.length > 500) {
-          return json({
-            status: "error",
-            message: "Invalid maintenance message."
-          }, 400);
-        }
+  await env.CHAYNOVA_DB.prepare(`
+    UPDATE business_settings
+    SET store_mode = 'MAINTENANCE',
+        public_catalog_preview_enabled = 0,
+        maintenance_message = ?,
+        updated_at = CURRENT_TIMESTAMP
+    WHERE id = 1
+  `).bind(message).run();
 
-        await env.CHAYNOVA_DB.prepare(`
-          UPDATE business_settings
-          SET store_mode = 'MAINTENANCE',
-              maintenance_message = ?,
-              updated_at = CURRENT_TIMESTAMP
-          WHERE id = 1
-        `).bind(message).run();
-
-        break;
-      }
+  break;
+}
 
       case "SET_LAUNCH_APPROVAL": {
         const approved = body.approved;
