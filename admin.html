@@ -270,6 +270,9 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
  .mode-banner{padding:14px}.pricing-preview > div{min-width:0;max-width:100%}
  input[type="date"]{min-width:0;display:block;-webkit-appearance:none;appearance:none;}
 }
+#photoViewer {width:min(92vw,900px);max-height:90vh;overflow:auto;border:1px solid #aeb9b0;border-radius:12px;padding:20px;background:#f9f8f4;color:#26332f;}
+#photoViewer::backdrop {background:rgba(0,0,0,.65);}
+#photoViewerImage {display:block;width:100%;height:auto;max-height:65vh;object-fit:contain;margin:12px auto;}
 </style>
 </head>
 
@@ -525,6 +528,11 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
     CHAYNOVA ATHLETICS © 2026
 </footer>
 
+<dialog id="photoViewer" aria-labelledby="photoViewerTitle">
+<div class="toolbar"><h2 id="photoViewerTitle">Product Photo Preview</h2><button type="button" id="photoViewerClose">Close Preview</button></div>
+<p id="photoViewerInfo"></p><p id="photoViewerStatus" role="status"></p>
+<img id="photoViewerImage" alt="Product photo" hidden>
+</dialog>
 <script>
 "use strict";
 
@@ -1163,12 +1171,12 @@ function makeStockPanel(v) {
     const preview=add('p','',form);preview.setAttribute('aria-live','polite');preview.style.cssText='padding:12px;background:#e7ede5;border-radius:8px';
     const signedChange=()=> (type.value==='DAMAGED'||type.value==='REMOVE'?-1:1)*qty.valueAsNumber;
     function validChange(){const n=qty.valueAsNumber,c=signedChange();return Number.isSafeInteger(n)&&n>=1&&n<=1000000&&v.stock_quantity+c>=v.reserved_quantity&&v.stock_quantity+c<=1000000;}
-    function renderPreview(){const c=signedChange();const valid=validChange();save.disabled=!valid;preview.style.color=valid?'#26332e':'#9b2525';preview.textContent=qty.value===''?'Enter a quantity to preview the stock change.':!valid?'Invalid quantity or adjustment exceeds available stock or stock limit.':`On hand: ${v.stock_quantity} → ${v.stock_quantity+c} | Change: ${c>0?'+':''}${c} | Available after: ${v.stock_quantity+c-v.reserved_quantity}`;}
+    function renderPreview(){const c=signedChange();const valid=validChange();save.disabled=!valid||!notes.value.trim();preview.style.color=valid?'#26332e':'#9b2525';preview.textContent=qty.value===''?'Enter a quantity to preview the stock change.':!valid?'Invalid quantity or adjustment exceeds available stock or stock limit.':`On hand: ${v.stock_quantity} → ${v.stock_quantity+c} | Change: ${c>0?'+':''}${c} | Available after: ${v.stock_quantity+c-v.reserved_quantity}`;}
 
     const ref=field('Reference (optional)','input');ref.maxLength=200;
-    const notes=field('Reason / notes (required)','textarea');notes.required=true;notes.maxLength=1000;
+    const notes=field('Reason / notes (required)','textarea');notes.required=true;notes.maxLength=1000;notes.placeholder='Enter the reason for this stock adjustment.';
     const save=add('button','Save Stock Adjustment',form);save.type='submit';save.className='primary';
-    type.addEventListener('change',renderPreview);qty.addEventListener('input',renderPreview);renderPreview();
+    type.addEventListener('change',renderPreview);qty.addEventListener('input',renderPreview);notes.addEventListener('input',renderPreview);renderPreview();
     const status=add('p','');status.setAttribute('role','status');
     const historyButton=add('button','View Transaction History');historyButton.type='button';
     const history=add('div','');
@@ -1423,7 +1431,50 @@ $("variantForm").addEventListener("submit", event => {
 });
 
 let photoUrls = [];
+let viewerUrl = null, viewerVersion = 0;
+function clearPhotoViewer() {
+    viewerVersion++;
+    $('photoViewerImage').removeAttribute('src');
+    $('photoViewerImage').hidden=true;
+    if(viewerUrl) URL.revokeObjectURL(viewerUrl);
+    viewerUrl=null;
+    $('photoViewerInfo').textContent='';
+    $('photoViewerStatus').textContent='';
+}
+function closePhotoViewer() {
+    if($('photoViewer').open) $('photoViewer').close();
+    clearPhotoViewer();
+}
+$('photoViewerClose').onclick=closePhotoViewer;
+$('photoViewer').addEventListener('cancel',e=>{e.preventDefault();closePhotoViewer();});
+async function openPhotoViewer(p,card) {
+    if(!adminSecret || busy || !card.isConnected) return;
+    closePhotoViewer();
+    const token=viewerVersion, version=sessionVersion;
+    const image=$('photoViewerImage');
+    $('photoViewerInfo').textContent=(p.original_filename||'Photo')+' | '+(p.color||'All colors');
+    $('photoViewerStatus').textContent='Loading photo...';
+    $('photoViewer').showModal();
+    try {
+        const blob=await photoRequest('?id='+encodeURIComponent(p.id)+'&preview=1',null,true);
+        if(token!==viewerVersion || version!==sessionVersion || !card.isConnected || !$('photoViewer').open) return;
+        if(!(blob instanceof Blob)) throw new Error('Invalid image response.');
+        viewerUrl=URL.createObjectURL(blob);
+        image.alt=p.alt_text||'Product photo';
+        image.src=viewerUrl;
+        await image.decode();
+        if(token!==viewerVersion || version!==sessionVersion) return;
+        image.hidden=false;
+        $('photoViewerStatus').textContent='';
+    } catch(e) {
+        if(token!==viewerVersion || version!==sessionVersion) return;
+        image.hidden=true;image.removeAttribute('src');
+        if(viewerUrl) URL.revokeObjectURL(viewerUrl);viewerUrl=null;
+        $('photoViewerStatus').textContent='Unable to display photo: '+e.message;
+    }
+}
 function resetPhotos() {
+    closePhotoViewer();
     for (const url of photoUrls) URL.revokeObjectURL(url);
     photoUrls = [];
     $('photoList').replaceChildren(); $('photoForm').reset();
@@ -1448,6 +1499,7 @@ async function photoRequest(query='', body=null, preview=false) {
 async function loadPhotos(id) {
     if(!id || $('inventoryProduct').value!==String(id)) return;
     const version=sessionVersion;
+    closePhotoViewer();
     for(const url of photoUrls) URL.revokeObjectURL(url); photoUrls=[];
     $('photoList').replaceChildren(); $('photoStatus').textContent='Loading photos...';
     const data=await photoRequest('?product_id='+encodeURIComponent(id));
@@ -1469,7 +1521,7 @@ async function loadPhotos(id) {
                 if(version===sessionVersion && card.isConnected) {previewButton.textContent='Retry Preview'; previewButton.title=e.message;}
             }
         };
-        previewButton.onclick=()=>run(showPreview);card.append(previewButton);
+        previewButton.onclick=()=>openPhotoViewer(p,card);card.append(previewButton);
         for(const [label,action] of [[p.active?'Disable':'Enable',p.active?'DISABLE':'ENABLE'],['Set Primary','PRIMARY'],['Delete','DELETE']]) {
             if(action==='PRIMARY' && (!p.active||p.is_primary)) continue;
             const b=makeElement('button',label);b.type='button';b.onclick=()=>{if(busy||$('inventoryProduct').value!==String(id))return;if(action==='DELETE'&&!confirm('Permanently delete this photo?'))return;if(action==='ENABLE'&&!confirm('Enable this photo? It may become public if its product is active.'))return;run(()=>photoAction(id,{action,id:p.id}));};card.append(b);
