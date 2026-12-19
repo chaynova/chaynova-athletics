@@ -232,6 +232,44 @@ button { font-size: 15px; }
 input, select, textarea { font-size: 16px; }
 input[type="checkbox"] { accent-color: #365e50; }
 :focus-visible { outline: 3px solid #477c68; outline-offset: 2px; }
+
+/* Responsive administration presentation */
+#dashboard > .panel > .toolbar:first-child,
+#dashboard > .panel > h2:first-child,
+#dashboard > .columns > .panel > h2:first-child,
+#dashboard > h2 {
+ background:#35443e; color:#fff; border-radius:8px; padding:14px 16px; margin:0 0 16px;
+}
+#dashboard > .panel > .toolbar:first-child h2 {margin:0; font-size:20px;}
+#dashboard > .panel > .toolbar:first-child button {background:#f4f5f1;color:#26332f;}
+#dashboard > h2 {font-size:20px;}
+.mode-banner {border:1px solid #c8d1c8;border-left:6px solid #78847e;background:#e9ece8;border-radius:10px;padding:16px 20px;margin:12px 0 20px;}
+.mode-banner[data-mode="PREPARATION"] {background:#f5edda;border-color:#d7c69c;border-left-color:#987021;color:#604817;}
+.mode-banner[data-mode="MAINTENANCE"] {background:#f3e5e4;border-color:#d9b8b5;border-left-color:#9b4848;color:#783434;}
+.mode-banner[data-mode="LIVE"] {background:#e5eee6;border-color:#b9cdbb;border-left-color:#41734d;color:#285334;}
+.mode-banner strong {display:block;font-size:clamp(23px,4vw,32px);line-height:1.25;margin:4px 0 8px;}
+.mode-banner p {margin:4px 0;font-size:15px;}
+.mode-banner .mode-label {font-size:12px;font-weight:700;letter-spacing:1.2px;}
+.columns {grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);}
+.grid {grid-template-columns:repeat(4,minmax(0,1fr));}
+.grid > *, .columns > *, .toolbar > *, .panel, details, form, dl > * {min-width:0;}
+main {overflow-wrap:anywhere;}
+input, select, textarea, img {max-width:100%;}
+input[type="checkbox"] {width:22px!important;height:22px;vertical-align:middle;margin:4px 8px 4px 0;}
+button {min-height:44px;white-space:normal;max-width:100%;}
+summary {min-height:44px;padding:10px 0;cursor:pointer;}
+@media(max-width:800px){.columns{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:480px){
+ header{padding:18px 14px}.brand{font-size:23px;letter-spacing:3px}.subtitle{letter-spacing:1.5px}
+ main{padding:10px}.panel{padding:12px;margin-bottom:16px}.login{margin:30px auto}
+ h1{font-size:25px}h2{font-size:20px}h3{font-size:18px}
+ .stat{padding:12px}.stat strong{font-size:24px}.grid{gap:8px}
+ .toolbar{gap:6px}.customer,.code-card{padding:10px}
+ #dashboard > .panel > .toolbar:first-child{align-items:flex-start;padding:12px}
+ #dashboard > .panel > .toolbar:first-child button{margin:4px 0 0}
+ .mode-banner{padding:14px}.pricing-preview > div{min-width:0;max-width:100%}
+ input[type="date"]{min-width:0;display:block;-webkit-appearance:none;appearance:none;}
+}
 </style>
 </head>
 
@@ -274,6 +312,12 @@ input[type="checkbox"] { accent-color: #365e50; }
         <button id="logoutButton">Sign Out</button>
     </div>
 
+    <div id="modeBanner" class="mode-banner" data-mode="UNKNOWN" role="status">
+        <span class="mode-label">CURRENT STORE MODE</span>
+        <strong id="modeBannerTitle">STATUS UNAVAILABLE</strong>
+        <p id="modeBannerDetails">Refresh Business Settings to verify store mode.</p>
+        <p id="modeBannerPreview">Public preview: not verified</p>
+    </div>
     <div id="notice" class="notice" role="status" hidden></div>
 
     <section class="panel" id="settingsPanel">
@@ -549,6 +593,7 @@ function logout() {
     $("approvalCheck").checked = false;
     $("maintenanceMessage").value = "";
     $("storeMode").textContent = "UNKNOWN";
+    renderModeBanner(null);
     $("approvalStatus").textContent = "";
     $("openingSummary").textContent = "Grand Opening: settings not loaded";
     $("settingsStatus").textContent = "Settings not loaded.";
@@ -996,7 +1041,14 @@ function updatePromotionLabels(s) {
     select.options[0].textContent = "PRIVATE — " + percent("private_discount_percent") + (s ? " + USPS" : "");
     select.options[1].textContent = "TRAVEL — " + percent("travel_discount_percent") + (s ? " + Free Eligible Delivery" : "");
 }
+function renderModeBanner(s) {
+    const mode = ["PREPARATION", "MAINTENANCE", "LIVE"].includes(s?.store_mode) ? s.store_mode : "UNKNOWN";
+    $("modeBanner").dataset.mode = mode;
+    $("modeBannerTitle").textContent = mode === "UNKNOWN" ? "STATUS UNAVAILABLE" : mode + " MODE";
+    $("modeBannerDetails").textContent = mode === "UNKNOWN" ? "Refresh Business Settings to verify store mode." : "Purchasing locked | Launch locked | Approval: " + (Number(s.launch_approved) === 1 ? "recorded" : "pending") + " | Promotion configuration: " + (Number(s.grand_opening_enabled) === 1 ? "enabled" : "disabled");
+}
 function renderSettings(s) {
+    renderModeBanner(s);
     settingsLoaded = true;
     pricingSettings = s;
     refreshPricingPreviews();
@@ -1016,6 +1068,8 @@ function renderSettings(s) {
     $("settingsStatus").textContent = "Settings loaded. Launch remains locked.";
 }
 async function loadSettings() {
+    renderModeBanner(null);
+    $("storeMode").textContent = "UNKNOWN";
     settingsLoaded = false;
     pricingSettings = null;
     refreshPricingPreviews();
@@ -1032,7 +1086,7 @@ async function loadSettings() {
 function settingsTask(body) {
     run(async () => {
         if (!settingsLoaded) throw new Error("Refresh settings first.");
-        renderSettings(await settingsApi(body));
+        try { renderSettings(await settingsApi(body)); } catch (error) { renderModeBanner(null); $("storeMode").textContent = "UNKNOWN"; throw error; }
         resetPublicPreview();
         await loadPublicPreview();
         notify("Business settings saved.");
@@ -1463,7 +1517,7 @@ function pvControls(){
  $('pvNone').disabled=!pvData;
  $('pvList').querySelectorAll('button').forEach(b=>b.disabled=!prep||b.dataset.ineligible==='1');
 }
-function resetPublicPreview(){pvData=null;pvExpanded.clear();$('pvList').replaceChildren();for(const id of ['pvProducts','pvVariants','pvImages'])$(id).textContent='—';$('pvStatus').textContent='Preview settings not loaded.';pvControls();}
+function resetPublicPreview(){$("modeBannerPreview").textContent="Public preview: not verified";pvData=null;pvExpanded.clear();$('pvList').replaceChildren();for(const id of ['pvProducts','pvVariants','pvImages'])$(id).textContent='—';$('pvStatus').textContent='Preview settings not loaded.';pvControls();}
 async function pvApi(body){
  const version=sessionVersion;if(!adminSecret)throw new Error('Please sign in.');
  const response=await fetch('/api/admin/public-preview',{method:body?'POST':'GET',cache:'no-store',credentials:'same-origin',headers:{Authorization:'Bearer '+adminSecret,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
@@ -1475,6 +1529,7 @@ async function pvApi(body){
 function renderPublicPreview(data){
  if(!data.settings||!data.summary||!Array.isArray(data.products))throw new Error('Unexpected preview response.');
  pvData=data;const s=data.summary;
+ $("modeBannerPreview").textContent="Public preview: "+(data.preview_effective?"ON":"OFF");
  for(const [id,key] of [['pvProducts','products'],['pvVariants','variants'],['pvImages','images']])$(id).textContent=s['approved_'+key]+' / '+s['total_'+key];
  $('pvStatus').textContent='Store: '+data.settings.store_mode+' | Master: '+(data.settings.public_catalog_preview_enabled===1?'ON':'OFF')+' | Effective preview: '+(data.preview_effective?'ON':'OFF')+' | Purchasing locked';
  const list=$('pvList');list.replaceChildren();
