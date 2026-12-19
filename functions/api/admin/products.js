@@ -34,6 +34,10 @@ export async function onRequest({request,env}) {
     };
     if(request.method==='GET') {
       const u=new URL(request.url);
+      if(u.searchParams.has('colors')) {
+        const colors=await q('SELECT MIN(color) AS color, COUNT(*) AS frequency FROM product_variants GROUP BY color COLLATE NOCASE ORDER BY frequency DESC, color COLLATE NOCASE').all();
+        return json({status:'success',colors:colors.results});
+      }
       if(u.searchParams.has('variant_id')) {
         const id=int(Number(u.searchParams.get('variant_id')),'variant_id',1);
         const variant=await get('product_variants',id);
