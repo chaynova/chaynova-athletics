@@ -8,6 +8,9 @@
 
 <style>
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
+.product-meta { font-size: 13px; color: #555; }
+.product-description { line-height: 1.5; }
 
 body {
   margin: 0;
@@ -265,8 +268,7 @@ footer {
 <header>
   <h1>CHAYNOVA ATHLETICS</h1>
   <a href="/">Home</a>
-  &nbsp; | &nbsp;
-  <a href="#cart">Cart (<span id="cartCount">0</span>)</a>
+  <span id="cartNav" hidden> &nbsp; | &nbsp; <a href="#cart">Cart (<span id="cartCount">0</span>)</a></span>
 </header>
 
 <section class="promotion">
@@ -279,16 +281,16 @@ footer {
 
 <div class="notice" role="status">
   <span id="storeMessage">Checking store availability…</span><br>
-  Orders are not available yet.
+  <span id="orderNotice">Orders are not available yet.</span>
 </div>
 
 <main>
   <h2>Shop Our Collection</h2>
-  <label for="categoryFilter">Category</label> <select id="categoryFilter"><option value="">All categories</option></select>
+  <div id="catalogFilters" hidden><label for="categoryFilter">Category</label> <select id="categoryFilter"><option value="">All categories</option></select></div>
   <p id="catalogMessage" role="status">Loading collection…</p>
   <div class="products" id="products"></div>
 
-  <section class="cart" id="cart">
+  <section class="cart" id="cart" hidden inert>
     <h2>Your Shopping Cart</h2>
     <div id="cartItems"></div>
 
@@ -317,7 +319,7 @@ footer {
       <div id="uspsAddress" class="address-grid">
         <div>
           <label for="zip">ZIP Code</label>
-          <input id="zip"
+          <input disabled id="zip"
             type="text"
             inputmode="numeric"
             autocomplete="postal-code"
@@ -327,7 +329,7 @@ footer {
 
         <div>
           <label for="city">City</label>
-          <input id="city"
+          <input disabled id="city"
             type="text"
             autocomplete="address-level2"
             placeholder="Marshalltown">
@@ -335,7 +337,7 @@ footer {
 
         <div>
           <label for="state">State</label>
-          <input id="state"
+          <input disabled id="state"
             type="text"
             autocomplete="address-level1"
             maxlength="2"
@@ -400,6 +402,11 @@ footer {
 </footer>
 
 <script>
+// Checkout remains intentionally locked until backend integration is complete.
+const CHECKOUT_READY = false;
+let storeState = null;
+let catalogMode = "HIDDEN";
+let purchasingEnabled = false;
 let DISCOUNT = 0;
 let promotionActive = false;
 let finalSale = false;
@@ -419,7 +426,7 @@ function refreshDiscount() {
   autoCalculateShipping();
 }
 async function applyDiscount() {
-  if (!promotionActive) return;
+  if (!purchasingEnabled || !promotionActive) return;
   const input = document.getElementById("discountCode");
   const message = document.getElementById("discountMessage");
   const button = document.getElementById("applyDiscount");
@@ -439,7 +446,7 @@ async function applyDiscount() {
       body: JSON.stringify({code}), cache: "no-store"
     });
     const data = await response.json();
-    if (requestId !== discountRequest || !promotionActive) return;
+    if (requestId !== discountRequest || !purchasingEnabled || !promotionActive) return;
     const validMethod = (data.type === "PRIVATE" && data.free_shipping === false && data.delivery_method === "USPS") ||
       (data.type === "TRAVEL" && data.free_shipping === true && data.delivery_method === "CHAYNOVA");
     if (!response.ok || data.status !== "success" || data.valid !== true || !validMethod ||
@@ -454,10 +461,11 @@ async function applyDiscount() {
   } catch (error) {
     if (requestId === discountRequest) message.textContent = "Unable to apply code. Check the code and try again.";
   } finally {
-    if (requestId === discountRequest) button.disabled = false;
+    if (requestId === discountRequest) button.disabled = !purchasingEnabled || !promotionActive;
   }
 }
 function removeDiscount() {
+  if (!purchasingEnabled) return;
   discountRequest++;
   appliedDiscount = null;
   document.getElementById("discountCode").value = "";
@@ -478,15 +486,22 @@ async function loadCatalog() {
   try {
     const response = await fetch("/api/products", {cache:"no-store"});
     const data = await response.json();
-    if (!response.ok || data.status !== "success" || !Array.isArray(data.products)) throw Error("Catalog unavailable");
+    if (!response.ok || data.status !== "success" || !Array.isArray(data.products) ||
+        !storeState || data.catalog_mode !== storeState.catalog_mode ||
+        data.catalog_visible !== true || data.purchasing_enabled !== storeState.purchasing_enabled ||
+        !["PREVIEW", "LIVE"].includes(data.catalog_mode)) throw Error("Catalog unavailable");
+    catalogMode = data.catalog_mode;
+    purchasingEnabled = CHECKOUT_READY && catalogMode === "LIVE" && storeState.purchasing_enabled === true;
     catalog = data.products;
     products = catalog.flatMap(p => p.variants.map(v => ({id:String(v.id), name:p.name, color:v.color, size:v.size, price:v.regular_price_cents, stock:v.available_quantity, weight:v.weight_grams})));
     const filter = document.getElementById("categoryFilter");
     for (const category of [...new Set(catalog.map(p => p.category).filter(Boolean))].sort()) filter.add(new Option(category, category));
     catalogReady = true;
+    document.getElementById("catalogFilters").hidden = !catalog.length;
+    syncPurchasingControls();
     message.textContent = catalog.length ? "" : "Our collection is coming soon.";
     render();
-  } catch (_) { message.textContent = "Collection temporarily unavailable. Please refresh to try again."; }
+  } catch (_) { lockCatalog(); message.textContent = "Collection temporarily unavailable. Please refresh to try again."; }
 }
 
 const cart = {};
@@ -516,19 +531,20 @@ function cartSubtotal() {
 function renderProducts() {
   const container = document.getElementById("products");
   container.replaceChildren();
+  if (!catalogReady || !["PREVIEW", "LIVE"].includes(catalogMode)) return;
   const category = document.getElementById("categoryFilter").value;
   for (const p of catalog.filter(p => !category || p.category === category)) {
     const colors = [...new Set(p.variants.map(v => v.color))];
     const previous = selections.get(p.id) || {};
     const color = colors.includes(previous.color) ? previous.color : colors[0];
     const variants = p.variants.filter(v => v.color === color);
-    const v = variants.find(v => String(v.id) === previous.id) || variants.find(v => v.available_quantity > (cart[String(v.id)] || 0)) || variants[0];
+    const v = variants.find(v => String(v.id) === previous.id) || (purchasingEnabled ? variants.find(v => v.available_quantity > (cart[String(v.id)] || 0)) : null) || variants[0];
     if (!v) continue;
     const item = products.find(x => x.id === String(v.id));
     selections.set(p.id, {color, id:item.id});
     const article = document.createElement("article");
     article.className = "product";
-    const image = p.images.find(i => i.color === color) || p.images.find(i => !i.color);
+    const image = p.images.find(i => String(i.color || "").toLowerCase() === String(color).toLowerCase()) || p.images.find(i => !String(i.color || "").trim());
     const imageBox = document.createElement("div");
     imageBox.className = "product-image";
     imageBox.textContent = "Photo Coming Soon";
@@ -539,6 +555,9 @@ function renderProducts() {
     article.append(imageBox);
     const title = document.createElement("h3"); title.textContent = p.name; article.append(title);
     const model = document.createElement("p"); model.textContent = p.model_number; article.append(model);
+    const meta = document.createElement("p"); meta.className = "product-meta";
+    meta.textContent = [p.brand, p.country_of_origin ? `Made in ${p.country_of_origin}` : ""].filter(Boolean).join(" · "); article.append(meta);
+    if (p.description) { const description = document.createElement("p"); description.className = "product-description"; description.textContent = p.description; article.append(description); }
     function selector(label, options, value, change) {
       const wrapper = document.createElement("label"); wrapper.textContent = label + " ";
       const select = document.createElement("select");
@@ -546,16 +565,19 @@ function renderProducts() {
       select.value = value; select.onchange = () => change(select.value); wrapper.append(select); article.append(wrapper);
     }
     selector("Color", colors.map(c => [c,c]), color, c => {selections.set(p.id,{color:c});renderProducts();});
-    selector("Size", variants.map(x => [String(x.id), x.size + (x.available_quantity <= (cart[String(x.id)] || 0) ? " — unavailable" : "")]), item.id, id => {selections.set(p.id,{color,id});renderProducts();});
+    selector("Size", variants.map(x => [String(x.id), x.size + (purchasingEnabled && x.available_quantity <= (cart[String(x.id)] || 0) ? " — unavailable" : "")]), item.id, id => {selections.set(p.id,{color,id});renderProducts();});
     if (salePrice(item) < item.price) {const old = document.createElement("p");old.className="old-price";old.textContent=money(item.price);article.append(old);}
     const price = document.createElement("p");price.className="price";price.textContent=money(salePrice(item));article.append(price);
+    if (purchasingEnabled) {
     const stock = document.createElement("p");stock.textContent=`${Math.max(0,item.stock-(cart[item.id]||0))} available`;article.append(stock);
     const button = document.createElement("button");button.textContent="Add to Cart";button.disabled=(cart[item.id]||0)>=item.stock;button.onclick=()=>addItem(item.id);article.append(button);
+    } else { const note = document.createElement("p"); note.className = "small-note"; note.textContent = "Regular price · Online ordering coming soon"; article.append(note); }
     container.append(article);
   }
 }
 
 function addItem(id) {
+  if (!purchasingEnabled) return;
   const p = products.find(p => p.id === id);
   if (!p || (cart[id] || 0) >= p.stock) return;
 
@@ -567,6 +589,7 @@ function addItem(id) {
 }
 
 function removeItem(id) {
+  if (!purchasingEnabled) return;
   if (cart[id]) cart[id]--;
   if (!cart[id]) delete cart[id];
 
@@ -579,7 +602,7 @@ let shippingTimer;
 
 function autoCalculateShipping() {
   clearTimeout(shippingTimer);
-  if (travelDelivery()) return;
+  if (!purchasingEnabled || travelDelivery()) return;
 
   const zip = document.getElementById("zip").value.trim();
   const city = document.getElementById("city").value.trim();
@@ -638,7 +661,7 @@ function renderCart() {
   document.getElementById("total").textContent = money(total);
 
   document.getElementById("calculateButton").disabled =
-    count === 0 || travelDelivery();
+    !purchasingEnabled || count === 0 || travelDelivery();
 }
 
 function resetShipping() {
@@ -655,7 +678,7 @@ function resetShipping() {
 
   const button = document.getElementById("calculateButton");
 
-  button.disabled = cartQuantity() === 0 || travelDelivery();
+  button.disabled = !purchasingEnabled || cartQuantity() === 0 || travelDelivery();
   if (travelDelivery() && cartQuantity() > 0) {
     document.getElementById("shippingMessage").textContent = "Free CHAYNOVA Delivery — delivery address and eligibility to be confirmed at checkout.";
   }
@@ -666,7 +689,7 @@ function resetShipping() {
 
 async function calculateShipping() {
   clearTimeout(shippingTimer);
-  if (travelDelivery()) return;
+  if (!purchasingEnabled || travelDelivery()) return;
   const zip = document.getElementById("zip").value.trim();
   const city = document.getElementById("city").value.trim();
   const state = document.getElementById("state")
@@ -719,7 +742,7 @@ async function calculateShipping() {
 
     const data = await response.json();
 
-    if (requestId !== shippingRequest) return;
+    if (!purchasingEnabled || requestId !== shippingRequest) return;
 
     if (!response.ok || data.status !== "success") {
       throw new Error(
@@ -757,7 +780,7 @@ async function calculateShipping() {
     updateSummary();
 
   } catch (error) {
-    if (requestId !== shippingRequest) return;
+    if (!purchasingEnabled || requestId !== shippingRequest) return;
 
     shippingRates = [];
     selectedShipping = null;
@@ -769,13 +792,14 @@ async function calculateShipping() {
 
   } finally {
     if (requestId === shippingRequest) {
-      button.disabled = cartQuantity() === 0;
+      button.disabled = !purchasingEnabled || cartQuantity() === 0;
       button.textContent = "Calculate Shipping";
     }
   }
 }
 
 function renderShippingOptions() {
+  if (!purchasingEnabled) return;
   const container = document.getElementById("shippingOptions");
 
   container.replaceChildren();
@@ -798,6 +822,7 @@ function renderShippingOptions() {
     radio.checked = selected;
 
     radio.addEventListener("change", () => {
+      if (!purchasingEnabled) return;
       selectedShipping = rate;
       renderShippingOptions();
       updateSummary();
@@ -877,9 +902,15 @@ async function loadStoreStatus() {
     data = await response.json();
     if (data.status !== "success" || !["PREPARATION", "MAINTENANCE", "LIVE"].includes(data.store_mode)) throw new Error("Invalid status");
   } catch (_) { data = null; }
+  const valid = data && typeof data.purchasing_enabled === "boolean" &&
+    ((data.catalog_mode === "HIDDEN" && data.catalog_visible === false && data.purchasing_enabled === false) ||
+     (data.store_mode === "PREPARATION" && data.catalog_mode === "PREVIEW" && data.catalog_visible === true && data.public_catalog_preview_enabled === true && data.purchasing_enabled === false) ||
+     (data.store_mode === "LIVE" && data.catalog_mode === "LIVE" && data.catalog_visible === true));
+  storeState = valid ? data : null;
+  data = storeState;
   const mode = data?.store_mode;
   const promo = data?.grand_opening;
-  const active = mode === "LIVE" && data?.purchasing_enabled === true && promo?.active === true && typeof promo.public_discount_percent === "number" && Number.isFinite(promo.public_discount_percent) && promo.public_discount_percent >= 0 && promo.public_discount_percent <= 100;
+  const active = CHECKOUT_READY && mode === "LIVE" && data?.purchasing_enabled === true && promo?.active === true && typeof promo.public_discount_percent === "number" && Number.isFinite(promo.public_discount_percent) && promo.public_discount_percent >= 0 && promo.public_discount_percent <= 100;
   const changed = promotionActive !== active || DISCOUNT !== (active ? promo.public_discount_percent / 100 : 0);
   promotionActive = active;
   DISCOUNT = active ? promo.public_discount_percent / 100 : 0;
@@ -894,7 +925,7 @@ async function loadStoreStatus() {
   }
   document.getElementById("discountCode").disabled = !active;
   document.getElementById("storeModeTitle").textContent = active ? "GRAND OPENING" : "CHAYNOVA ATHLETICS";
-  document.getElementById("storeHeadline").textContent = active ? `${promo.public_discount_percent}% OFF` : mode === "PREPARATION" ? "Coming Soon" : mode === "MAINTENANCE" ? "Maintenance" : "Store Preview";
+  document.getElementById("storeHeadline").textContent = active ? `${promo.public_discount_percent}% OFF` : mode === "MAINTENANCE" ? "Maintenance" : data?.catalog_mode === "PREVIEW" ? "Collection Preview" : "Coming Soon";
   document.getElementById("storeMessage").textContent = typeof data?.message === "string" ? data.message : "Store status temporarily unavailable. Please try again later.";
   const dates = document.getElementById("promotionDates");
   dates.hidden = !active;
@@ -906,8 +937,37 @@ async function loadStoreStatus() {
   checkout.textContent = mode === "PREPARATION" ? "Checkout — Coming Soon" : "Checkout — Unavailable";
 }
 document.getElementById("categoryFilter").addEventListener("change", renderProducts);
-loadStoreStatus();
-loadCatalog();
+function syncPurchasingControls() {
+  const section = document.getElementById("cart");
+  section.hidden = !purchasingEnabled;
+  section.inert = !purchasingEnabled;
+  document.getElementById("cartNav").hidden = !purchasingEnabled;
+  for (const id of ["zip", "city", "state"]) document.getElementById(id).disabled = !purchasingEnabled;
+  document.getElementById("discountCode").disabled = !purchasingEnabled || !promotionActive;
+  document.getElementById("applyDiscount").disabled = !purchasingEnabled || !promotionActive;
+  document.getElementById("orderNotice").hidden = purchasingEnabled;
+}
+function lockCatalog() {
+  purchasingEnabled = false; catalogMode = "HIDDEN"; catalogReady = false;
+  catalog = []; products = []; selections.clear();
+  for (const id of Object.keys(cart)) delete cart[id];
+  for (const id of ["zip", "city", "state", "discountCode"]) document.getElementById(id).value = "";
+  discountRequest++; appliedDiscount = null; promotionActive = false; DISCOUNT = 0; finalSale = false;
+  clearTimeout(shippingTimer); resetShipping();
+  document.getElementById("catalogFilters").hidden = true;
+  document.getElementById("categoryFilter").replaceChildren(new Option("All categories", ""));
+  syncPurchasingControls(); render();
+}
+async function initializeShop() {
+  lockCatalog();
+  await loadStoreStatus();
+  if (!storeState || storeState.catalog_mode === "HIDDEN") {
+    document.getElementById("catalogMessage").textContent = !storeState ? "Collection temporarily unavailable. Please refresh to try again." : storeState.store_mode === "MAINTENANCE" ? "Our collection is temporarily unavailable." : "Our collection is coming soon.";
+    return;
+  }
+  await loadCatalog();
+}
+initializeShop();
 
 </script>
 
