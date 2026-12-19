@@ -320,6 +320,7 @@ input[type="checkbox"] { accent-color: #365e50; }
         <div class="toolbar" style="margin-top:16px;justify-content:flex-start;gap:10px">
           <button type="button" class="primary" id="productAdd">Add Product</button>
           <button type="button" id="productEdit">Edit Selected Product</button>
+          <button type="button" id="variantAdd">Add Variant</button>
         </div>
         <form id="productForm" hidden style="margin-top:16px;border:1px solid #aeb9b0;border-radius:8px;padding:16px">
           <h3 id="productFormTitle">Add Product</h3>
@@ -334,7 +335,7 @@ input[type="checkbox"] { accent-color: #365e50; }
           <button class="primary" type="submit">Save Product</button>
           <button type="button" id="productCancel">Cancel</button>
         </form>
-        <p class="muted">Product creation and editing are available. Variant editing, photos, pricing and stock controls will be added in subsequent steps. Inactive test records are included.</p>
+        <form id="variantForm" hidden style="margin-top:16px;border:1px solid #aeb9b0;border-radius:8px;padding:16px"><h3 id="variantTitle">Add Variant</h3><p id="variantModel"></p><label for="variantSku">SKU</label><input id="variantSku" type="text" required maxlength="100"><label for="variantColor">Color</label><input id="variantColor" type="text" required maxlength="80"><label for="variantSize">Size</label><input id="variantSize" type="text" required maxlength="80"><label for="variantPurchase">Purchase cost ($)</label><input id="variantPurchase" type="number" required min="0" max="1000000" step="0.01"><label for="variantLanded">Landed cost ($)</label><input id="variantLanded" type="number" required min="0" max="1000000" step="0.01"><label for="variantPrice">Regular price ($)</label><input id="variantPrice" type="number" required min="0" max="1000000" step="0.01"><label for="variantWeight">Shipping weight (grams, optional)</label><input id="variantWeight" type="number" min="1" max="100000" step="1"><p class="muted">New variants are inactive with zero stock. Editing preserves stock and publication status.</p><p id="variantStatus" role="status"></p><button class="primary" type="submit">Save Variant</button> <button type="button" id="variantCancel">Cancel</button></form><p class="muted">Product and variant editing are available. Photos, profit calculator and stock controls will be added later. Inactive test records are included.</p>
     </section>
     <h2>VIP Command Center</h2>
     <div class="grid">
@@ -1023,6 +1024,7 @@ $("promotionForm").addEventListener("submit", event => {
 
 
 function resetInventory() {
+    closeVariantForm();
     closeProductForm();
     $("inventoryProduct").replaceChildren(new Option("Select a product", ""));
     $("inventoryDetails").replaceChildren();
@@ -1055,6 +1057,7 @@ async function refreshInventory() {
     } catch (e) { if (adminSecret) $("inventoryStatus").textContent = e.message; throw e; }
 }
 async function loadInventoryProduct() {
+    closeVariantForm();
     closeProductForm();
     const id = $("inventoryProduct").value;
     $("inventoryDetails").replaceChildren();
@@ -1086,7 +1089,9 @@ async function loadInventoryProduct() {
                 const dd = document.createElement("dd"); dd.style.margin = "0"; dd.textContent = value;
                 details.append(dt, dd);
             }
-            $("inventoryDetails").append(details);
+            const edit = document.createElement("button"); edit.type = "button"; edit.textContent = "Edit Variant: " + v.sku;
+            edit.addEventListener("click", () => { if (!busy && adminSecret && $("inventoryProduct").value === String(data.product.id)) openVariantForm(data.product, v); });
+            $("inventoryDetails").append(details, edit);
         }
         if (!variants.length) $("inventoryDetails").append(document.createTextNode("No variants yet."));
         $("inventoryStatus").textContent = "Selected model loaded.";
@@ -1095,7 +1100,7 @@ async function loadInventoryProduct() {
 $("inventoryRefresh").addEventListener("click", () => run(refreshInventory));
 $("inventoryProduct").addEventListener("change", async () => {
     const select = $("inventoryProduct");
-    if (busy) { select.value = ""; $("inventoryDetails").replaceChildren(); ["invVariants", "invAvailable", "invReserved"].forEach(k => $(k).textContent = "—"); return; }
+    if (busy) { closeVariantForm(); closeProductForm(); select.value = ""; $("inventoryDetails").replaceChildren(); ["invVariants", "invAvailable", "invReserved"].forEach(k => $(k).textContent = "—"); return; }
     select.disabled = true;
     try { await run(loadInventoryProduct); } finally { select.disabled = false; }
 });
@@ -1109,6 +1114,7 @@ function closeProductForm() {
     $("productFormStatus").textContent = "";
 }
 function openProductForm(product = null) {
+    closeVariantForm();
     closeProductForm();
     editingProductId = product ? product.id : null;
     $("productFormTitle").textContent = product ? "Edit Product" : "Add Product";
@@ -1154,6 +1160,52 @@ $("productForm").addEventListener("submit", event => {
         } finally { select.disabled = false; }
     });
 });
+
+let variantTarget = null;
+function closeVariantForm() {
+    variantTarget = null;
+    $("variantForm").reset(); $("variantForm").hidden = true;
+    $("variantStatus").textContent = ""; $("variantModel").textContent = "";
+}
+function openVariantForm(product, variant = null) {
+    closeProductForm(); closeVariantForm();
+    variantTarget = {productId: product.id, variantId: variant ? variant.id : null};
+    $("variantTitle").textContent = variant ? "Edit Variant" : "Add Variant";
+    $("variantModel").textContent = product.model_number + " — " + product.name;
+    for (const [id,key] of [["variantSku","sku"],["variantColor","color"],["variantSize","size"],["variantWeight","weight_grams"]]) $(id).value = variant?.[key] ?? "";
+    for (const [id,key] of [["variantPurchase","purchase_cost_cents"],["variantLanded","landed_cost_cents"],["variantPrice","regular_price_cents"]]) $(id).value = ((variant?.[key] ?? 0)/100).toFixed(2);
+    $("variantForm").hidden = false; $("variantSku").focus();
+}
+$("variantAdd").addEventListener("click", () => run(async () => {
+    const select = $("inventoryProduct"), id = select.value;
+    if (!id) { $("inventoryStatus").textContent = "Select a product first."; return; }
+    select.disabled = true;
+    try { const data = await inventoryGet("?product_id=" + encodeURIComponent(id)); openVariantForm(data.product); }
+    finally { select.disabled = false; }
+}));
+$("variantCancel").addEventListener("click", () => { if (!busy) closeVariantForm(); });
+$("variantForm").addEventListener("submit", event => {
+    event.preventDefault();
+    if (busy || !adminSecret || !variantTarget) return;
+    const target = {...variantTarget}, select = $("inventoryProduct");
+    if (select.value !== String(target.productId)) { closeVariantForm(); return; }
+    const body = {action:target.variantId === null ? "CREATE_VARIANT" : "UPDATE_VARIANT", sku:$("variantSku").value.trim(), color:$("variantColor").value.trim(), size:$("variantSize").value.trim(), weight_grams:$("variantWeight").value === "" ? null : $("variantWeight").valueAsNumber};
+    if (target.variantId === null) body.product_id = target.productId; else body.variant_id = target.variantId;
+    for (const [id,key] of [["variantPurchase","purchase_cost_cents"],["variantLanded","landed_cost_cents"],["variantPrice","regular_price_cents"]]) body[key] = Math.round($(id).valueAsNumber * 100);
+    if (!body.sku || !body.color || !body.size || !$("variantForm").checkValidity()) { $("variantStatus").textContent = "Check required fields and numeric values."; return; }
+    run(async () => {
+        const version = sessionVersion; select.disabled = true;
+        try {
+            $("variantStatus").textContent = "Saving...";
+            await inventoryGet("", body);
+            closeVariantForm();
+            try { await loadInventoryProduct(); $("inventoryStatus").textContent = "Variant saved successfully."; }
+            catch (e) { if (version === sessionVersion) $("inventoryStatus").textContent = "Variant saved, but refresh failed. Refresh Products to reload."; }
+        } catch (e) { if (version === sessionVersion) $("variantStatus").textContent = e.message; }
+        finally { select.disabled = false; }
+    });
+});
+
 window.addEventListener("pagehide", logout);
 </script>
 
