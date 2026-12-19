@@ -335,7 +335,7 @@ input[type="checkbox"] { accent-color: #365e50; }
           <button class="primary" type="submit">Save Product</button>
           <button type="button" id="productCancel">Cancel</button>
         </form>
-        <form id="variantForm" hidden style="margin-top:16px;border:1px solid #aeb9b0;border-radius:8px;padding:16px"><h3 id="variantTitle">Add Variant</h3><p id="variantModel"></p><label for="variantSku">SKU</label><input id="variantSku" type="text" required maxlength="100"><label for="variantColor">Color</label><input id="variantColor" type="text" required maxlength="80"><label for="variantSize">Size</label><input id="variantSize" type="text" required maxlength="80"><label for="variantPurchase">Purchase cost ($)</label><input id="variantPurchase" type="number" required min="0" max="1000000" step="0.01"><label for="variantLanded">Landed cost ($)</label><input id="variantLanded" type="number" required min="0" max="1000000" step="0.01"><label for="variantPrice">Regular price ($)</label><input id="variantPrice" type="number" required min="0" max="1000000" step="0.01"><label for="variantWeight">Shipping weight (grams, optional)</label><input id="variantWeight" type="number" min="1" max="100000" step="1"><p class="muted">New variants are inactive with zero stock. Editing preserves stock and publication status.</p><p id="variantStatus" role="status"></p><button class="primary" type="submit">Save Variant</button> <button type="button" id="variantCancel">Cancel</button></form><p class="muted">Product and variant editing are available. Photo management is available. Profit calculator and stock controls will be added later. Inactive test records are included.</p>
+        <form id="variantForm" hidden style="margin-top:16px;border:1px solid #aeb9b0;border-radius:8px;padding:16px"><h3 id="variantTitle">Add Variant</h3><p id="variantModel"></p><label for="variantSku">SKU</label><input id="variantSku" type="text" required maxlength="100"><label for="variantColor">Color</label><input id="variantColor" type="text" required maxlength="80"><label for="variantSize">Size</label><input id="variantSize" type="text" required maxlength="80"><label for="variantPurchase">Purchase cost ($)</label><input id="variantPurchase" type="number" required min="0" max="1000000" step="0.01"><label for="variantLanded">Landed cost ($)</label><input id="variantLanded" type="number" required min="0" max="1000000" step="0.01"><label for="variantPrice">Regular price ($)</label><input id="variantPrice" type="number" required min="0" max="1000000" step="0.01"><label for="variantWeight">Shipping weight (grams, optional)</label><input id="variantWeight" type="number" min="1" max="100000" step="1"><p class="muted">New variants are inactive with zero stock. Editing preserves stock and publication status.</p><p id="variantStatus" role="status"></p><button class="primary" type="submit">Save Variant</button> <button type="button" id="variantCancel">Cancel</button></form><p class="muted">Product and variant editing are available. Photo management is available. Pricing previews are available. Stock controls will be added later. Inactive test records are included.</p>
 <section id="photoPanel" hidden style="margin-top:20px;border-top:1px solid #aeb9b0;padding-top:16px"><div class="toolbar"><h3>Product Photos</h3><button type="button" id="photoRefresh">Refresh Photos</button></div><p id="photoStatus" role="status"></p><form id="photoForm"><label for="photoFile">Image (JPEG, PNG or WebP, up to 5 MB)</label><input type="file" id="photoFile" accept="image/jpeg,image/png,image/webp" required><label for="photoColor">Color</label><select id="photoColor"><option value="">All colors</option></select><label for="photoAlt">Image description (alt text)</label><input id="photoAlt" maxlength="500"><p class="muted">New photos are inactive. Enable only when ready.</p><button type="submit" class="primary">Upload Photo</button></form><div id="photoList"></div></section>
     </section>
     <h2>VIP Command Center</h2>
@@ -523,6 +523,8 @@ function logout() {
     resetInventory();
     adminSecret = "";
     settingsLoaded = false;
+    pricingSettings = null;
+    refreshPricingPreviews();
     updatePromotionLabels(null);
     $("promotionForm").reset();
     $("approvalCheck").checked = false;
@@ -944,6 +946,7 @@ function codeValidity(row) {
 }
 
 let settingsLoaded = false;
+let pricingSettings = null;
 async function settingsApi(body) {
     const version = sessionVersion;
     if (!adminSecret) throw new Error("Please sign in.");
@@ -973,6 +976,8 @@ function updatePromotionLabels(s) {
 }
 function renderSettings(s) {
     settingsLoaded = true;
+    pricingSettings = s;
+    refreshPricingPreviews();
     $("storeMode").textContent = s.store_mode + " MODE";
     $("approvalStatus").textContent = Number(s.launch_approved) === 1 ? "Approval confirmation recorded" : "Approval pending";
     $("approvalCheck").checked = Number(s.launch_approved) === 1;
@@ -990,6 +995,8 @@ function renderSettings(s) {
 }
 async function loadSettings() {
     settingsLoaded = false;
+    pricingSettings = null;
+    refreshPricingPreviews();
     updatePromotionLabels(null);
     $("openingSummary").textContent = "Grand Opening: settings not loaded";
     $("settingsStatus").textContent = "Loading settings...";
@@ -1023,6 +1030,45 @@ $("promotionForm").addEventListener("submit", event => {
     settingsTask({action:"UPDATE_PROMOTION", grand_opening_start:$("promotionStart").value, grand_opening_end:$("promotionEnd").value, public_discount_percent:$("publicDiscount").valueAsNumber, private_discount_percent:$("privateDiscount").valueAsNumber, travel_discount_percent:$("travelDiscount").valueAsNumber, grand_opening_enabled:$("promotionEnabled").checked ? 1 : 0});
 });
 
+
+
+function refreshPricingPreviews() {
+    document.querySelectorAll(".pricing-preview").forEach(el => el.dispatchEvent(new Event("pricing-refresh")));
+}
+function makePricingPreview(v) {
+    const panel = document.createElement("section"); panel.className = "pricing-preview";
+    panel.style.cssText = "margin:16px 0 24px;padding:16px;border:1px solid #aeb9b0;border-radius:8px;background:#f7f6f2";
+    const heading = document.createElement("h3"); heading.textContent = "Pricing & Profit Calculator";
+    const fields = document.createElement("div"); fields.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px";
+    function field(label, cents) {
+        const wrap = document.createElement("label"); wrap.textContent = label;
+        const input = document.createElement("input"); input.type="number"; input.min="0"; input.max="1000000"; input.step="0.01"; input.value=(cents/100).toFixed(2); wrap.append(input); fields.append(wrap); return input;
+    }
+    const cost=field("Landed cost ($)",v.landed_cost_cents), price=field("Regular price ($)",v.regular_price_cents), target=field("Target gross profit ($)",200);
+    const output=document.createElement("div"); output.setAttribute("aria-live","polite");
+    const note=document.createElement("p"); note.className="muted"; note.textContent="Preview only. Uses saved promotion rates, even when promotion is disabled. Gross profit excludes payment fees, packing and outbound delivery. No prices are saved here.";
+    panel.append(heading,fields,output,note);
+    const money=n=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(n/100);
+    function render(){
+        output.replaceChildren();
+        if(!settingsLoaded || !pricingSettings){output.textContent="Refresh Business Settings to load saved discounts.";return;}
+        if([cost,price,target].some(x=>x.value==="" || !x.checkValidity() || !Number.isFinite(x.valueAsNumber))){output.textContent="Enter valid nonnegative amounts.";return;}
+        const c=Math.round(cost.valueAsNumber*100), p=Math.round(price.valueAsNumber*100), t=Math.round(target.valueAsNumber*100);
+        const rates=[0,...["public_discount_percent","private_discount_percent","travel_discount_percent"].map(k=>pricingSettings[k]==null?NaN:Number(pricingSettings[k]))];
+        if(rates.some(n=>!Number.isFinite(n)||n<0||n>=100)){output.textContent="Saved discount rates are invalid or unavailable.";return;}
+        const bp=rates.map(n=>Math.round(n*100));
+        const table=document.createElement("table"); table.style.cssText="width:100%;border-collapse:collapse;font-size:14px";
+        const scroll=document.createElement("div"); scroll.style.overflowX="auto"; scroll.append(table); output.append(scroll);
+        function row(values,header=false,loss=false){const tr=document.createElement("tr");for(const value of values){const td=document.createElement(header?"th":"td");td.textContent=value;td.style.cssText="padding:9px 6px;text-align:left;border-bottom:1px solid #cbd4cb;white-space:nowrap";if(loss)td.style.color="#9b2525";tr.append(td);}table.append(tr);}
+        row(["Sale type","Discount","Selling price","Gross profit","Margin"],true);
+        ["Regular","Public","PRIVATE","TRAVEL"].forEach((name,i)=>{const sale=Math.floor((p*(10000-bp[i])+5000)/10000), profit=sale-c;row([name,rates[i]+"%",money(sale),money(profit)+(profit<0?" (Loss)":""),sale? (profit/sale*100).toFixed(1)+"%":"—"],false,profit<0);});
+        const recommendation=document.createElement("p"); recommendation.style.fontWeight="600";
+        const remaining=10000-Math.max(...bp);
+        recommendation.textContent=remaining>0?"Suggested regular price to protect target at largest saved discount: "+money(Math.ceil((c+t)*10000/remaining)):"No finite price protects the target at this discount.";
+        output.append(recommendation);
+    }
+    [cost,price,target].forEach(input=>input.addEventListener("input",render));panel.addEventListener("pricing-refresh",render);render();return panel;
+}
 
 function resetInventory() {
     resetPhotos();
@@ -1094,7 +1140,7 @@ async function loadInventoryProduct() {
             }
             const edit = document.createElement("button"); edit.type = "button"; edit.textContent = "Edit Variant: " + v.sku;
             edit.addEventListener("click", () => { if (!busy && adminSecret && $("inventoryProduct").value === String(data.product.id)) openVariantForm(data.product, v); });
-            $("inventoryDetails").append(details, edit);
+            $("inventoryDetails").append(details, edit, makePricingPreview(v));
         }
         if (!variants.length) $("inventoryDetails").append(document.createTextNode("No variants yet."));
         $("inventoryStatus").textContent = "Selected model loaded.";
