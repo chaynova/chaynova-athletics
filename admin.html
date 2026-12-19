@@ -317,7 +317,24 @@ input[type="checkbox"] { accent-color: #365e50; }
         <label for="inventoryProduct">Product model</label>
         <select id="inventoryProduct"><option value="">Select a product</option></select>
         <div id="inventoryDetails"></div>
-        <p class="muted">Read-only overview. Product editing, photos, pricing and stock controls will be added in subsequent steps. Inactive test records are included.</p>
+        <div class="toolbar" style="margin-top:16px;justify-content:flex-start;gap:10px">
+          <button type="button" class="primary" id="productAdd">Add Product</button>
+          <button type="button" id="productEdit">Edit Selected Product</button>
+        </div>
+        <form id="productForm" hidden style="margin-top:16px;border:1px solid #aeb9b0;border-radius:8px;padding:16px">
+          <h3 id="productFormTitle">Add Product</h3>
+          <label for="productModelInput">Model number *</label><input id="productModelInput" required maxlength="80">
+          <label for="productNameInput">Product name *</label><input id="productNameInput" required maxlength="200">
+          <label for="productDescriptionInput">Description</label><textarea id="productDescriptionInput" maxlength="5000" rows="4"></textarea>
+          <label for="productBrandInput">Brand *</label><input id="productBrandInput" required maxlength="200">
+          <label for="productCategoryInput">Category</label><input id="productCategoryInput" maxlength="200">
+          <label for="productOriginInput">Country of origin</label><input id="productOriginInput" maxlength="200">
+          <p class="muted">New products are inactive. Editing does not change publication status or stock.</p>
+          <p id="productFormStatus" role="status"></p>
+          <button class="primary" type="submit">Save Product</button>
+          <button type="button" id="productCancel">Cancel</button>
+        </form>
+        <p class="muted">Product creation and editing are available. Variant editing, photos, pricing and stock controls will be added in subsequent steps. Inactive test records are included.</p>
     </section>
     <h2>VIP Command Center</h2>
     <div class="grid">
@@ -1006,17 +1023,19 @@ $("promotionForm").addEventListener("submit", event => {
 
 
 function resetInventory() {
+    closeProductForm();
     $("inventoryProduct").replaceChildren(new Option("Select a product", ""));
     $("inventoryDetails").replaceChildren();
     ["invModels", "invVariants", "invAvailable", "invReserved"].forEach(id => $(id).textContent = "—");
     $("inventoryStatus").textContent = "Select Refresh Products to load inventory.";
 }
-async function inventoryGet(query = "") {
+async function inventoryGet(query = "", body = null) {
     if (!adminSecret) throw new Error("Please sign in.");
     const version = sessionVersion;
     const response = await fetch("/api/admin/products" + query, {
         cache: "no-store", credentials: "same-origin",
-        headers: {Authorization: "Bearer " + adminSecret}
+        headers: {Authorization: "Bearer " + adminSecret, ...(body ? {"Content-Type":"application/json"} : {})},
+        ...(body ? {method:"POST", body:JSON.stringify(body)} : {})
     });
     if (version !== sessionVersion) throw new Error("Session ended.");
     if (response.status === 401) { logout(); throw new Error("Invalid administrator secret."); }
@@ -1036,6 +1055,7 @@ async function refreshInventory() {
     } catch (e) { if (adminSecret) $("inventoryStatus").textContent = e.message; throw e; }
 }
 async function loadInventoryProduct() {
+    closeProductForm();
     const id = $("inventoryProduct").value;
     $("inventoryDetails").replaceChildren();
     ["invVariants", "invAvailable", "invReserved"].forEach(k => $(k).textContent = "—");
@@ -1080,6 +1100,60 @@ $("inventoryProduct").addEventListener("change", async () => {
     try { await run(loadInventoryProduct); } finally { select.disabled = false; }
 });
 
+let editingProductId = null;
+const productFields = {model_number:"productModelInput",name:"productNameInput",description:"productDescriptionInput",brand:"productBrandInput",category:"productCategoryInput",country_of_origin:"productOriginInput"};
+function closeProductForm() {
+    editingProductId = null;
+    $("productForm").reset();
+    $("productForm").hidden = true;
+    $("productFormStatus").textContent = "";
+}
+function openProductForm(product = null) {
+    closeProductForm();
+    editingProductId = product ? product.id : null;
+    $("productFormTitle").textContent = product ? "Edit Product" : "Add Product";
+    const defaults = {brand:"Grand Sport",country_of_origin:"Thailand"};
+    for (const [key,id] of Object.entries(productFields)) $(id).value = product ? (product[key] ?? "") : (defaults[key] ?? "");
+    $("productForm").hidden = false;
+    $("productModelInput").focus();
+}
+$("productAdd").addEventListener("click", () => { if (!busy && adminSecret) openProductForm(); });
+$("productCancel").addEventListener("click", () => { if (!busy) closeProductForm(); });
+$("productEdit").addEventListener("click", () => run(async () => {
+    const id = $("inventoryProduct").value;
+    if (!id) { $("inventoryStatus").textContent = "Select a product to edit first."; return; }
+    const data = await inventoryGet("?product_id=" + encodeURIComponent(id));
+    openProductForm(data.product);
+}));
+$("productForm").addEventListener("submit", event => {
+    event.preventDefault();
+    if (busy || !adminSecret) return;
+    const body = {action:editingProductId === null ? "CREATE_PRODUCT" : "UPDATE_PRODUCT"};
+    if (editingProductId !== null) body.product_id = editingProductId;
+    for (const [key,id] of Object.entries(productFields)) body[key] = $(id).value.trim();
+    if (!body.model_number || !body.name || !body.brand) { $("productFormStatus").textContent = "Model number, name and brand are required."; return; }
+    run(async () => {
+        const select = $("inventoryProduct");
+        select.disabled = true;
+        const version = sessionVersion;
+        try {
+            $("productFormStatus").textContent = "Saving...";
+            const data = await inventoryGet("",body);
+            closeProductForm();
+            $("inventoryStatus").textContent = "Product saved.";
+            try {
+                await refreshInventory();
+                select.value = String(data.product.id);
+                await loadInventoryProduct();
+                $("inventoryStatus").textContent = "Product saved successfully.";
+            } catch (e) {
+                if (version === sessionVersion) $("inventoryStatus").textContent = "Product saved, but refresh failed. Refresh Products to reload.";
+            }
+        } catch (e) {
+            if (version === sessionVersion) $("productFormStatus").textContent = e.message;
+        } finally { select.disabled = false; }
+    });
+});
 window.addEventListener("pagehide", logout);
 </script>
 
