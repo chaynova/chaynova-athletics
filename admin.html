@@ -335,7 +335,7 @@ input[type="checkbox"] { accent-color: #365e50; }
           <button class="primary" type="submit">Save Product</button>
           <button type="button" id="productCancel">Cancel</button>
         </form>
-        <form id="variantForm" hidden style="margin-top:16px;border:1px solid #aeb9b0;border-radius:8px;padding:16px"><h3 id="variantTitle">Add Variant</h3><p id="variantModel"></p><label for="variantSku">SKU</label><input id="variantSku" type="text" required maxlength="100"><label for="variantColor">Color</label><input id="variantColor" type="text" required maxlength="80"><label for="variantSize">Size</label><input id="variantSize" type="text" required maxlength="80"><label for="variantPurchase">Purchase cost ($)</label><input id="variantPurchase" type="number" required min="0" max="1000000" step="0.01"><label for="variantLanded">Landed cost ($)</label><input id="variantLanded" type="number" required min="0" max="1000000" step="0.01"><label for="variantPrice">Regular price ($)</label><input id="variantPrice" type="number" required min="0" max="1000000" step="0.01"><label for="variantWeight">Shipping weight (grams, optional)</label><input id="variantWeight" type="number" min="1" max="100000" step="1"><p class="muted">New variants are inactive with zero stock. Editing preserves stock and publication status.</p><p id="variantStatus" role="status"></p><button class="primary" type="submit">Save Variant</button> <button type="button" id="variantCancel">Cancel</button></form><p class="muted">Product and variant editing are available. Photo management is available. Pricing previews are available. Stock controls will be added later. Inactive test records are included.</p>
+        <form id="variantForm" hidden style="margin-top:16px;border:1px solid #aeb9b0;border-radius:8px;padding:16px"><h3 id="variantTitle">Add Variant</h3><p id="variantModel"></p><label for="variantSku">SKU</label><input id="variantSku" type="text" required maxlength="100"><label for="variantColor">Color</label><input id="variantColor" type="text" required maxlength="80"><label for="variantSize">Size</label><input id="variantSize" type="text" required maxlength="80"><label for="variantPurchase">Purchase cost ($)</label><input id="variantPurchase" type="number" required min="0" max="1000000" step="0.01"><label for="variantLanded">Landed cost ($)</label><input id="variantLanded" type="number" required min="0" max="1000000" step="0.01"><label for="variantPrice">Regular price ($)</label><input id="variantPrice" type="number" required min="0" max="1000000" step="0.01"><label for="variantWeight">Shipping weight (grams, optional)</label><input id="variantWeight" type="number" min="1" max="100000" step="1"><p class="muted">New variants are inactive with zero stock. Editing preserves stock and publication status.</p><p id="variantStatus" role="status"></p><button class="primary" type="submit">Save Variant</button> <button type="button" id="variantCancel">Cancel</button></form><p class="muted">Product and variant editing are available. Photo management is available. Pricing previews are available. Stock adjustments and transaction history are available. Inactive test records are included.</p>
 <section id="photoPanel" hidden style="margin-top:20px;border-top:1px solid #aeb9b0;padding-top:16px"><div class="toolbar"><h3>Product Photos</h3><button type="button" id="photoRefresh">Refresh Photos</button></div><p id="photoStatus" role="status"></p><form id="photoForm"><label for="photoFile">Image (JPEG, PNG or WebP, up to 5 MB)</label><input type="file" id="photoFile" accept="image/jpeg,image/png,image/webp" required><label for="photoColor">Color</label><select id="photoColor"><option value="">All colors</option></select><label for="photoAlt">Image description (alt text)</label><input id="photoAlt" maxlength="500"><p class="muted">New photos are inactive. Enable only when ready.</p><button type="submit" class="primary">Upload Photo</button></form><div id="photoList"></div></section>
     </section>
     <h2>VIP Command Center</h2>
@@ -1070,6 +1070,44 @@ function makePricingPreview(v) {
     [cost,price,target].forEach(input=>input.addEventListener("input",render));panel.addEventListener("pricing-refresh",render);render();return panel;
 }
 
+function makeStockPanel(v) {
+    const panel = document.createElement('section');
+    panel.style.cssText='border:1px solid #aeb9b0;border-radius:8px;padding:16px;margin:16px 0';
+    const add=(tag,text,parent=panel)=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e;};
+    add('h3','Stock Management — '+v.sku);
+    add('p',`On hand: ${v.stock_quantity} | Reserved: ${v.reserved_quantity} | Available: ${v.stock_quantity-v.reserved_quantity}`);
+    const form=add('form','');
+    const field=(label,tag)=>{const l=add('label',label,form);const e=document.createElement(tag);l.append(e);return e;};
+    const type=field('Transaction type','select');
+    for(const [value,label] of [['RECEIVED','Receive stock'],['DAMAGED','Remove damaged stock'],['ADJUSTMENT','Manual adjustment']]) type.add(new Option(label,value));
+    const qty=field('Quantity change (positive to add, negative to remove)','input');Object.assign(qty,{type:'number',step:'1',min:'-1000000',max:'1000000',required:true});
+    const ref=field('Reference (optional)','input');ref.maxLength=200;
+    const notes=field('Reason / notes (required)','textarea');notes.required=true;notes.maxLength=1000;
+    const save=add('button','Save Stock Adjustment',form);save.type='submit';save.className='primary';
+    const status=add('p','');status.setAttribute('role','status');
+    const historyButton=add('button','View Transaction History');historyButton.type='button';
+    const history=add('div','');
+    const current=()=>adminSecret && panel.isConnected && $('inventoryProduct').value===String(v.product_id);
+    historyButton.addEventListener('click',()=>{if(!current()||busy)return;run(async()=>{
+        try {const data=await inventoryGet('?variant_id='+encodeURIComponent(v.id));if(!current())return;
+            history.replaceChildren();add('h4','Latest transactions (up to 200)',history);
+            if(!data.transactions.length)add('p','No transactions yet.',history);
+            for(const t of data.transactions){const item=add('div','',history);item.style.cssText='border-top:1px solid #aeb9b0;padding:10px 0';add('strong',`${t.transaction_type} | ${t.quantity_change>0?'+':''}${t.quantity_change} | ${t.quantity_before} → ${t.quantity_after}`,item);add('p',`${t.created_at} UTC | ${t.reference||'No reference'} | ${t.created_by}`,item);add('p',t.notes||'',item);}
+        }catch(e){if(current())status.textContent=e.message;}
+    });});
+    form.addEventListener('submit',event=>{event.preventDefault();if(!current()||busy)return;
+        const change=qty.valueAsNumber;
+        if(!Number.isSafeInteger(change)||!change||!notes.value.trim()||(type.value==='RECEIVED'&&change<0)||(type.value==='DAMAGED'&&change>0)){status.textContent='Enter a valid signed quantity and reason.';return;}
+        if(!confirm(`Apply ${type.value} ${change>0?'+':''}${change} to ${v.sku}?`))return;
+        const body={action:'ADJUST_STOCK',variant_id:v.id,transaction_type:type.value,quantity_change:change,reference:ref.value.trim()||null,notes:notes.value.trim()};
+        run(async()=>{const select=$('inventoryProduct');select.disabled=true;let saved=false;
+            try{status.textContent='Saving...';await inventoryGet('',body);saved=true;form.reset();await loadInventoryProduct();$('inventoryStatus').textContent='Stock adjustment saved successfully.';}
+            catch(e){if(adminSecret){if(saved)$('inventoryStatus').textContent='Stock saved; refresh products to verify.';else if(current())status.textContent=e.message+' Verify stock before retrying.';}}
+            finally{select.disabled=false;}
+        });
+    });return panel;
+}
+
 function resetInventory() {
     resetPhotos();
     closeVariantForm();
@@ -1140,7 +1178,7 @@ async function loadInventoryProduct() {
             }
             const edit = document.createElement("button"); edit.type = "button"; edit.textContent = "Edit Variant: " + v.sku;
             edit.addEventListener("click", () => { if (!busy && adminSecret && $("inventoryProduct").value === String(data.product.id)) openVariantForm(data.product, v); });
-            $("inventoryDetails").append(details, edit, makePricingPreview(v));
+            $("inventoryDetails").append(details, edit, makePricingPreview(v), makeStockPanel(v));
         }
         if (!variants.length) $("inventoryDetails").append(document.createTextNode("No variants yet."));
         $("inventoryStatus").textContent = "Selected model loaded.";
