@@ -1079,11 +1079,17 @@ function makeStockPanel(v) {
     const form=add('form','');
     const field=(label,tag)=>{const l=add('label',label,form);const e=document.createElement(tag);l.append(e);return e;};
     const type=field('Transaction type','select');
-    for(const [value,label] of [['RECEIVED','Receive stock'],['DAMAGED','Remove damaged stock'],['ADJUSTMENT','Manual adjustment']]) type.add(new Option(label,value));
-    const qty=field('Quantity change (positive to add, negative to remove)','input');Object.assign(qty,{type:'number',step:'1',min:'-1000000',max:'1000000',required:true});
+    for(const [value,label] of [['RECEIVED','Receive stock'],['DAMAGED','Remove damaged stock'],['ADD','Adjustment — Add stock'],['REMOVE','Adjustment — Remove stock']]) type.add(new Option(label,value));
+    const qty=field('Quantity (positive whole number)','input');Object.assign(qty,{type:'number',step:'1',min:'1',max:'1000000',required:true});
+    const preview=add('p','',form);preview.setAttribute('aria-live','polite');preview.style.cssText='padding:12px;background:#e7ede5;border-radius:8px';
+    const signedChange=()=> (type.value==='DAMAGED'||type.value==='REMOVE'?-1:1)*qty.valueAsNumber;
+    function validChange(){const n=qty.valueAsNumber,c=signedChange();return Number.isSafeInteger(n)&&n>=1&&n<=1000000&&v.stock_quantity+c>=v.reserved_quantity&&v.stock_quantity+c<=1000000;}
+    function renderPreview(){const c=signedChange();const valid=validChange();save.disabled=!valid;preview.style.color=valid?'#26332e':'#9b2525';preview.textContent=qty.value===''?'Enter a quantity to preview the stock change.':!valid?'Invalid quantity or adjustment exceeds available stock or stock limit.':`On hand: ${v.stock_quantity} → ${v.stock_quantity+c} | Change: ${c>0?'+':''}${c} | Available after: ${v.stock_quantity+c-v.reserved_quantity}`;}
+
     const ref=field('Reference (optional)','input');ref.maxLength=200;
     const notes=field('Reason / notes (required)','textarea');notes.required=true;notes.maxLength=1000;
     const save=add('button','Save Stock Adjustment',form);save.type='submit';save.className='primary';
+    type.addEventListener('change',renderPreview);qty.addEventListener('input',renderPreview);renderPreview();
     const status=add('p','');status.setAttribute('role','status');
     const historyButton=add('button','View Transaction History');historyButton.type='button';
     const history=add('div','');
@@ -1096,10 +1102,11 @@ function makeStockPanel(v) {
         }catch(e){if(current())status.textContent=e.message;}
     });});
     form.addEventListener('submit',event=>{event.preventDefault();if(!current()||busy)return;
-        const change=qty.valueAsNumber;
-        if(!Number.isSafeInteger(change)||!change||!notes.value.trim()||(type.value==='RECEIVED'&&change<0)||(type.value==='DAMAGED'&&change>0)){status.textContent='Enter a valid signed quantity and reason.';return;}
-        if(!confirm(`Apply ${type.value} ${change>0?'+':''}${change} to ${v.sku}?`))return;
-        const body={action:'ADJUST_STOCK',variant_id:v.id,transaction_type:type.value,quantity_change:change,reference:ref.value.trim()||null,notes:notes.value.trim()};
+        const change=signedChange();
+        if(!validChange()||!notes.value.trim()){status.textContent='Enter a valid positive quantity and reason.';return;}
+        const transactionType=['ADD','REMOVE'].includes(type.value)?'ADJUSTMENT':type.value;
+        if(!confirm(`Apply ${transactionType} ${change>0?'+':''}${change} to ${v.sku}? Stock: ${v.stock_quantity} → ${v.stock_quantity+change}`))return;
+        const body={action:'ADJUST_STOCK',variant_id:v.id,transaction_type:transactionType,quantity_change:change,reference:ref.value.trim()||null,notes:notes.value.trim()};
         run(async()=>{const select=$('inventoryProduct');select.disabled=true;let saved=false;
             try{status.textContent='Saving...';await inventoryGet('',body);saved=true;form.reset();await loadInventoryProduct();$('inventoryStatus').textContent='Stock adjustment saved successfully.';}
             catch(e){if(adminSecret){if(saved)$('inventoryStatus').textContent='Stock saved; refresh products to verify.';else if(current())status.textContent=e.message+' Verify stock before retrying.';}}
