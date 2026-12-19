@@ -1,1414 +1,1185 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow">
-<meta name="referrer" content="no-referrer">
-<title>CHAYNOVA | Master Control Center</title>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-FESDDYQNGH"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
 
-<style>
-* {
-    box-sizing: border-box;
+  gtag('config', 'G-FESDDYQNGH');
+</script>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@500;600;700&display=swap" rel="stylesheet">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="CHAYNOVA support for online order questions and common order issues.">
+    <title>HOME | CHAYNOVA</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --glass: rgba(255, 255, 255, .12);
+            --glass-border: rgba(255, 255, 255, .25);
+            --cyan: #79e7ff;
+            --pink: #ff84d8;
+            --purple: #b08cff;
+            --yellow: #ffe27a;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            min-height: 100vh;
+            overflow-x: hidden;
+            font-family: Arial, Helvetica, sans-serif;
+            color: white;
+            background:
+                radial-gradient(circle at 20% 20%, rgba(255, 204, 0, .4), transparent 30%),
+                radial-gradient(circle at 80% 20%, rgba(0, 200, 255, .4), transparent 30%),
+                linear-gradient(135deg, #da7b06, #7864eb, #72a1f8);
+        }
+
+        /* ===========================
+   CHAYNOVA Universal Header
+   =========================== */
+
+        header {
+            position: fixed;
+            top: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(95vw, 1100px);
+            z-index: 1000;
+
+            display: flex;
+            justify-content: center;
+
+            padding: 8px 18px;
+
+            border: 1px solid rgba(255, 255, 255, .25);
+            border-radius: 999px;
+
+            background: rgba(255, 255, 255, .12);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+
+            box-shadow: 0 0 28px rgba(0, 217, 255, .25);
+        }
+
+        .top-nav {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            flex-wrap: nowrap;
+            white-space: nowrap;
+
+            gap: clamp(8px, 1.8vw, 22px);
+        }
+
+        .top-nav a {
+            flex-shrink: 0;
+
+            font-family: "Oxanium", sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: .5px;
+
+            color: #fff;
+            text-decoration: none;
+
+            transition: .25s;
+        }
+
+        .top-nav a:hover,
+        .top-nav a[aria-current="page"] {
+            color: #001019;
+            text-shadow: 0 0 14px rgba(255, 255, 255, .9);
+        }
+
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .nav-logo img {
+            display: block;
+            height: 26px;
+            width: auto;
+            transition: .2s;
+        }
+
+        .nav-logo img:hover {
+            transform: scale(1.08);
+        }
+
+        /* Mobile */
+
+        @media (max-width:700px) {
+
+            header {
+                width: 97vw;
+                padding: 8px 10px;
+                top: 12px;
+            }
+
+            .top-nav {
+                gap: clamp(5px, 1.5vw, 10px);
+            }
+
+            .top-nav a {
+                font-size: 0.9rem;
+                letter-spacing: 0;
+            }
+
+            .nav-logo img {
+                height: 18px;
+            }
+        }
+
+        .page-shell {
+            position: relative;
+            z-index: 5;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 115px 20px 95px;
+        }
+
+        .support-panel {
+            width: min(94vw, 820px);
+            padding: 38px clamp(20px, 5vw, 54px);
+            border-radius: 30px;
+            border: 1px solid var(--glass-border);
+            background: rgba(255, 255, 255, .11);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            box-shadow:
+                0 0 35px rgba(0, 217, 255, .28),
+                inset 0 0 20px rgba(255, 255, 255, .08);
+            text-align: center;
+            animation: panelIn .8s ease both;
+        }
+
+        .main-logo {
+            width: min(300px, 76vw);
+            height: auto;
+            margin: 2px auto 10px;
+            display: block;
+            filter:
+                drop-shadow(0 0 10px rgba(255, 255, 255, .35)) drop-shadow(0 0 25px rgba(0, 217, 255, .45));
+            animation: logoFloat 3s ease-in-out infinite;
+        }
+
+        h1 {
+            font-family: "Oxanium", sans-serif;
+            font-size: clamp(2rem, 7vw, 3.35rem);
+            letter-spacing: 1.6px;
+            margin: 6px 0 10px;
+            background: linear-gradient(
+                90deg,
+                var(--pink),
+                var(--purple),
+                var(--cyan),
+                var(--yellow),
+                var(--pink)
+            );
+            background-size: 300% 100%;
+            background-position: 100% 50%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 20px rgba(121, 231, 255, .28);
+            animation: titleGradientMove 5s linear infinite;
+        }
+
+        .intro {
+            max-width: 650px;
+            margin: 0 auto 28px;
+            color: #eefcff;
+            font-family: "Oxanium", sans-serif;
+            font-weight: 500;
+            line-height: 1.7;
+            font-size: 1.02rem;
+            text-shadow: 0 0 8px rgba(0, 0, 0, .18);
+        }
+
+        .support-content {
+            max-width: 650px;
+            margin: 0 auto;
+            padding: 26px 0 4px;
+            border-top: 1px solid rgba(255, 255, 255, .24);
+            text-align: left;
+        }
+
+        .support-content h2 {
+            margin-bottom: 16px;
+            font-family: "Oxanium", sans-serif;
+            font-size: clamp(1.3rem, 4vw, 1.75rem);
+            color: #10202c;
+            text-align: center;
+            letter-spacing: .6px;
+            text-shadow: 0 0 9px rgba(255, 255, 255, .45);
+        }
+
+        .support-step {
+            margin-bottom: 18px;
+            line-height: 1.7;
+            color: #f7fdff;
+        }
+
+        .support-step strong {
+            color: #10202c;
+            font-family: "Oxanium", sans-serif;
+        }
+
+        .order-info {
+            margin: 24px 0 4px;
+            padding: 18px;
+            border-left: 4px solid rgba(121, 231, 255, .9);
+            border-radius: 12px;
+            background: rgba(255, 255, 255, .1);
+            color: #f6fdff;
+            line-height: 1.7;
+        }
+
+        .order-info a {
+            color: #081018;
+            font-weight: 700;
+        }
+
+        .coming-soon {
+            margin-top: 26px;
+            padding-top: 22px;
+            border-top: 1px solid rgba(255, 255, 255, .24);
+            text-align: center;
+            color: #10202c;
+            font-family: "Oxanium", sans-serif;
+            font-weight: 700;
+            letter-spacing: .5px;
+        }
+
+        .motto {
+            margin-top: 24px;
+            font-family: "Oxanium", sans-serif;
+            font-weight: 700;
+            letter-spacing: .7px;
+            color: #10202c;
+            text-shadow: 0 0 9px rgba(255, 255, 255, .45);
+        }
+
+        .firework {
+            position: fixed;
+            width: 20px;
+            height: 20px;
+            color: white;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .firework span {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            font-size: 18px;
+            color: currentColor;
+            opacity: 0;
+            transform: translate(-50%, -50%);
+            animation: starExplode 2.8s ease-out;
+        }
+
+        .firework span:nth-child(1) {
+            --x: 0px;
+            --y: -80px;
+        }
+
+        .firework span:nth-child(2) {
+            --x: 60px;
+            --y: -60px;
+        }
+
+        .firework span:nth-child(3) {
+            --x: 80px;
+            --y: 0px;
+        }
+
+        .firework span:nth-child(4) {
+            --x: 60px;
+            --y: 60px;
+        }
+
+        .firework span:nth-child(5) {
+            --x: 0px;
+            --y: 80px;
+        }
+
+        .firework span:nth-child(6) {
+            --x: -60px;
+            --y: 60px;
+        }
+
+        .firework span:nth-child(7) {
+            --x: -80px;
+            --y: 0px;
+        }
+
+        .firework span:nth-child(8) {
+            --x: -60px;
+            --y: -60px;
+        }
+
+        .music-control {
+            position: fixed;
+            right: 18px;
+            bottom: calc(22px + env(safe-area-inset-bottom));
+            z-index: 90;
+            width: 22px;
+            padding: 9px 0 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border-radius: 28px;
+            border: 1px solid var(--glass-border);
+            background: var(--glass);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow:
+                0 0 18px rgba(0, 217, 255, .45),
+                inset 0 0 10px rgba(255, 255, 255, .15);
+            overflow: hidden;
+        }
+
+        .volume-slider {
+            appearance: none;
+            -webkit-appearance: none;
+            writing-mode: vertical-lr;
+            direction: rtl;
+            width: 6px;
+            height: 72px;
+            margin-bottom: 4px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, .3);
+            background: rgba(255, 255, 255, .2);
+            cursor: pointer;
+        }
+
+        .volume-slider::-webkit-slider-thumb {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 2px solid white;
+            background: linear-gradient(135deg, #ff72cf, #9f7dff, #66e8ff);
+            box-shadow: 0 0 12px rgba(0, 217, 255, .6);
+        }
+
+        .volume-slider::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border: 2px solid white;
+            border-radius: 50%;
+            background: #66e8ff;
+        }
+
+        .music-btn {
+            width: 56px;
+            height: 50px;
+            border: none;
+            border-top: 1px solid rgba(255, 255, 255, .15);
+            cursor: pointer;
+            font-size: 24px;
+            color: white;
+            background: transparent;
+            transition: .25s;
+        }
+
+        .music-btn:hover {
+            background: rgba(255, 255, 255, .12);
+        }
+
+        @keyframes starExplode {
+            0% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(.3);
+            }
+
+            70% {
+                opacity: 1;
+                transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(1);
+            }
+
+            100% {
+                opacity: 0;
+                transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(.5);
+            }
+        }
+
+        @keyframes logoFloat {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-8px);
+            }
+        }
+
+        @keyframes titleGradientMove {
+            from {
+                background-position: 100% 50%;
+            }
+
+            to {
+                background-position: 0% 50%;
+            }
+        }
+
+        @keyframes panelIn {
+            from {
+                opacity: 0;
+                transform: translateY(22px) scale(.98);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        @media (max-width: 640px) {
+            header {
+                top: 12px;
+                border-radius: 24px;
+            }
+
+            .top-nav {
+                gap: 13px;
+            }
+
+            header a {
+                font-size: .82rem;
+            }
+
+            .page-shell {
+                padding-top: 120px;
+            }
+
+            .support-panel {
+                padding: 30px 18px;
+                border-radius: 24px;
+            }
+
+            .support-content {
+                padding-top: 22px;
+            }
+        }
+
+        @media (hover: none) and (pointer: coarse) {
+            .music-control {
+                width: 56px;
+                height: 56px;
+                padding: 0;
+                border: none;
+                background: transparent;
+                box-shadow: none;
+                overflow: visible;
+            }
+
+            .volume-slider {
+                display: none;
+            }
+
+            .music-btn {
+                width: 56px;
+                height: 56px;
+                border-radius: 50%;
+                border: 1px solid var(--glass-border);
+                background: var(--glass);
+                backdrop-filter: blur(12px);
+                -webkit-backdrop-filter: blur(12px);
+                box-shadow:
+                    0 0 18px rgba(0, 217, 255, .45),
+                    inset 0 0 10px rgba(255, 255, 255, .15);
+            }
+        }
+
+        footer {
+            position: relative;
+            z-index: 2;
+            padding: 26px 20px 34px;
+            text-align: center;
+            color: #c9f5ff;
+            font-size: 0.92rem;
+        }
+
+        .fun-button {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        #qrEmoji {
+            font-size: 60px;
+            cursor: pointer;
+            display: inline-block;
+            transition: .3s;
+            animation: bounce 2s infinite;
+            user-select: none;
+        }
+
+        #qrEmoji:hover {
+            transform: scale(1.3) rotate(15deg);
+        }
+
+        @keyframes bounce {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-12px);
+            }
+        }
+
+        /* Popup */
+
+        .qr-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .75);
+            z-index: 9999;
+        }
+
+        .qr-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #fff;
+            color: #333;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 340px;
+            box-shadow: 0 0 40px rgba(255, 255, 255, .25);
+        }
+
+        .qr-content img {
+            border-radius: 12px;
+        }
+
+        .close {
+            position: absolute;
+            right: 15px;
+            top: 10px;
+            font-size: 32px;
+            cursor: pointer;
+        }
+
+        .hidden-admin-emoji {
+            display: inline-block;
+            margin-left: 6px;
+            font-size: 13px;
+            color: rgba(255, 255, 255, .08);
+            /* almost invisible */
+            cursor: pointer;
+            user-select: none;
+            transition: .25s;
+        }
+
+        .hidden-admin-emoji:hover {
+            color: #ffffff;
+            text-shadow: 0 0 10px rgba(255, 255, 255, .8);
+            transform: scale(1.3);
+        }
+
+        .secret-admin {
+            display: inline-block;
+            margin-left: 2px;
+            font-size: 10px;
+            color: rgba(255, 255, 255, 0.03);
+            /* Almost invisible */
+            cursor: pointer;
+            user-select: none;
+            transition: all .25s ease;
+        }
+
+        .secret-admin:hover {
+            color: rgba(255, 255, 255, 0.35);
+            transform: scale(1.3);
+        }
+
+        .secret-admin:active {
+            transform: scale(0.9);
+        }
+
+        /* ===========================
+           CHAYNOVA START SCREEN
+           =========================== */
+
+        .start-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            text-align: center;
+            cursor: pointer;
+            background:
+                radial-gradient(circle at 25% 20%, rgba(255, 132, 216, .18), transparent 32%),
+                radial-gradient(circle at 75% 25%, rgba(121, 231, 255, .20), transparent 32%),
+                rgba(0, 0, 20, .94);
+            opacity: 1;
+            visibility: visible;
+            transition: opacity .8s ease, visibility .8s ease;
+        }
+
+        .start-screen.hide {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .start-logo {
+            width: min(340px, 82vw);
+            height: auto;
+            margin-bottom: 22px;
+            filter:
+                drop-shadow(0 0 10px rgba(255, 255, 255, .35))
+                drop-shadow(0 0 28px rgba(0, 217, 255, .55));
+            animation: startLogoFloat 3s ease-in-out infinite;
+        }
+
+        .start-preview-text {
+            max-width: 90vw;
+            font-family: "Oxanium", sans-serif;
+            font-size: clamp(.95rem, 3.8vw, 1.15rem);
+            font-weight: 700;
+            color: #ffb3e6;
+            text-shadow:
+                0 0 8px rgba(255, 132, 216, .7),
+                0 0 18px rgba(121, 231, 255, .45);
+        }
+
+        .start-tap-text {
+            margin-top: 18px;
+            font-family: "Oxanium", sans-serif;
+            font-size: clamp(1rem, 4vw, 1.25rem);
+            color: #d8faff;
+            animation: startPulse 1.5s ease-in-out infinite;
+        }
+
+        body > header,
+        body > .firework,
+        body > main,
+        body > .music-control,
+        body > footer {
+            opacity: 0;
+            transition: opacity .8s ease;
+        }
+
+        body.started > header,
+        body.started > .firework,
+        body.started > main,
+        body.started > .music-control,
+        body.started > footer {
+            opacity: 1;
+        }
+
+        @keyframes startLogoFloat {
+            0%, 100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+
+        @keyframes startPulse {
+            0%, 100% {
+                opacity: .55;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 1;
+                transform: scale(1.05);
+            }
+        }
+
+.intro {
+    position: relative;
+    max-width: 650px;
+    margin: 0 auto 28px;
+    padding: 20px 0;
+    color: #eefcff;
+    font-family: "Oxanium", sans-serif;
+    font-weight: 500;
+    line-height: 1.7;
+    font-size: 1.02rem;
+    text-shadow: 0 0 8px rgba(0, 0, 0, .18);
 }
 
-body {
-    margin: 0;
-    background: #eeece7;
-    color: #26332f;
-    font-family: Arial, Helvetica, sans-serif;
+.intro::before,
+.intro::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 80%;
+    height: 2px;
+    border-radius: 999px;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        #79e7ff,
+        #ff84d8,
+        #ffe27a,
+        transparent
+    );
+    box-shadow: 0 0 10px rgba(121, 231, 255, 0.6);
 }
 
-header {
-    padding: 25px;
-    border-bottom: 1px solid #d3d7d0;
-    background: #e4e8e1;
+.intro::before {
+    top: 0;
 }
 
-.brand {
-    font-size: 26px;
-    font-weight: 900;
-    letter-spacing: 4px;
+.intro::after {
+    bottom: 0;
 }
 
-.subtitle {
-    color: #53615b;
-    font-size: 11px;
-    letter-spacing: 3px;
-    margin-top: 6px;
-}
+.social-card {
+    position: relative;
+    overflow: hidden;
+    min-height: 104px;
+    padding: 17px 18px;
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
 
-main {
-    max-width: 1200px;
-    margin: auto;
-    padding: 20px;
-}
+    color: #081018;
+    text-decoration: none;
 
-.panel {
-    background: #f9f8f4;
-    border: 1px solid #d3d7d0;
-    border-radius: 12px;
-    padding: 22px;
-    margin-bottom: 20px;
-}
+    background: linear-gradient(
+        135deg,
+        rgba(249, 87, 211, 0.34),
+        rgba(168, 125, 244, 0.34),
+        rgba(114, 225, 245, 0.34)
+    );
 
-.login {
-    max-width: 440px;
-    margin: 70px auto;
-}
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
 
-h1, h2, h3 {
-    margin-top: 0;
-}
+    box-shadow:
+        0 0 18px rgba(0, 217, 255, 0.3),
+        inset 0 0 15px rgba(255, 255, 255, 0.1);
 
-label {
-    display: block;
-    color: #46544d;
-    font-size: 13px;
-    margin: 12px 0 6px;
-}
-
-input, select, textarea {
-    width: 100%;
-    background: #fffefa;
-    color: #26332f;
-    border: 1px solid #aeb9b0;
-    border-radius: 7px;
-    padding: 13px;
-    font-size: 15px;
-}
-
-button {
-    border: 1px solid #aeb9b0;
-    background: #e2e8e1;
-    color: #26332f;
-    padding: 11px 15px;
-    border-radius: 7px;
-    cursor: pointer;
-    font-weight: bold;
-    margin: 5px 3px 5px 0;
-}
-
-button:hover {
-    background: #cddbd0;
-}
-
-button:disabled {
-    opacity: .5;
-    cursor: wait;
-}
-
-.primary {
-    background: #365e50;
-    color: #ffffff;
-    border-color: #365e50;
-}
-
-.primary:hover {
-    background: #284b3e;
-}
-
-.full {
-    width: 100%;
-    margin-top: 15px;
-}
-
-.danger {
-    color: #a32d32;
-}
-
-.green {
-    color: #246342;
-}
-
-.muted {
-    color: #53615b;
-    font-size: 13px;
-}
-
-.grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 12px;
-    margin-bottom: 20px;
-}
-
-.stat {
-    background: #e9eee7;
-    border: 1px solid #c8d1c8;
-    border-radius: 10px;
-    padding: 20px;
-}
-
-.stat strong {
-    display: block;
-    font-size: 30px;
-    margin-top: 10px;
-}
-
-.columns {
-    display: grid;
-    grid-template-columns: 1fr 1.5fr;
-    gap: 20px;
-    align-items: start;
-}
-
-.customer {
-    border: 1px solid #c8d1c8;
-    border-radius: 9px;
-    padding: 16px;
-    margin-top: 15px;
-}
-
-.code-card {
-    background: #f0f2ed;
-    border-radius: 8px;
-    padding: 13px;
-    margin-top: 12px;
-}
-
-.code-text {
-    font-family: monospace;
-    overflow-wrap: anywhere;
-    color: #34463d;
-    margin: 10px 0;
-}
-
-.toolbar {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
+    gap: 15px;
+    text-align: left;
+
+    transition: 0.35s ease;
 }
 
-pre {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    background: #fffefa;
-    border-radius: 8px;
-    padding: 15px;
-    font-size: 13px;
+/* Moving shine effect */
+.social-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -120%;
+    width: 60%;
+    height: 100%;
+
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 255, 255, 0.65),
+        transparent
+    );
+
+    transform: skewX(-25deg);
+    transition: 0.75s;
 }
 
-.notice {
-    padding: 12px;
-    border: 1px solid #aeb9b0;
-    border-radius: 8px;
-    margin-bottom: 15px;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
+.social-card:hover::before {
+    left: 160%;
 }
 
-[hidden] {
-    display: none !important;
+/* Hover effect */
+.social-card:hover {
+    transform: translateY(-5px) scale(1.02);
+    background: linear-gradient(
+        135deg,
+        #ef94da,
+        #a97df6,
+        #70e0f4
+    );
+
+    box-shadow:
+        0 0 12px rgba(255, 255, 255, 0.75),
+        0 0 24px rgba(118, 140, 194, 0.65),
+        0 0 36px rgba(42, 159, 180, 0.55);
 }
 
-footer {
-    text-align: center;
-    padding: 25px;
-    color: #53615b;
-    font-size: 12px;
+
+
+
+
+/* Click effect */
+.social-card:active {
+    transform: scale(0.97);
 }
 
-@media (max-width: 800px) {
-    .columns {
-        grid-template-columns: 1fr;
+.social-icon {
+    flex: 0 0 58px;
+    width: 58px;
+    height: 58px;
+    border-radius: 17px;
+
+    display: grid;
+    place-items: center;
+
+    font-family: "Oxanium", sans-serif;
+    font-size: 1.35rem;
+    font-weight: 700;
+
+    color: white;
+    background: rgba(0, 10, 25, 0.62);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    box-shadow: 0 0 18px rgba(0, 217, 255, 0.38);
+}
+
+.social-name {
+    display: block;
+    font-family: "Oxanium", sans-serif;
+    font-size: 1.12rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+.social-handle {
+    display: block;
+    margin-top: 5px;
+    font-size: 0.92rem;
+    color: rgba(0, 16, 25, 0.78);
+    word-break: break-word;
+}
+
+/* Makes the email button use the full row */
+.email-card {
+    grid-column: span 2;
+}
+
+@media (max-width: 640px) {
+    .email-card {
+        grid-column: span 1;
     }
 
-    .grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
-
-    main {
-        padding: 12px;
+    .social-card {
+        min-height: 94px;
     }
 }
-
-:root { color-scheme: light; }
-body { font-size: 16px; line-height: 1.5; }
-label, .muted { font-size: 15px; }
-button { font-size: 15px; }
-input, select, textarea { font-size: 16px; }
-input[type="checkbox"] { accent-color: #365e50; }
-:focus-visible { outline: 3px solid #477c68; outline-offset: 2px; }
-</style>
+        
+    </style>
 </head>
 
 <body>
 
-<header>
-    <div class="brand">CHAYNOVA</div>
-    <div class="subtitle">ATHLETICS | ADMINISTRATION</div>
-</header>
+    <!-- CHAYNOVA Start Screen -->
+    <div id="startScreen" class="start-screen" role="button" tabindex="0"
+         aria-label="Enter CHAYNOVA website">
+        <img src="logo/WHITEDYNAMICTRANS.png"
+             class="start-logo"
+             alt="CHAYNOVA Logo">
 
-<main>
+        <div class="start-preview-text" id="startStoreStatus">
+            Checking store status…
+        </div>
 
-<section id="loginPanel" class="panel login">
-    <h2>Administrator Login</h2>
-    <p class="muted">Authorized personnel only.</p>
+        <div class="start-tap-text">
+            Tap anywhere to begin
+        </div>
+    </div>
 
-    <form id="loginForm">
-        <label for="secret">Administrator secret</label>
-        <input id="secret" type="password"
-               autocomplete="off" required>
+    <audio id="bgMusic" loop>
+        <source src="audio/background.mp3" type="audio/mpeg">
+    </audio>
 
-        <button class="primary full" type="submit">
-            Sign In
-        </button>
-    </form>
+    <header class="top-header">
+        <nav class="top-nav" aria-label="Main navigation">
+            <a href="shop.html">Store</a>
+            <a href="fun.html">Fun</a>
+            <a href="support.html">Support</a>
+            <a href="about.html">About</a>
+            <a href="contact.html">Contact</a>
+            <a href="index.html" class="nav-logo">
+                <img src="logo/SMLOGOTRANSS.png" alt="CHAYNOVA Logo">
+            </a>
+                            <span class="secret-admin" onclick="window.location.href='admin.html'" title="Admin" aria-label="Admin">
+                    ✴︎
+                </span>
+        </nav>
+    </header>
 
-    <p id="loginMessage" role="alert"></p>
-</section>
+    <div class="firework" aria-hidden="true">
+        <span>✮</span><span>✮</span><span>✮</span><span>✮</span>
+        <span>✮</span><span>✮</span><span>✮</span><span>✮</span>
+    </div>
 
-<div id="dashboard" hidden>
+    <div class="firework" aria-hidden="true">
+        <span>✮</span><span>✮</span><span>✮</span><span>✮</span>
+        <span>✮</span><span>✮</span><span>✮</span><span>✮</span>
+    </div>
 
-    <div class="toolbar">
-        <div>
-            <h1>Master Control Center</h1>
-            <p class="muted">
-                <span id="openingSummary">Grand Opening: settings not loaded</span>
+    <main class="page-shell">
+        <section class="support-panel" aria-labelledby="supportTitle">
+            <a href="index.html" aria-label="Return to CHAYNOVA home page">
+                <img src="logo/DYNAMICTRANS.png" alt="CHAYNOVA" class="main-logo">
+            </a>
+
+            <h1 id="supportTitle">Built to Move.</h1>
+            <p id="storeStatusNotice" class="intro" role="status">Online purchasing is currently unavailable.</p>
+
+            <p class="intro">
+CHAYNOVA ATHLETICS Premium sportswear inspired by Thailand, proudly supporting local New York businesses.
+Performance • Comfort • Style Based in New York  
             </p>
-        </div>
+          <p class="intro">
+            We're currently working with sportswear manufacturers and suppliers in Thailand to bring quality athletic apparel to New York.
 
-        <button id="logoutButton">Sign Out</button>
-    </div>
+We're excited to share that Grand Sport, a well-known Thai sportswear brand, may be among the first products featured in our collection.
 
-    <div id="notice" class="notice" role="status" hidden></div>
 
-    <section class="panel" id="settingsPanel">
-        <div class="toolbar"><h2>Business Settings</h2><button id="settingsRefresh" type="button">Refresh Settings</button></div>
-        <p id="settingsStatus" role="status" class="muted">Settings not loaded.</p>
-        <div class="columns">
-          <div>
-            <h3 id="storeMode">UNKNOWN</h3>
-            <p id="approvalStatus" class="muted"></p>
-            <button id="preparationButton" type="button">Preparation Mode</button>
-            <button id="maintenanceButton" type="button">Maintenance Mode</button>
-            <label for="maintenanceMessage">Maintenance message</label>
-            <textarea id="maintenanceMessage" maxlength="500" rows="3"></textarea>
-            <label><input id="approvalCheck" type="checkbox" style="width:auto"> Required external launch approval received</label>
-            <button id="saveApproval" type="button">Save Approval Confirmation</button>
-            <p><strong>Launch Store — Locked</strong></p>
-            <p class="muted">Checkout and payment enforcement must be completed first. This page cannot launch the store.</p>
-          </div>
-          <form id="promotionForm">
-            <h3>Grand Opening</h3>
-            <label for="promotionStart">Start date (New York)</label><input id="promotionStart" type="date" required>
-            <label for="promotionEnd">End date (inclusive)</label><input id="promotionEnd" type="date" required>
-            <label for="publicDiscount">Public discount (%)</label><input id="publicDiscount" type="number" min="0" max="99.99" step="0.01" required>
-            <label for="privateDiscount">PRIVATE discount (%)</label><input id="privateDiscount" type="number" min="0" max="99.99" step="0.01" required>
-            <label for="travelDiscount">TRAVEL discount (%)</label><input id="travelDiscount" type="number" min="0" max="99.99" step="0.01" required>
-            <label><input id="promotionEnabled" type="checkbox" style="width:auto"> Enable promotion configuration</label>
-            <p class="muted">All sales final during Grand Opening, subject to required refunds and approved exceptions. New VIP codes use the saved promotion dates and discount percentages. Existing codes retain their original terms. Checkout remains locked.</p>
-            <button class="primary" type="submit">Save Promotion Settings</button>
-          </form>
-        </div>
-    </section>
-    <section class="panel" id="inventoryPanel">
-        <div class="toolbar"><h2>Products &amp; Inventory</h2><button type="button" id="inventoryRefresh">Refresh Products</button></div>
-        <p id="inventoryStatus" class="muted" role="status">Select Refresh Products to load inventory.</p>
-        <div class="grid">
-            <div class="stat"><span class="muted">Product models</span><strong id="invModels">—</strong></div>
-            <div class="stat"><span class="muted">Variants (selected model)</span><strong id="invVariants">—</strong></div>
-            <div class="stat"><span class="muted">Available (selected model)</span><strong id="invAvailable">—</strong></div>
-            <div class="stat"><span class="muted">Reserved (selected model)</span><strong id="invReserved">—</strong></div>
-        </div>
-        <label for="inventoryProduct">Product model</label>
-        <select id="inventoryProduct"><option value="">Select a product</option></select>
-        
-        <div class="toolbar" style="margin-top:16px;justify-content:flex-start;gap:10px">
-          <button type="button" class="primary" id="productAdd">Add Product</button>
-          <button type="button" id="productEdit">Edit Selected Product</button>
-          <button type="button" id="variantAdd">Add Variant</button>
-        </div>
-        <form id="productForm" hidden style="margin-top:16px;border:1px solid #aeb9b0;border-radius:8px;padding:16px">
-          <h3 id="productFormTitle">Add Product</h3>
-          <label for="productModelInput">Model number *</label><input id="productModelInput" required maxlength="80">
-          <label for="productNameInput">Product name *</label><input id="productNameInput" required maxlength="200">
-          <label for="productDescriptionInput">Description</label><textarea id="productDescriptionInput" maxlength="5000" rows="4"></textarea>
-          <label for="productBrandInput">Brand *</label><input id="productBrandInput" required maxlength="200">
-          <label for="productCategoryInput">Category</label><input id="productCategoryInput" maxlength="200">
-          <label for="productOriginInput">Country of origin</label><input id="productOriginInput" maxlength="200">
-          <p class="muted">New products are inactive. Editing does not change publication status or stock.</p>
-          <p id="productFormStatus" role="status"></p>
-          <button class="primary" type="submit">Save Product</button>
-          <button type="button" id="productCancel">Cancel</button>
-        </form>
-        <form id="variantForm" hidden style="margin-top:16px;border:1px solid #aeb9b0;border-radius:8px;padding:16px"><h3 id="variantTitle">Add Variant</h3><p id="variantModel"></p><label for="variantCopy">Copy pricing and weight from existing SKU (optional)</label><select id="variantCopy"></select><label for="variantSku">SKU</label><input id="variantSku" type="text" required maxlength="100"><label for="variantColor">Color</label><input id="variantColor" type="text" required maxlength="80" autocomplete="off" placeholder="Search or type a new color"><div id="colorChoices" style="max-height:180px;overflow:auto;border:1px solid #aeb9b0;padding:6px;border-radius:6px"></div><p class="muted" id="colorHint"></p><label for="variantSize">Size</label><input id="variantSize" type="text" required maxlength="80"><label for="variantPurchase">Purchase cost ($)</label><input id="variantPurchase" type="number" required min="0" max="1000000" step="0.01"><div id="suggestPurchase" class="toolbar" style="justify-content:flex-start;flex-wrap:wrap"></div><label for="variantLanded">Landed cost ($)</label><input id="variantLanded" type="number" required min="0" max="1000000" step="0.01"><div id="suggestLanded" class="toolbar" style="justify-content:flex-start;flex-wrap:wrap"></div><label for="variantPrice">Regular price ($)</label><input id="variantPrice" type="number" required min="0" max="1000000" step="0.01"><div id="suggestPrice" class="toolbar" style="justify-content:flex-start;flex-wrap:wrap"></div><label for="variantWeight">Shipping weight (grams, optional)</label><input id="variantWeight" type="number" min="1" max="100000" step="1"><div id="suggestWeight" class="toolbar" style="justify-content:flex-start;flex-wrap:wrap"></div><p class="muted">New variants are inactive with zero stock. Editing preserves stock and publication status.</p><p id="variantStatus" role="status"></p><button class="primary" type="submit">Save Variant</button> <button type="button" id="variantCancel">Cancel</button></form><p class="muted">Product and variant editing are available. Photo management is available. Pricing previews are available. Stock adjustments and transaction history are available. Inactive test records are included.</p>
-<div id="inventoryDetails"></div><section id="photoPanel" hidden style="margin-top:20px;border-top:1px solid #aeb9b0;padding-top:16px"><div class="toolbar"><h3>Product Photos</h3><button type="button" id="photoRefresh">Refresh Photos</button></div><p id="photoStatus" role="status"></p><form id="photoForm"><label for="photoFile">Image (JPEG, PNG or WebP, up to 5 MB)</label><input type="file" id="photoFile" accept="image/jpeg,image/png,image/webp" required><label for="photoColor">Color</label><select id="photoColor"><option value="">All colors</option></select><label for="photoAlt">Image description (alt text)</label><input id="photoAlt" maxlength="500"><p class="muted">New photos are inactive. Enable only when ready.</p><button type="submit" class="primary">Upload Photo</button></form><div id="photoList"></div></section>
-    </section>
-    <h2>VIP Command Center</h2>
-    <div class="grid">
-        <div class="stat">
-            <span class="muted">VIP Customers</span>
-            <strong id="customerCount">0</strong>
-        </div>
+          </p>
+<div class="fun-button">
+                
+            </div>
 
-        <div class="stat">
-            <span class="muted">Enabled VIP Codes</span>
-            <strong id="activeCount">0</strong>
-        </div>
 
-        <div class="stat">
-            <span class="muted">PRIVATE Codes</span>
-            <strong id="privateCount">0</strong>
-        </div>
+<div> 
 
-        <div class="stat">
-            <span class="muted">TRAVEL Codes</span>
-            <strong id="travelCount">0</strong>
-        </div>
-    </div>
+    
+    <a class="social-card" href="https://www.chaynova.com" target="_blank" rel="noopener noreferrer">
+                    <span class="social-icon">🌐</span>
+                    <span>
+                        <span class="social-name">Website</span>
+                        <span class="social-handle">www.chaynova.com</span>
+                    </span>
+                </a>
+            <a class="social-card email-card" href="mailto:support@chaynova.com">
+    <span class="social-icon">✉</span>
 
-    <div class="columns">
-
-        <section class="panel">
-            <h2>Register VIP</h2>
-
-            <form id="registerForm">
-
-                <label>Full Name *</label>
-                <input id="fullName" required>
-
-                <label>Phone Number *</label>
-                <input id="phone" type="tel"
-                       placeholder="5185550100" required>
-
-                <label>Email (Optional)</label>
-                <input id="email" type="email">
-
-                <label>Street Address (Optional)</label>
-                <input id="address">
-
-                <label>City State ZIP (Optional)</label>
-                <input id="location"
-                       placeholder="Albany NY 12206">
-
-                <label>Discount Type</label>
-                <select id="discountType">
-                    <option value="P">
-                        PRIVATE — settings not loaded
-                    </option>
-                    <option value="T">
-                        TRAVEL — settings not loaded
-                    </option>
-                </select>
-
-                <button class="primary full" type="submit">
-                    Register & Generate Code
-                </button>
-
-            </form>
-        </section>
-
-        <section class="panel">
-            <h2>VIP Customers</h2>
-
-            <form id="searchForm">
-                <input id="searchInput"
-                       placeholder="Name, phone, email or code">
-
-                <button type="submit">Search</button>
-                <button type="button" id="allButton">All</button>
-                <button type="button" id="privateButton">PRIVATE</button>
-                <button type="button" id="travelButton">TRAVEL</button>
-            </form>
-
-            <p id="resultCount" class="muted"></p>
-
-            <div id="customerList"></div>
-        </section>
-
-    </div>
-
-    <section id="invitationPanel" class="panel" hidden>
-        <h2>Invitation Preview</h2>
-
-        <p class="muted">
-            Manual invitation only. No SMS has been sent.
-            Send only to customers who have agreed to receive messages.
-        </p>
-
-        <textarea id="invitationText" rows="10" readonly></textarea>
-
-        <button id="copyInvitation" class="primary">
-            Copy Invitation
-        </button>
-
-        <button id="closeInvitation">Close</button>
-    </section>
-
-    <section class="panel">
-        <h2>Manual Command Center</h2>
-
-        <form id="commandForm">
-            <input id="commandInput" placeholder="VIP/HELP" required>
-
-            <button class="primary" type="submit">
-                Execute Command
-            </button>
-
-            <button type="button" id="helpButton">
-                Command Help
-            </button>
-        </form>
-
-        <pre id="commandOutput">Ready.</pre>
-    </section>
-
+    <span>
+        <span class="social-name">Email Support</span>
+        <span class="social-handle">support@chaynova.com</span>
+    </span>
+</a> 
+<span id="qrEmoji" title="Scan me!"><br>✌︎</span>
+<br>Keep Learning. Keep Playing. Keep Moving.
 </div>
+              
 
-</main>
+            <!-- QR Code Popup -->
+            <div id="qrModal" class="qr-modal">
+                <div class="qr-content">
+                    <span class="close">&times;</span>
 
-<footer>
-    CHAYNOVA ATHLETICS © 2026
-</footer>
+                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=https://www.chaynova.com/funtime"
+                        alt="QR Code">
+                </div>
+            </div>
+        </section>
+    </main>
 
-<script>
-"use strict";
+    <div class="music-control">
+        <input type="range" id="volumeSlider" class="volume-slider" min="0" max="100" value="29"
+            aria-label="Music volume">
+        <button id="musicBtn" class="music-btn" type="button" title="Play Music"
+            aria-label="Play or pause background music">🔇</button>
+    </div>
 
-const $ = id => document.getElementById(id);
+    <footer>
+        <a href="about.html">© 2026 CHAYNOVA</a>
+        <span class="hidden-admin-emoji" title="Admin" onclick="openProductLogin()"> ✧
+        </span>
+        • Inspired by Thailand • Based in New York
+        <span class="hidden-admin-emoji" title="Admin" onclick="openProductLogin()"> ✧ </span>
+    </footer>
+    <script>
 
-let adminSecret = "";
-let sessionVersion = 0;
-let busy = false;
+        /* CHAYNOVA Start Screen */
+        const startScreen = document.getElementById("startScreen");
 
-const API = "/api/admin/vip";
+        async function enterWebsite() {
+            if (!startScreen || startScreen.classList.contains("hide")) return;
 
-async function api(command) {
-    const version = sessionVersion;
+            try {
+                await bgMusic.play();
 
-    if (!adminSecret) {
-        throw new Error("Please sign in.");
-    }
-
-    const response = await fetch(API, {
-        method: "POST",
-        cache: "no-store",
-        credentials: "same-origin",
-        headers: {
-            "Authorization": "Bearer " + adminSecret,
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ command })
-    });
-
-    const data = await response.json();
-
-    if (version !== sessionVersion) {
-        throw new Error("Session ended.");
-    }
-
-    if (response.status === 401) {
-        logout();
-        throw new Error("Invalid administrator secret.");
-    }
-
-    if (!response.ok || data.status !== "success") {
-        throw new Error(data.message || data.error || "Request failed.");
-    }
-
-    return data;
-}
-
-function notify(message, error = false) {
-    $("notice").hidden = false;
-    $("notice").textContent = message;
-    $("notice").style.color = error ? "#a32d32" : "#246342";
-}
-
-function logout() {
-    sessionVersion++;
-    resetInventory();
-    adminSecret = "";
-    settingsLoaded = false;
-    pricingSettings = null;
-    refreshPricingPreviews();
-    updatePromotionLabels(null);
-    $("promotionForm").reset();
-    $("approvalCheck").checked = false;
-    $("maintenanceMessage").value = "";
-    $("storeMode").textContent = "UNKNOWN";
-    $("approvalStatus").textContent = "";
-    $("openingSummary").textContent = "Grand Opening: settings not loaded";
-    $("settingsStatus").textContent = "Settings not loaded.";
-
-    $("dashboard").hidden = true;
-    $("loginPanel").hidden = false;
-    $("secret").value = "";
-    $("loginMessage").textContent = "";
-    $("customerList").replaceChildren();
-    $("commandOutput").textContent = "Ready.";
-    $("invitationText").value = "";
-    $("invitationPanel").hidden = true;
-    $("notice").textContent = "";
-    $("notice").hidden = true;
-    $("registerForm").reset();
-    $("searchForm").reset();
-    $("commandForm").reset();
-    $("resultCount").textContent = "";
-
-    ["customerCount", "activeCount", "privateCount", "travelCount"]
-        .forEach(id => $(id).textContent = "0");
-}
-
-async function run(task) {
-    if (busy) return;
-
-    busy = true;
-
-    const version = sessionVersion;
-    const buttons = [...$("dashboard").querySelectorAll("button")]
-        .filter(button => button.id !== "logoutButton");
-
-    buttons.forEach(button => button.disabled = true);
-
-    try {
-        await task();
-    } catch (error) {
-        if (version === sessionVersion) {
-            notify(error.message, true);
-        }
-    } finally {
-        busy = false;
-        buttons.forEach(button => {if(button.isConnected)button.disabled = false;});
-        document.querySelectorAll("#inventoryDetails input[type=number]").forEach(input=>{if(input.closest("form"))input.dispatchEvent(new Event("input"));});
-    }
-}
-
-function makeElement(tag, text, className) {
-    const element = document.createElement(tag);
-
-    if (text !== undefined) {
-        element.textContent = text;
-    }
-
-    if (className) {
-        element.className = className;
-    }
-
-    return element;
-}
-
-function makeButton(text, action, className) {
-    const button = makeElement("button", text, className);
-
-    button.type = "button";
-    button.addEventListener("click", action);
-
-    return button;
-}
-
-function showInvitation(message) {
-    $("invitationText").value = message;
-    $("invitationPanel").hidden = false;
-    $("invitationPanel").scrollIntoView({
-        behavior: "smooth"
-    });
-}
-
-function invitationFor(row) {
-    const shipping = row.type === "TRAVEL"
-        ? "Free CHAYNOVA delivery in eligible areas."
-        : "USPS shipping charges apply.";
-
-    return [
-        "Hi " + row.full_name + "!",
-        "CHAYNOVA ATHLETICS invites you to our Grand Opening.",
-        "Enjoy " + row.discount_percent + "% OFF merchandise.",
-        shipping,
-        "Your exclusive code: " + row.code,
-        "Shop: https://chaynova.com/shop.html",
-        "Validity: " + codeValidity(row),
-        "ALL SALES FINAL during Grand Opening, subject to required refunds and approved exceptions.",
-        "Phone verification required at checkout.",
-        "Reply STOP to opt out."
-    ].join("\n");
-}
-
-function updateStats(rows) {
-    const vipRows = rows.filter(row => row.customer_id);
-
-    $("customerCount").textContent =
-        new Set(vipRows.map(row => row.customer_id)).size;
-
-    $("activeCount").textContent =
-        vipRows.filter(row =>
-            Number(row.active) === 1 &&
-            Number(row.customer_active) === 1
-        ).length;
-
-    $("privateCount").textContent =
-        vipRows.filter(row => row.type === "PRIVATE").length;
-
-    $("travelCount").textContent =
-        vipRows.filter(row => row.type === "TRAVEL").length;
-}
-
-function renderCustomers(rows) {
-    const list = $("customerList");
-    list.replaceChildren();
-
-    const groups = new Map();
-
-    for (const row of rows) {
-        if (!row.customer_id) continue;
-
-        if (!groups.has(row.customer_id)) {
-            groups.set(row.customer_id, []);
-        }
-
-        groups.get(row.customer_id).push(row);
-    }
-
-    $("resultCount").textContent =
-        groups.size + " customer(s) in results";
-
-    if (!groups.size) {
-        list.append(makeElement("p", "No VIP customers found.", "muted"));
-        return;
-    }
-
-    for (const codes of groups.values()) {
-        const customer = codes[0];
-
-        const card = makeElement("div", undefined, "customer");
-
-        card.append(
-            makeElement("h3", customer.full_name),
-            makeElement("p", customer.phone, "muted")
-        );
-
-        if (customer.email) {
-            card.append(makeElement("p", customer.email, "muted"));
-        }
-
-        const address = [
-            customer.street_address,
-            customer.city,
-            customer.state,
-            customer.zip
-        ].filter(Boolean).join(" ");
-
-        if (address) {
-            card.append(makeElement("p", address, "muted"));
-        }
-
-        card.append(
-            makeButton("New PRIVATE", () =>
-                run(() => execute("VIP/" + customer.code + "/P"))
-            ),
-            makeButton("New TRAVEL", () =>
-                run(() => execute("VIP/" + customer.code + "/T"))
-            )
-        );
-
-        for (const row of codes) {
-            const codeCard = makeElement("div", undefined, "code-card");
-            const enabled = Number(row.active) === 1;
-            const customerEnabled = Number(row.customer_active) === 1;
-
-            let status = "Enabled";
-
-            if (!enabled || !customerEnabled) {
-                status = "Disabled";
-            } else if (Number(row.used_count) >= Number(row.max_uses)) {
-                status = "Used";
-            } else if (row.expires_at && Date.parse(row.expires_at) <= Date.now()) {
-                status = "Expired";
-            } else if (row.starts_at && Date.parse(row.starts_at) > Date.now()) {
-                status = "Scheduled";
+                if (musicBtn) {
+                    musicBtn.textContent = "🔊";
+                    musicBtn.title = "Pause Music";
+                    musicBtn.setAttribute("aria-label", "Pause background music");
+                }
+            } catch (error) {
+                console.log("Music could not start:", error);
             }
 
-            codeCard.append(
-                makeElement("strong",
-                    row.type + " — " + row.discount_percent + "% OFF"),
+            document.body.classList.add("started");
+            startScreen.classList.add("hide");
 
-                makeElement("p", status,
-                    enabled && customerEnabled ? "green" : "danger"),
-
-                makeElement("div", row.code, "code-text"),
-
-                makeElement("p",
-                    row.type === "TRAVEL"
-                        ? "Free CHAYNOVA delivery"
-                        : "Paid USPS shipping",
-                    "muted"),
-
-                makeElement("p",
-                    "Used: " + row.used_count + " / " + row.max_uses,
-                    "muted")
-            );
-
-            codeCard.append(
-                makeButton("Copy Code", async () => {
-                    try {
-                        await navigator.clipboard.writeText(row.code);
-                        notify("Discount code copied.");
-                    } catch {
-                        notify("Unable to copy. Select the code manually.", true);
-                    }
-                }),
-
-                makeButton("Invitation", () => {
-                    showInvitation(invitationFor(row));
-                }),
-
-                makeButton("Details", () =>
-                    run(() => execute("VIP/" + row.code + "/INFO", false))
-                ),
-
-                makeButton(
-                    enabled ? "Deactivate" : "Activate",
-                    () => {
-                        const action = enabled ? "OFF" : "ON";
-
-                        if (confirm(
-                            (enabled ? "Deactivate " : "Activate ") +
-                            row.code + "?"
-                        )) {
-                            run(() => execute(
-                                "VIP/" + row.code + "/" + action
-                            ));
-                        }
-                    },
-                    enabled ? "danger" : "green"
-                )
-            );
-
-            card.append(codeCard);
+            window.setTimeout(() => {
+                startScreen.remove();
+            }, 850);
         }
 
-        list.append(card);
-    }
-}
+        startScreen.addEventListener("click", enterWebsite);
 
-async function refresh() {
-    const data = await api("VIP/LIST");
-    const rows = data.codes || [];
+        startScreen.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                enterWebsite();
+            }
+        });
 
-    updateStats(rows);
-    renderCustomers(rows);
-}
+        const bgMusic = document.getElementById("bgMusic");
+        const musicBtn = document.getElementById("musicBtn");
+        const volumeSlider = document.getElementById("volumeSlider");
 
-async function filterCustomers(command) {
-    const data = await api(command);
-    renderCustomers(data.codes || []);
-}
+        bgMusic.volume = Number(volumeSlider.value) / 100;
 
-async function execute(command, reload = true) {
-    const data = await api(command);
+        musicBtn.addEventListener("click", async () => {
+            if (bgMusic.paused) {
+                try {
+                    await bgMusic.play();
+                    musicBtn.textContent = "🔊";
+                    musicBtn.title = "Pause Music";
+                } catch (error) {
+                    console.log("Music could not start:", error);
+                }
+            } else {
+                bgMusic.pause();
+                musicBtn.textContent = "🔇";
+                musicBtn.title = "Play Music";
+            }
+        });
 
-    $("commandOutput").textContent =
-        JSON.stringify(data, null, 2);
+        volumeSlider.addEventListener("input", () => {
+            bgMusic.volume = Number(volumeSlider.value) / 100;
+        });
 
-    notify(data.message || "Command completed successfully.");
-
-    if (data.invitation_preview) {
-        showInvitation(data.invitation_preview);
-    }
-
-    if (reload) {
-        await refresh();
-    }
-
-    return data;
-}
-
-$("loginForm").addEventListener("submit", async event => {
-    event.preventDefault();
-
-    if (busy) return;
-    busy = true;
-
-    adminSecret = $("secret").value.trim();
-    $("secret").value = "";
-    $("loginMessage").textContent = "Signing in...";
-
-    try {
-        await api("VIP/HELP");
-        await refresh();
-
-        $("loginPanel").hidden = true;
-        $("dashboard").hidden = false;
-
-        notify("Administrator signed in successfully.");
-        try { await loadSettings(); } catch (error) { if (adminSecret) $("settingsStatus").textContent = "Settings unavailable: " + error.message; }
-    } catch (error) {
-        logout();
-        $("loginMessage").textContent = error.message;
-    } finally {
-        busy = false;
-    }
-});
-
-$("logoutButton").addEventListener("click", logout);
-
-$("registerForm").addEventListener("submit", event => {
-    event.preventDefault();
-
-    run(async () => {
-        if (!settingsLoaded) throw new Error("Refresh Business Settings first.");
-        const fields = [
-            $("fullName").value.trim(),
-            $("phone").value.trim(),
-            $("email").value.trim(),
-            $("address").value.trim(),
-            $("location").value.trim()
+        const fireworks = document.querySelectorAll(".firework");
+        const colors = [
+            "#ff2fcf",
+            "#00d9ff",
+            "#ffaa00",
+            "#7b2cff",
+            "#00ff99",
+            "#ff5555"
         ];
 
-        if (fields.some(value => value.includes("/"))) {
-            throw new Error("Please remove slash characters from customer fields.");
+        function randomizeFirework(firework) {
+            firework.style.left = Math.random() * 90 + "%";
+            firework.style.top = 14 + Math.random() * 66 + "%";
+            firework.style.color =
+                colors[Math.floor(Math.random() * colors.length)];
+
+            firework.querySelectorAll("span").forEach((star) => {
+                star.style.animation = "none";
+                void star.offsetWidth;
+                star.style.animation = "starExplode 2.8s ease-out";
+            });
         }
 
-        while (fields.length > 2 && fields.at(-1) === "") {
-            fields.pop();
-        }
-
-        const command =
-            "VIP/" + $("discountType").value + "/" + fields.join("/");
-
-        await execute(command);
-
-        $("registerForm").reset();
-    });
-});
-
-$("searchForm").addEventListener("submit", event => {
-    event.preventDefault();
-
-    const query = $("searchInput").value.trim();
-
-    if (query.includes("/")) {
-        notify("Please remove slash characters from your search.", true);
-        return;
-    }
-
-    run(() => filterCustomers(
-        query ? "VIP/FIND/" + query : "VIP/LIST"
-    ));
-});
-
-$("allButton").addEventListener("click", () =>
-    run(refresh)
-);
-
-$("privateButton").addEventListener("click", () =>
-    run(() => filterCustomers("VIP/LIST/P"))
-);
-
-$("travelButton").addEventListener("click", () =>
-    run(() => filterCustomers("VIP/LIST/T"))
-);
-
-$("commandForm").addEventListener("submit", event => {
-    event.preventDefault();
-
-    const command = $("commandInput").value.trim();
-
-    run(async () => {
-        const data = await execute(command, false);
-
-        if (Array.isArray(data.codes)) {
-            renderCustomers(data.codes);
-        } else {
-            await refresh();
-        }
-    });
-});
-
-$("helpButton").addEventListener("click", () =>
-    run(() => execute("VIP/HELP", false))
-);
-
-$("copyInvitation").addEventListener("click", async () => {
-    try {
-        await navigator.clipboard.writeText($("invitationText").value);
-        notify("Invitation copied.");
-    } catch {
-        notify("Unable to copy. Select the invitation manually.", true);
-    }
-});
-
-$("closeInvitation").addEventListener("click", () => {
-    $("invitationPanel").hidden = true;
-    $("invitationText").value = "";
-});
-
-
-function codeValidity(row) {
-    const format = value => {
-        if (!value) return "not specified";
-        const date = new Date(value);
-        return Number.isFinite(date.getTime()) ? date.toLocaleString("en-US", {timeZone:"America/New_York", timeZoneName:"short"}) : "invalid date";
-    };
-    return "Starts " + format(row.starts_at) + "; expires " + format(row.expires_at) + " (exclusive).";
-}
-
-let settingsLoaded = false;
-let pricingSettings = null;
-async function settingsApi(body) {
-    const version = sessionVersion;
-    if (!adminSecret) throw new Error("Please sign in.");
-    const response = await fetch("/api/admin/settings", {
-        method: body ? "POST" : "GET", cache: "no-store", credentials: "same-origin",
-        headers: {Authorization: "Bearer " + adminSecret, "Content-Type": "application/json"},
-        ...(body ? {body: JSON.stringify(body)} : {})
-    });
-    if (version !== sessionVersion) throw new Error("Session ended.");
-    if (response.status === 401) { logout(); throw new Error("Please sign in again."); }
-    const data = await response.json();
-    if (version !== sessionVersion) throw new Error("Session ended.");
-    if (!response.ok || data.status !== "success" || !data.settings) throw new Error(data.message || "Settings request failed.");
-    return data.settings;
-}
-function updatePromotionLabels(s) {
-    const select = $("discountType");
-    const percent = key => {
-        const value = s?.[key];
-        const n = Number(value);
-        return value != null && Number.isFinite(n) && n >= 0 && n < 100
-            ? String(Number(n.toFixed(2))) + "% OFF"
-            : "settings not loaded";
-    };
-    select.options[0].textContent = "PRIVATE — " + percent("private_discount_percent") + (s ? " + USPS" : "");
-    select.options[1].textContent = "TRAVEL — " + percent("travel_discount_percent") + (s ? " + Free Eligible Delivery" : "");
-}
-function renderSettings(s) {
-    settingsLoaded = true;
-    pricingSettings = s;
-    refreshPricingPreviews();
-    $("storeMode").textContent = s.store_mode + " MODE";
-    $("approvalStatus").textContent = Number(s.launch_approved) === 1 ? "Approval confirmation recorded" : "Approval pending";
-    $("approvalCheck").checked = Number(s.launch_approved) === 1;
-    $("maintenanceMessage").value = s.maintenance_message || "";
-    $("promotionStart").value = s.grand_opening_start || "";
-    $("promotionEnd").value = s.grand_opening_end || "";
-    $("publicDiscount").value = s.public_discount_percent;
-    $("privateDiscount").value = s.private_discount_percent;
-    $("travelDiscount").value = s.travel_discount_percent;
-    $("promotionEnabled").checked = Number(s.grand_opening_enabled) === 1;
-    $("openingSummary").textContent = "Grand Opening: " + (s.grand_opening_start && s.grand_opening_end ? s.grand_opening_start + " to " + s.grand_opening_end : "Not scheduled") + (Number(s.grand_opening_enabled) === 1 ? " (configured enabled)" : " (disabled)");
-    updatePromotionLabels(s);
-    $("openingSummary").textContent += " | Public: " + s.public_discount_percent + "% | PRIVATE: " + s.private_discount_percent + "% | TRAVEL: " + s.travel_discount_percent + "%";
-    $("settingsStatus").textContent = "Settings loaded. Launch remains locked.";
-}
-async function loadSettings() {
-    settingsLoaded = false;
-    pricingSettings = null;
-    refreshPricingPreviews();
-    updatePromotionLabels(null);
-    $("openingSummary").textContent = "Grand Opening: settings not loaded";
-    $("settingsStatus").textContent = "Loading settings...";
-    try {
-        renderSettings(await settingsApi());
-    } catch (error) {
-        if (adminSecret) $("settingsStatus").textContent = "Settings unavailable: " + error.message;
-        throw error;
-    }
-}
-function settingsTask(body) {
-    run(async () => {
-        if (!settingsLoaded) throw new Error("Refresh settings first.");
-        renderSettings(await settingsApi(body));
-        notify("Business settings saved.");
-    });
-}
-$("settingsRefresh").addEventListener("click", () => run(loadSettings));
-$("preparationButton").addEventListener("click", () => {
-    if (confirm("Set Preparation Mode and clear launch approval and promotion enablement?")) settingsTask({action:"SET_PREPARATION"});
-});
-$("maintenanceButton").addEventListener("click", () => {
-    if (confirm("Set Maintenance Mode?")) settingsTask({action:"SET_MAINTENANCE", message:$("maintenanceMessage").value});
-});
-$("saveApproval").addEventListener("click", () => {
-    const approved = $("approvalCheck").checked;
-    if (confirm(approved ? "Confirm required external approval has actually been received?" : "Clear approval confirmation?")) settingsTask({action:"SET_LAUNCH_APPROVAL", approved});
-});
-$("promotionForm").addEventListener("submit", event => {
-    event.preventDefault();
-    settingsTask({action:"UPDATE_PROMOTION", grand_opening_start:$("promotionStart").value, grand_opening_end:$("promotionEnd").value, public_discount_percent:$("publicDiscount").valueAsNumber, private_discount_percent:$("privateDiscount").valueAsNumber, travel_discount_percent:$("travelDiscount").valueAsNumber, grand_opening_enabled:$("promotionEnabled").checked ? 1 : 0});
-});
-
-
-
-function refreshPricingPreviews() {
-    document.querySelectorAll(".pricing-preview").forEach(el => el.dispatchEvent(new Event("pricing-refresh")));
-}
-function makePricingPreview(v) {
-    const panel = document.createElement("section"); panel.className = "pricing-preview";
-    panel.style.cssText = "margin:16px 0 24px;padding:16px;border:1px solid #aeb9b0;border-radius:8px;background:#f7f6f2";
-    const heading = document.createElement("h3"); heading.textContent = "Pricing & Profit Calculator";
-    const fields = document.createElement("div"); fields.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px";
-    function field(label, cents) {
-        const wrap = document.createElement("label"); wrap.textContent = label;
-        const input = document.createElement("input"); input.type="number"; input.min="0"; input.max="1000000"; input.step="0.01"; input.value=(cents/100).toFixed(2); wrap.append(input); fields.append(wrap); return input;
-    }
-    const cost=field("Landed cost ($)",v.landed_cost_cents), price=field("Regular price ($)",v.regular_price_cents), target=field("Target gross profit ($)",200);
-    const output=document.createElement("div"); output.setAttribute("aria-live","polite");
-    const note=document.createElement("p"); note.className="muted"; note.textContent="Preview only. Uses saved promotion rates, even when promotion is disabled. Gross profit excludes payment fees, packing and outbound delivery. No prices are saved here.";
-    panel.append(heading,fields,output,note);
-    const money=n=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(n/100);
-    function render(){
-        output.replaceChildren();
-        if(!settingsLoaded || !pricingSettings){output.textContent="Refresh Business Settings to load saved discounts.";return;}
-        if([cost,price,target].some(x=>x.value==="" || !x.checkValidity() || !Number.isFinite(x.valueAsNumber))){output.textContent="Enter valid nonnegative amounts.";return;}
-        const c=Math.round(cost.valueAsNumber*100), p=Math.round(price.valueAsNumber*100), t=Math.round(target.valueAsNumber*100);
-        const rates=[0,...["public_discount_percent","private_discount_percent","travel_discount_percent"].map(k=>pricingSettings[k]==null?NaN:Number(pricingSettings[k]))];
-        if(rates.some(n=>!Number.isFinite(n)||n<0||n>=100)){output.textContent="Saved discount rates are invalid or unavailable.";return;}
-        const bp=rates.map(n=>Math.round(n*100));
-        const table=document.createElement("table"); table.style.cssText="width:100%;border-collapse:collapse;font-size:14px";
-        const scroll=document.createElement("div"); scroll.style.overflowX="auto"; scroll.append(table); output.append(scroll);
-        function row(values,header=false,loss=false){const tr=document.createElement("tr");for(const value of values){const td=document.createElement(header?"th":"td");td.textContent=value;td.style.cssText="padding:9px 6px;text-align:left;border-bottom:1px solid #cbd4cb;white-space:nowrap";if(loss)td.style.color="#9b2525";tr.append(td);}table.append(tr);}
-        row(["Sale type","Discount","Selling price","Gross profit","Margin"],true);
-        ["Regular","Public","PRIVATE","TRAVEL"].forEach((name,i)=>{const sale=Math.floor((p*(10000-bp[i])+5000)/10000), profit=sale-c;row([name,rates[i]+"%",money(sale),money(profit)+(profit<0?" (Loss)":""),sale? (profit/sale*100).toFixed(1)+"%":"—"],false,profit<0);});
-        const recommendation=document.createElement("p"); recommendation.style.fontWeight="600";
-        const remaining=10000-Math.max(...bp);
-        recommendation.textContent=remaining>0?"Suggested regular price to protect target at largest saved discount: "+money(Math.ceil((c+t)*10000/remaining)):"No finite price protects the target at this discount.";
-        output.append(recommendation);
-    }
-    [cost,price,target].forEach(input=>input.addEventListener("input",render));panel.addEventListener("pricing-refresh",render);render();return panel;
-}
-
-function makeStockPanel(v) {
-    const panel = document.createElement('section');
-    panel.id='stock-'+v.id;
-    panel.style.cssText='border:1px solid #aeb9b0;border-radius:8px;padding:16px;margin:16px 0';
-    const add=(tag,text,parent=panel)=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e;};
-    add('h3','Stock Management — '+v.sku);
-    add('p',`On hand: ${v.stock_quantity} | Reserved: ${v.reserved_quantity} | Available: ${v.stock_quantity-v.reserved_quantity}`);
-    const form=add('form','');
-    const field=(label,tag)=>{const l=add('label',label,form);const e=document.createElement(tag);l.append(e);return e;};
-    const type=field('Transaction type','select');
-    for(const [value,label] of [['RECEIVED','Receive stock'],['DAMAGED','Remove damaged stock'],['ADD','Adjustment — Add stock'],['REMOVE','Adjustment — Remove stock']]) type.add(new Option(label,value));
-    const qty=field('Quantity (positive whole number)','input');Object.assign(qty,{type:'number',step:'1',min:'1',max:'1000000',required:true});
-    const preview=add('p','',form);preview.setAttribute('aria-live','polite');preview.style.cssText='padding:12px;background:#e7ede5;border-radius:8px';
-    const signedChange=()=> (type.value==='DAMAGED'||type.value==='REMOVE'?-1:1)*qty.valueAsNumber;
-    function validChange(){const n=qty.valueAsNumber,c=signedChange();return Number.isSafeInteger(n)&&n>=1&&n<=1000000&&v.stock_quantity+c>=v.reserved_quantity&&v.stock_quantity+c<=1000000;}
-    function renderPreview(){const c=signedChange();const valid=validChange();save.disabled=!valid;preview.style.color=valid?'#26332e':'#9b2525';preview.textContent=qty.value===''?'Enter a quantity to preview the stock change.':!valid?'Invalid quantity or adjustment exceeds available stock or stock limit.':`On hand: ${v.stock_quantity} → ${v.stock_quantity+c} | Change: ${c>0?'+':''}${c} | Available after: ${v.stock_quantity+c-v.reserved_quantity}`;}
-
-    const ref=field('Reference (optional)','input');ref.maxLength=200;
-    const notes=field('Reason / notes (required)','textarea');notes.required=true;notes.maxLength=1000;
-    const save=add('button','Save Stock Adjustment',form);save.type='submit';save.className='primary';
-    type.addEventListener('change',renderPreview);qty.addEventListener('input',renderPreview);renderPreview();
-    const status=add('p','');status.setAttribute('role','status');
-    const historyButton=add('button','View Transaction History');historyButton.type='button';
-    const history=add('div','');
-    const current=()=>adminSecret && panel.isConnected && $('inventoryProduct').value===String(v.product_id);
-    historyButton.addEventListener('click',()=>{if(!current()||busy)return;run(async()=>{
-        try {const data=await inventoryGet('?variant_id='+encodeURIComponent(v.id));if(!current())return;
-            history.replaceChildren();add('h4','Latest transactions (up to 200)',history);
-            if(!data.transactions.length)add('p','No transactions yet.',history);
-            for(const t of data.transactions){const item=add('div','',history);item.style.cssText='border-top:1px solid #aeb9b0;padding:10px 0';add('strong',`${t.transaction_type} | ${t.quantity_change>0?'+':''}${t.quantity_change} | ${t.quantity_before} → ${t.quantity_after}`,item);add('p',`${t.created_at} UTC | ${t.reference||'No reference'} | ${t.created_by}`,item);add('p',t.notes||'',item);}
-        }catch(e){if(current())status.textContent=e.message;}
-    });});
-    form.addEventListener('submit',event=>{event.preventDefault();if(!current()||busy)return;
-        const change=signedChange();
-        if(!validChange()||!notes.value.trim()){status.textContent='Enter a valid positive quantity and reason.';return;}
-        const transactionType=['ADD','REMOVE'].includes(type.value)?'ADJUSTMENT':type.value;
-        if(!confirm(`Apply ${transactionType} ${change>0?'+':''}${change} to ${v.sku}? Stock: ${v.stock_quantity} → ${v.stock_quantity+change}`))return;
-        const body={action:'ADJUST_STOCK',variant_id:v.id,transaction_type:transactionType,quantity_change:change,reference:ref.value.trim()||null,notes:notes.value.trim()};
-        run(async()=>{const select=$('inventoryProduct');select.disabled=true;let saved=false;
-            try{status.textContent='Saving...';await inventoryGet('',body);saved=true;form.reset();await loadInventoryProduct({focusId:v.id,stock:true});$('inventoryStatus').textContent='Stock adjustment saved successfully.'; const updated=$('stock-'+v.id); if(updated){const msg=updated.querySelector('[role=status]');if(msg)msg.textContent='Stock adjustment saved successfully.';}}
-            catch(e){if(adminSecret){if(saved)$('inventoryStatus').textContent='Stock saved; refresh products to verify.';else if(current())status.textContent=e.message+' Verify stock before retrying.';}}
-            finally{select.disabled=false;}
+        fireworks.forEach((firework, index) => {
+            setTimeout(() => {
+                randomizeFirework(firework);
+                setInterval(() => randomizeFirework(firework), 2800);
+            }, index * 900);
         });
-    });
-    const another=add('button','Add Another Variant');another.type='button';another.onclick=()=>{if(!busy)$('variantAdd').click();};
-    return panel;
-}
 
-let loadedProduct=null, loadedVariants=[], expandedSkus=new Set(), loadedModelId="";
-function resetInventory() {
-    loadedProduct=null;loadedVariants=[];expandedSkus.clear();loadedModelId="";
-    resetPhotos();
-    closeVariantForm();
-    closeProductForm();
-    $("inventoryProduct").replaceChildren(new Option("Select a product", ""));
-    $("inventoryDetails").replaceChildren();
-    ["invModels", "invVariants", "invAvailable", "invReserved"].forEach(id => $(id).textContent = "—");
-    $("inventoryStatus").textContent = "Select Refresh Products to load inventory.";
-}
-async function inventoryGet(query = "", body = null) {
-    if (!adminSecret) throw new Error("Please sign in.");
-    const version = sessionVersion;
-    const response = await fetch("/api/admin/products" + query, {
-        cache: "no-store", credentials: "same-origin",
-        headers: {Authorization: "Bearer " + adminSecret, ...(body ? {"Content-Type":"application/json"} : {})},
-        ...(body ? {method:"POST", body:JSON.stringify(body)} : {})
-    });
-    if (version !== sessionVersion) throw new Error("Session ended.");
-    if (response.status === 401) { logout(); throw new Error("Invalid administrator secret."); }
-    const data = await response.json();
-    if (version !== sessionVersion) throw new Error("Session ended.");
-    if (!response.ok || data.status !== "success") throw new Error(data.message || "Inventory request failed.");
-    return data;
-}
-async function refreshInventory() {
-    resetInventory();
-    $("inventoryStatus").textContent = "Loading products...";
-    try {
-        const data = await inventoryGet();
-        for (const p of data.products) $("inventoryProduct").add(new Option(p.model_number + " — " + p.name + (p.active ? "" : " (Inactive)"), String(p.id)));
-        $("invModels").textContent = data.products.length === 500 ? "500+" : String(data.products.length);
-        $("inventoryStatus").textContent = "Products loaded. Select a model to view variants.";
-    } catch (e) { if (adminSecret) $("inventoryStatus").textContent = e.message; throw e; }
-}
-async function loadInventoryProduct(options={}) {
-    resetPhotos();
-    closeVariantForm();
-    closeProductForm();
-    const id = $("inventoryProduct").value;
-    if(id!==loadedModelId){expandedSkus.clear();loadedModelId=id;}
-    loadedProduct=null;loadedVariants=[];
-    $("inventoryDetails").replaceChildren();
-    ["invVariants", "invAvailable", "invReserved"].forEach(k => $(k).textContent = "—");
-    if (!id) return;
-    $("inventoryStatus").textContent = "Loading selected model...";
-    try {
-        const data = await inventoryGet("?product_id=" + encodeURIComponent(id));
-        const variants = data.variants;
-        loadedProduct=data.product;loadedVariants=variants;
-        if(options.focusId)expandedSkus.add(Number(options.focusId));
-        $("invVariants").textContent = variants.length;
-        $("invAvailable").textContent = variants.reduce((n,v) => n + v.stock_quantity - v.reserved_quantity, 0);
-        $("invReserved").textContent = variants.reduce((n,v) => n + v.reserved_quantity, 0);
-        const heading = document.createElement("h3"); heading.textContent = data.product.name; $("inventoryDetails").append(heading);
-        const controls=makeElement('div');controls.className='toolbar';
-        for(const [label,open] of [['Expand All',true],['Collapse All',false]]){const btn=makeElement('button',label);btn.type='button';btn.onclick=()=>{for(const el of $('inventoryDetails').querySelectorAll('details.sku-card'))el.open=open;};controls.append(btn);} $('inventoryDetails').append(controls);
-        for (const v of variants) {
-            const card=document.createElement('details');card.className='sku-card';card.id='sku-'+v.id;card.open=expandedSkus.has(v.id);card.style.cssText='border:1px solid #aeb9b0;border-radius:10px;padding:12px;margin:12px 0;background:#fff';
-            const summary=document.createElement('summary');summary.style.cssText='cursor:pointer;overflow-wrap:anywhere';
-            const title=makeElement('strong',v.sku+' | '+v.color+' / '+v.size+' | '+(v.active?'Active':'Inactive'));
-            const line=makeElement('div',`Available: ${v.stock_quantity-v.reserved_quantity} | Price: $${(v.regular_price_cents/100).toFixed(2)} | Landed: $${(v.landed_cost_cents/100).toFixed(2)}`);line.style.cssText='font-size:14px;margin:5px 0 0 18px';summary.append(title,line);card.append(summary);
-            card.addEventListener('toggle',()=>{if(!card.isConnected)return;if(card.open)expandedSkus.add(v.id);else expandedSkus.delete(v.id);});
-            $('inventoryDetails').append(card);
-            const details = document.createElement("dl");
-            details.style.cssText = "display:grid;grid-template-columns:minmax(110px,1fr) 1fr;gap:8px 16px;margin:12px 0 20px;padding:14px;border:1px solid #aeb9b0;border-radius:8px";
-            const money = cents => Number.isSafeInteger(cents) ? new Intl.NumberFormat("en-US", {style:"currency",currency:"USD"}).format(cents / 100) : "Not set";
-            for (const [label, value] of [
-                ["Purchase cost", money(v.purchase_cost_cents)],
-                ["Landed cost", money(v.landed_cost_cents)],
-                ["Regular price", money(v.regular_price_cents)],
-                ["Weight", v.weight_grams == null ? "Not set" : v.weight_grams + " g"],
-                ["Status", v.active ? "Active" : "Inactive"]
-            ]) {
-                const dt = document.createElement("dt"); dt.className = "muted"; dt.textContent = label;
-                const dd = document.createElement("dd"); dd.style.margin = "0"; dd.textContent = value;
-                details.append(dt, dd);
-            }
-            const edit = document.createElement("button"); edit.type = "button"; edit.textContent = "Edit Variant: " + v.sku;
-            edit.addEventListener("click", () => { if (!busy && adminSecret && $("inventoryProduct").value === String(data.product.id)) run(()=>openVariantForm(data.product, v)); });
-            const minimize=makeElement("button","Minimize SKU");minimize.type="button";minimize.onclick=()=>{card.open=false;summary.scrollIntoView({block:"nearest"});};
-            card.append(details, edit, makePricingPreview(v), makeStockPanel(v),minimize);
-        }
-        if (!variants.length) $("inventoryDetails").append(document.createTextNode("No variants yet."));
-        $("inventoryStatus").textContent = "Selected model loaded.";
-        if ($("inventoryProduct").value === id) {
-            $("photoPanel").hidden = false;
-            for (const color of new Set(variants.map(v=>v.color))) $("photoColor").add(new Option(color,color));
-            try { await loadPhotos(id); } catch(e) { if(adminSecret) $("photoStatus").textContent=e.message; }
-        }
-        if(options.focusId){const el=$((options.stock?"stock-":"sku-")+options.focusId);if(el)el.scrollIntoView({block:"start"});}
-    } catch(e) { if(adminSecret) $("inventoryStatus").textContent = e.message; throw e; }
-}
-$("inventoryRefresh").addEventListener("click", () => run(refreshInventory));
-$("inventoryProduct").addEventListener("change", async () => {
-    const select = $("inventoryProduct");
-    if (busy) { resetPhotos(); closeVariantForm(); closeProductForm(); select.value = ""; $("inventoryDetails").replaceChildren(); ["invVariants", "invAvailable", "invReserved"].forEach(k => $(k).textContent = "—"); return; }
-    select.disabled = true;
-    try { await run(loadInventoryProduct); } finally { select.disabled = false; }
-});
 
-let editingProductId = null;
-const productFields = {model_number:"productModelInput",name:"productNameInput",description:"productDescriptionInput",brand:"productBrandInput",category:"productCategoryInput",country_of_origin:"productOriginInput"};
-function closeProductForm() {
-    editingProductId = null;
-    $("productForm").reset();
-    $("productForm").hidden = true;
-    $("productFormStatus").textContent = "";
-}
-function openProductForm(product = null) {
-    closeVariantForm();
-    closeProductForm();
-    editingProductId = product ? product.id : null;
-    $("productFormTitle").textContent = product ? "Edit Product" : "Add Product";
-    const defaults = {brand:"Grand Sport",country_of_origin:"Thailand"};
-    for (const [key,id] of Object.entries(productFields)) $(id).value = product ? (product[key] ?? "") : (defaults[key] ?? "");
-    $("productForm").hidden = false;
-    $("productModelInput").focus();
-}
-$("productAdd").addEventListener("click", () => { if (!busy && adminSecret) openProductForm(); });
-$("productCancel").addEventListener("click", () => { if (!busy) closeProductForm(); });
-$("productEdit").addEventListener("click", () => run(async () => {
-    const id = $("inventoryProduct").value;
-    if (!id) { $("inventoryStatus").textContent = "Select a product to edit first."; return; }
-    const data = await inventoryGet("?product_id=" + encodeURIComponent(id));
-    openProductForm(data.product);
-}));
-$("productForm").addEventListener("submit", event => {
-    event.preventDefault();
-    if (busy || !adminSecret) return;
-    const body = {action:editingProductId === null ? "CREATE_PRODUCT" : "UPDATE_PRODUCT"};
-    if (editingProductId !== null) body.product_id = editingProductId;
-    for (const [key,id] of Object.entries(productFields)) body[key] = $(id).value.trim();
-    if (!body.model_number || !body.name || !body.brand) { $("productFormStatus").textContent = "Model number, name and brand are required."; return; }
-    run(async () => {
-        const select = $("inventoryProduct");
-        select.disabled = true;
-        const version = sessionVersion;
-        try {
-            $("productFormStatus").textContent = "Saving...";
-            const isNew=editingProductId===null;
-            const data = await inventoryGet("",body);
-            closeProductForm();
-            $("inventoryStatus").textContent = "Product saved.";
-            try {
-                await refreshInventory();
-                select.value = String(data.product.id);
-                await loadInventoryProduct();
-                $("inventoryStatus").textContent = "Product saved successfully.";
-                if(isNew)await openVariantForm(data.product);else $("inventoryDetails").scrollIntoView({block:"start"});
-            } catch (e) {
-                if (version === sessionVersion) $("inventoryStatus").textContent = "Product saved, but refresh failed. Refresh Products to reload.";
-            }
-        } catch (e) {
-            if (version === sessionVersion) $("productFormStatus").textContent = e.message;
-        } finally { select.disabled = false; }
-    });
-});
+        const modal = document.getElementById("qrModal");
+        const emoji = document.getElementById("qrEmoji");
+        const closeBtn = document.querySelector(".close");
 
-let variantTarget = null;
-function closeVariantForm() {
-    variantTarget = null;
-    $("variantForm").reset(); $("variantForm").hidden = true;
-    $("variantStatus").textContent = ""; $("variantModel").textContent = "";
-}
-const reuseFields=[["Purchase","purchase_cost_cents"],["Landed","landed_cost_cents"],["Price","regular_price_cents"],["Weight","weight_grams"]];
-let colorCatalog=[];
-function renderColorChoices(){
- const input=$("variantColor"), q=input.value.trim(), list=$("colorChoices");list.replaceChildren();
- const matches=colorCatalog.filter(c=>c.toLowerCase().includes(q.toLowerCase()));
- for(const c of matches){const b=makeElement('button',c);b.type='button';b.style.cssText='display:block;width:100%;text-align:left;margin:2px 0';b.onclick=()=>{input.value=c;renderColorChoices();};list.append(b);}
- if(q&&!colorCatalog.some(c=>c.toLowerCase()===q.toLowerCase())){const b=makeElement('button','Use new color: '+q);b.type='button';b.onclick=()=>{input.value=q;list.hidden=true;};list.append(b);}
- list.hidden=!list.children.length;$("colorHint").textContent=q?'You may save the typed color exactly as entered (outer spaces removed).':'Choose an existing color or type a new one.';
-}
-$("variantColor").addEventListener('input',renderColorChoices);
-function setupReuse(variant){
- const others=loadedVariants.filter(v=>!variant||v.id!==variant.id), copy=$("variantCopy");copy.replaceChildren(new Option('Select an existing SKU',''));
- for(const v of others)copy.add(new Option(v.sku+' — '+v.color+' / '+v.size,String(v.id)));
- const value=(v,key)=>v[key]==null?'':key==='weight_grams'?String(v[key]):(v[key]/100).toFixed(2);
- copy.onchange=()=>{const v=others.find(x=>String(x.id)===copy.value);if(v)for(const [field,key] of reuseFields)$("variant"+field).value=value(v,key);};
- for(const [field,key] of reuseFields){const wrap=$("suggest"+field);wrap.replaceChildren();for(const val of new Set(others.map(v=>value(v,key)).filter(x=>x!==''))){const b=makeElement('button',field==='Weight'?val+' g':'$'+val);b.type='button';b.onclick=()=>{$("variant"+field).value=val;};wrap.append(b);}}
-}
-async function openVariantForm(product, variant = null) {
-    closeProductForm(); closeVariantForm();
-    variantTarget = {productId: product.id, variantId: variant ? variant.id : null};
-    $("variantTitle").textContent = variant ? "Edit Variant" : "Add Variant";
-    $("variantModel").textContent = product.model_number + " — " + product.name;
-    for (const [id,key] of [["variantSku","sku"],["variantColor","color"],["variantSize","size"],["variantWeight","weight_grams"]]) $(id).value = variant?.[key] ?? "";
-    for (const [id,key] of [["variantPurchase","purchase_cost_cents"],["variantLanded","landed_cost_cents"],["variantPrice","regular_price_cents"]]) $(id).value = ((variant?.[key] ?? 0)/100).toFixed(2);
-    setupReuse(variant);colorCatalog=[];renderColorChoices();
-    $("variantForm").hidden = false; $("variantForm").scrollIntoView({block:'start'}); $("variantSku").focus({preventScroll:true});
-    const target=variantTarget;
-    try{const data=await inventoryGet('?colors=1');if(variantTarget===target){colorCatalog=data.colors.map(c=>c.color);renderColorChoices();}}catch(e){if(variantTarget===target)$("colorHint").textContent='Color suggestions unavailable. You can still type a color.';}
+        emoji.onclick = () => {
+            modal.style.display = "block";
+        };
 
-}
-$("variantAdd").addEventListener("click", () => run(async () => {
-    const select = $("inventoryProduct"), id = select.value;
-    if (!id) { $("inventoryStatus").textContent = "Select a product first."; return; }
-    select.disabled = true;
-    try { const data = await inventoryGet("?product_id=" + encodeURIComponent(id)); await openVariantForm(data.product); }
-    finally { select.disabled = false; }
-}));
-$("variantCancel").addEventListener("click", () => { if (!busy) closeVariantForm(); });
-$("variantForm").addEventListener("submit", event => {
-    event.preventDefault();
-    if (busy || !adminSecret || !variantTarget) return;
-    const target = {...variantTarget}, select = $("inventoryProduct");
-    if (select.value !== String(target.productId)) { closeVariantForm(); return; }
-    const body = {action:target.variantId === null ? "CREATE_VARIANT" : "UPDATE_VARIANT", sku:$("variantSku").value.trim(), color:$("variantColor").value.trim(), size:$("variantSize").value.trim(), weight_grams:$("variantWeight").value === "" ? null : $("variantWeight").valueAsNumber};
-    if (target.variantId === null) body.product_id = target.productId; else body.variant_id = target.variantId;
-    for (const [id,key] of [["variantPurchase","purchase_cost_cents"],["variantLanded","landed_cost_cents"],["variantPrice","regular_price_cents"]]) body[key] = Math.round($(id).valueAsNumber * 100);
-    if (!body.sku || !body.color || !body.size || !$("variantForm").checkValidity()) { $("variantStatus").textContent = "Check required fields and numeric values."; return; }
-    run(async () => {
-        const version = sessionVersion; select.disabled = true;
-        try {
-            $("variantStatus").textContent = "Saving...";
-            const saved=await inventoryGet("", body);
-            closeVariantForm();
-            try { await loadInventoryProduct({focusId:saved.variant.id,stock:target.variantId===null}); $("inventoryStatus").textContent = "Variant saved successfully."; }
-            catch (e) { if (version === sessionVersion) $("inventoryStatus").textContent = "Variant saved, but refresh failed. Refresh Products to reload."; }
-        } catch (e) { if (version === sessionVersion) $("variantStatus").textContent = e.message; }
-        finally { select.disabled = false; }
-    });
-});
+        closeBtn.onclick = () => {
+            modal.style.display = "none";
+        };
 
-let photoUrls = [];
-function resetPhotos() {
-    for (const url of photoUrls) URL.revokeObjectURL(url);
-    photoUrls = [];
-    $('photoList').replaceChildren(); $('photoForm').reset();
-    $('photoColor').replaceChildren(new Option('All colors', ''));
-    $('photoPanel').hidden = true; $('photoStatus').textContent = '';
-}
-async function photoRequest(query='', body=null, preview=false) {
-    if (!adminSecret) throw new Error('Please sign in.');
-    const version = sessionVersion;
-    const multipart = body instanceof FormData;
-    const response = await fetch('/api/admin/product-images'+query, {cache:'no-store',credentials:'same-origin',headers:{Authorization:'Bearer '+adminSecret,...(body && !multipart ? {'Content-Type':'application/json'}:{})},...(body?{method:'POST',body:multipart?body:JSON.stringify(body)}:{})});
-    if(version!==sessionVersion) throw new Error('Session ended.');
-    if(response.status===401){logout();throw new Error('Invalid administrator secret.');}
-    if(preview && response.ok && ['image/jpeg','image/png','image/webp'].includes(response.headers.get('Content-Type'))) {
-        const blob=await response.blob(); if(version!==sessionVersion) throw new Error('Session ended.'); return blob;
-    }
-    const data=await response.json();
-    if(version!==sessionVersion) throw new Error('Session ended.');
-    if(!response.ok || data.status!=='success') throw new Error(data.message||'Photo request failed.');
-    return data;
-}
-async function loadPhotos(id) {
-    if(!id || $('inventoryProduct').value!==String(id)) return;
-    const version=sessionVersion;
-    for(const url of photoUrls) URL.revokeObjectURL(url); photoUrls=[];
-    $('photoList').replaceChildren(); $('photoStatus').textContent='Loading photos...';
-    const data=await photoRequest('?product_id='+encodeURIComponent(id));
-    if(version!==sessionVersion || $('inventoryProduct').value!==String(id)) return;
-    $('photoStatus').textContent=data.images.length+' photo(s).';
-    for(const p of data.images) {
-        const card=makeElement('div'); card.style.cssText='border:1px solid #aeb9b0;border-radius:8px;padding:12px;margin:12px 0';
-        card.append(makeElement('p', (p.original_filename||'Photo')+' | '+(p.color||'All colors')+' | '+(p.active?'Enabled':'Inactive')+(p.is_primary?' | Primary':'')+' | Order '+p.display_order));
-        const img=document.createElement('img'); img.alt=p.alt_text||'Product photo'; img.style.cssText='max-width:220px;max-height:220px;object-fit:contain;display:block'; card.append(img);
-        const previewButton=makeElement('button','Preview'); previewButton.type='button';
-        const showPreview=async()=>{
-            try {
-                const blob=await photoRequest('?id='+p.id+'&preview=1',null,true);
-                if(version!==sessionVersion || !card.isConnected) return;
-                if(img.src.startsWith('blob:')) {URL.revokeObjectURL(img.src);photoUrls=photoUrls.filter(u=>u!==img.src);}
-                const url=URL.createObjectURL(blob);photoUrls.push(url);img.src=url;img.hidden=false;
-                previewButton.textContent='Preview';
-            } catch(e) {
-                if(version===sessionVersion && card.isConnected) {previewButton.textContent='Retry Preview'; previewButton.title=e.message;}
+        window.onclick = (e) => {
+            if (e.target === modal) {
+                modal.style.display = "none";
             }
         };
-        previewButton.onclick=()=>run(showPreview);card.append(previewButton);
-        for(const [label,action] of [[p.active?'Disable':'Enable',p.active?'DISABLE':'ENABLE'],['Set Primary','PRIMARY'],['Delete','DELETE']]) {
-            if(action==='PRIMARY' && (!p.active||p.is_primary)) continue;
-            const b=makeElement('button',label);b.type='button';b.onclick=()=>{if(busy||$('inventoryProduct').value!==String(id))return;if(action==='DELETE'&&!confirm('Permanently delete this photo?'))return;if(action==='ENABLE'&&!confirm('Enable this photo? It may become public if its product is active.'))return;run(()=>photoAction(id,{action,id:p.id}));};card.append(b);
+
+        function openProductLogin() {
+            window.location.href = "admin.html";
         }
-        const order=document.createElement('input');order.type='number';order.min='0';order.step='1';order.value=p.display_order;order.setAttribute('aria-label','Display order');order.style.maxWidth='100px';
-        const save=makeElement('button','Save order');save.type='button';save.onclick=()=>{if(busy||!order.checkValidity()||!Number.isSafeInteger(order.valueAsNumber))return;run(()=>photoAction(id,{action:'REORDER',id:p.id,display_order:order.valueAsNumber}));};card.append(order,save);$('photoList').append(card);
-        await showPreview();
-        if(version!==sessionVersion || $('inventoryProduct').value!==String(id)) return;
-    }
-}
-async function photoAction(id,body){const version=sessionVersion;try{await photoRequest('',body);try{await loadPhotos(id);}catch(e){if(version===sessionVersion)$('photoStatus').textContent='Saved, but refresh failed: '+e.message;}}catch(e){if(version===sessionVersion)$('photoStatus').textContent=e.message;}}
-$('photoRefresh').onclick=()=>run(async()=>{try{await loadPhotos($('inventoryProduct').value);}catch(e){if(adminSecret)$('photoStatus').textContent=e.message;}});
-$('photoForm').onsubmit=e=>{e.preventDefault();if(busy||!adminSecret)return;const id=$('inventoryProduct').value,file=$('photoFile').files[0];if(!id||!file||file.size>5*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type)){$('photoStatus').textContent='Choose a JPEG, PNG or WebP image up to 5 MB.';return;}const form=new FormData();form.append('product_id',id);form.append('file',file);form.append('color',$('photoColor').value);form.append('alt_text',$('photoAlt').value);run(async()=>{const version=sessionVersion;try{$('photoStatus').textContent='Uploading...';await photoRequest('',form);$('photoForm').reset();try{await loadPhotos(id);$('photoStatus').textContent='Photo uploaded successfully (inactive).';}catch(e){if(version===sessionVersion)$('photoStatus').textContent='Uploaded, but refresh failed: '+e.message;}}catch(e){if(version===sessionVersion)$('photoStatus').textContent=e.message;}});};
 
-window.addEventListener("pagehide", logout);
-</script>
-
+        async function loadStoreStatus() {
+            const notice = document.getElementById("storeStatusNotice");
+            const welcome = document.getElementById("startStoreStatus");
+            const title = document.getElementById("supportTitle");
+            try {
+                const response = await fetch("/api/store-status", {cache: "no-store"});
+                const data = await response.json();
+                if (!response.ok || data.status !== "success") throw new Error("Unavailable");
+                const mode = data.store_mode;
+                if (mode === "PREPARATION") {
+                    welcome.textContent = "Early Preview • Coming Soon";
+                    title.textContent = "Built to Move. Coming Soon.";
+                } else if (mode === "MAINTENANCE") {
+                    welcome.textContent = "Store Maintenance";
+                    title.textContent = "Built to Move. Maintenance.";
+                } else if (mode === "LIVE" && data.purchasing_enabled === true) {
+                    welcome.textContent = "Welcome to CHAYNOVA ATHLETICS";
+                    title.textContent = "Built to Move.";
+                } else {
+                    throw new Error("Unavailable");
+                }
+                notice.textContent = data.message || "Welcome to CHAYNOVA ATHLETICS.";
+                if (mode === "LIVE" && data.purchasing_enabled === true && data.grand_opening?.active === true && data.grand_opening?.final_sale === true) {
+                    notice.textContent += " — ALL SALES FINAL, subject to legally required refunds and approved exceptions.";
+                }
+            } catch {
+                welcome.textContent = "Store status unavailable";
+                title.textContent = "Built to Move.";
+                notice.textContent = "Online purchasing is currently unavailable. Please check back later.";
+            }
+        }
+        loadStoreStatus();
+        window.addEventListener("pageshow", loadStoreStatus);
+    </script>
 </body>
+
 </html>
