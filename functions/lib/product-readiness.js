@@ -3,7 +3,7 @@
  * CHAYNOVA ATHLETICS
  * Centralized Product Readiness Validation
  *
- * Version: 1.0.0
+ * Version: 1.1.1
  * Approved business rules: ACT-01 through ACT-18
  *
  * This module performs read-only validation.
@@ -11,7 +11,7 @@
  * approve publication or enable purchasing.
  */
 
-export const READINESS_VERSION = "1.0.0";
+export const READINESS_VERSION = "1.1.1";
 
 const MAX_PRICE_CENTS = 100000000;
 const MAX_WEIGHT_GRAMS = 100000;
@@ -20,14 +20,14 @@ function hasText(value, max = 200) {
     return (
         typeof value === "string" &&
         value.trim().length > 0 &&
-        value.trim().length <= max
+        Array.from(value.trim()).length <= max && !value.includes("\0")
     );
 }
 
 function isTestIdentifier(value) {
     return (
         typeof value === "string" &&
-        value.trim().toUpperCase().startsWith("TEST")
+        /^test/i.test(value.trim())
     );
 }
 
@@ -41,7 +41,7 @@ function validPositiveInteger(value, max) {
 
 function normalizeColor(value) {
     return typeof value === "string"
-        ? value.trim().toLowerCase()
+        ? value.trim().replace(/[A-Z]/g, c => c.toLowerCase())
         : "";
 }
 
@@ -180,7 +180,7 @@ export function evaluateVariantReadiness(
 
     const matchingPhoto = images.some(image =>
         image.product_id === product.id &&
-        image.active === 1 &&
+        image.active === 1 && (image.deletion_pending ?? 0) === 0 &&
         color !== "" &&
         normalizeColor(image.color) === color
     );
@@ -303,7 +303,7 @@ export function evaluateProductReadiness(
     );
 
     const activeImages = ownImages.filter(image =>
-        image.active === 1
+        image.active === 1 && (image.deletion_pending ?? 0) === 0
     );
 
     // ACT-05
@@ -456,11 +456,9 @@ export async function getProductReadiness(
         productId
     );
 
-    return evaluateProductReadiness(
-        context.product,
-        context.variants,
-        context.images
-    );
+    const assessment = evaluateProductReadiness(context.product, context.variants, context.images);
+    const sql = await db.prepare("SELECT ready FROM chaynova_product_readiness WHERE product_id=?").bind(productId).first();
+    return enforceDatabaseReadiness(assessment, sql);
 }
 
 /**
@@ -503,9 +501,14 @@ export async function getVariantReadiness(
         item => item.id === variantId
     );
 
-    return evaluateVariantReadiness(
-        context.product,
-        currentVariant,
-        context.images
-    );
+    const assessment = evaluateVariantReadiness(context.product, currentVariant, context.images);
+    const sql = await db.prepare("SELECT ready FROM chaynova_variant_readiness WHERE variant_id=?").bind(variantId).first();
+    return enforceDatabaseReadiness(assessment, sql);
+}
+function enforceDatabaseReadiness(assessment, sql) {
+    if (sql?.ready !== 1) {
+        assessment.ready = false;
+        assessment.errors.push(issue("DATABASE_NOT_READY", "Database readiness requirements are not satisfied."));
+    }
+    return assessment;
 }

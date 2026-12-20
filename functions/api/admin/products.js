@@ -1,13 +1,13 @@
 // CHAYNOVA Product & Inventory API
-// Step 12.11.10F.3 — Product and variant activation readiness
+// Step 12.11.10F.4 — Product and variant activation readiness
 import { getProductReadiness, getVariantReadiness } from '../../lib/product-readiness.js';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
-  status, headers: {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'}
+  status, headers: {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}
 });
 const fail = (message, status=400) => { throw Object.assign(new Error(message), {status}); };
 const str = (v, name, max=200) => {
-  if(typeof v !== 'string' || !v.trim() || v.trim().length > max) fail(`Invalid ${name}.`);
+  if(typeof v !== 'string' || !v.trim() || Array.from(v.trim()).length > max || v.includes("\0")) fail(`Invalid ${name}.`);
   return v.trim();
 };
 const optional = (v,name,max=200) => v == null || v === '' ? null : str(v,name,max);
@@ -19,7 +19,7 @@ const flag = v => int(v,'active',0,1);
 async function authorized(request, env) {
   const secret=env.CHAYNOVA_ADMIN_SECRET;
   const header=request.headers.get('Authorization')||'';
-  if(!secret || !header.startsWith('Bearer ')) return false;
+  if(!secret || secret.length < 32 || !header.startsWith('Bearer ')) return false;
   const enc=new TextEncoder();
   const a=new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(secret)));
   const b=new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(header.slice(7))));
@@ -30,6 +30,8 @@ export async function onRequest({request,env}) {
   try {
     if(!await authorized(request,env)) return json({status:'error',message:'Unauthorized access.'},401);
     const db=env.CHAYNOVA_DB;
+    if(!db) return json({status:'error',message:'Database unavailable.'},503);
+    if(request.method==='POST' && await db.prepare('SELECT product_id FROM chaynova_primary_guard LIMIT 1').first()) return json({status:'error',code:'GUARD_INTEGRITY_FAILURE',message:'Primary guard integrity failure.'},503);
     const q=(sql,...args)=>db.prepare(sql).bind(...args);
     const get=async(table,id)=>{
       const row=await q(`SELECT * FROM ${table} WHERE id=?`,id).first();
@@ -131,6 +133,8 @@ export async function onRequest({request,env}) {
     }
     fail('Unknown action.');
   } catch(e) {
+    const conflict = String(e.message).match(/\b(PRODUCT_NOT_READY|VARIANT_NOT_READY)\b/);
+    if(conflict) return json({status:'error',code:conflict[1],message:'Change blocked by merchandise readiness protection.'},409);
     if(e.status) return json({status:'error',message:e.message},e.status);
     if(/UNIQUE constraint failed/i.test(String(e.message))) return json({status:'error',message:'Duplicate model number, SKU, or color/size combination.'},409);
     console.error('Products API:',e.message);

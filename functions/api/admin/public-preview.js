@@ -89,7 +89,7 @@ async function getStatus(db) {
         i.id, i.product_id, i.color,
         i.alt_text, i.is_primary,
         i.display_order, i.active,
-        i.preview_enabled
+        i.preview_enabled, i.deletion_pending
       FROM product_images i
       JOIN products p ON p.id = i.product_id
       WHERE p.model_number NOT LIKE 'TEST%'
@@ -139,7 +139,7 @@ async function getStatus(db) {
 
       approved_images: images.filter(
         i => approvedIds.has(i.product_id) &&
-             i.preview_enabled === 1
+             i.preview_enabled === 1 && i.deletion_pending === 0
       ).length
     },
 
@@ -173,6 +173,10 @@ export async function onRequest(context) {
         status: "error",
         message: "Database unavailable."
       }, 503);
+    }
+
+    if (request.method === "POST" && await db.prepare("SELECT product_id FROM chaynova_primary_guard LIMIT 1").first()) {
+      return json({status:"error",code:"GUARD_INTEGRITY_FAILURE",message:"Primary guard integrity failure."},503);
     }
 
     if (request.method === "GET") {
@@ -319,6 +323,7 @@ export async function onRequest(context) {
             SET preview_enabled = ?,
                 updated_at = CURRENT_TIMESTAMP
             WHERE id = ?
+            AND (? = 0 OR deletion_pending = 0)
             AND product_id IN (
               SELECT id FROM products
               WHERE model_number NOT LIKE 'TEST%'
@@ -336,7 +341,7 @@ export async function onRequest(context) {
           )
         `;
 
-        const args = action === "SET_VARIANT"
+        const args = ["SET_VARIANT", "SET_IMAGE"].includes(action)
           ? [flag, id, flag, flag]
           : [flag, id, flag];
 
@@ -394,7 +399,7 @@ export async function onRequest(context) {
             UPDATE product_images
             SET preview_enabled = 1,
                 updated_at = CURRENT_TIMESTAMP
-            WHERE product_id IN (
+            WHERE deletion_pending = 0 AND product_id IN (
               SELECT id FROM products
               WHERE model_number NOT LIKE 'TEST%'
             )

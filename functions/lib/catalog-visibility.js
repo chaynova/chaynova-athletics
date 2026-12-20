@@ -118,6 +118,7 @@ export function getCatalogConditions(mode) {
         `,
         image: `
           i.preview_enabled = 1
+          AND i.deletion_pending = 0
         `
       };
 
@@ -132,6 +133,7 @@ export function getCatalogConditions(mode) {
         `,
         image: `
           i.active = 1
+          AND i.deletion_pending = 0
         `
       };
 

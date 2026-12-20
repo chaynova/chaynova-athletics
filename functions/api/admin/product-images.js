@@ -26,14 +26,17 @@ export async function onRequest(context) {
     const db = env.CHAYNOVA_DB, bucket = env.PRODUCT_IMAGES;
     if(!db || !bucket) return fail('Photo service is not configured.',503);
     const url = new URL(request.url);
+    if(request.method==='POST' && await db.prepare('SELECT product_id FROM chaynova_primary_guard LIMIT 1').first()) return fail('Primary guard integrity failure.',503);
     if(request.method==='GET') {
       const id = positive(url.searchParams.get('id'));
       if(id && url.searchParams.get('preview')==='1') {
         const row = await db.prepare('SELECT * FROM product_images WHERE id=?').bind(id).first();
-        if(!row) return fail('Photo not found.',404);
+        if(!row || row.deletion_pending) return fail('Photo not found.',404);
         const obj = await bucket.get(row.object_key);
         if(!obj) return fail('Photo file not found.',404);
         if(!['image/jpeg','image/png','image/webp'].includes(row.content_type)) return fail('Unsupported image.',415);
+        const latest = await db.prepare('SELECT id FROM product_images WHERE id=? AND object_key=? AND deletion_pending=0').bind(id,row.object_key).first();
+        if(!latest) { await obj.body?.cancel(); return fail('Photo not found.',404); }
         return new Response(obj.body,{headers:{'Content-Type':row.content_type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
       }
       const product = positive(url.searchParams.get('product_id'));
@@ -74,6 +77,7 @@ export async function onRequest(context) {
     if(!id) return fail('Valid photo id required.');
     const row = await db.prepare('SELECT * FROM product_images WHERE id=?').bind(id).first();
     if(!row) return fail('Photo not found.',404);
+    if(row.deletion_pending && body.action !== 'DELETE') return json({status:'error',code:'PHOTO_DELETION_PENDING',message:'Photo deletion is pending.'},409);
     switch(body.action) {
       case 'ENABLE':
         await db.prepare('UPDATE product_images SET active=1, updated_at=CURRENT_TIMESTAMP WHERE id=?').bind(id).run(); break;
@@ -81,23 +85,24 @@ export async function onRequest(context) {
         await db.prepare('UPDATE product_images SET active=0,is_primary=0,updated_at=CURRENT_TIMESTAMP WHERE id=?').bind(id).run(); break;
       case 'PRIMARY':
         if(!row.active) return fail('Enable the photo first.');
-        await db.batch([
-          db.prepare("UPDATE product_images SET is_primary=0,updated_at=CURRENT_TIMESTAMP WHERE product_id=? AND COALESCE(color,'')=COALESCE(?,'') COLLATE NOCASE").bind(row.product_id,row.color),
-          db.prepare('UPDATE product_images SET is_primary=1,updated_at=CURRENT_TIMESTAMP WHERE id=? AND active=1').bind(id)
-        ]); break;
+        await db.prepare('INSERT INTO chaynova_primary_command(product_id,photo_id) VALUES (?,?)').bind(row.product_id,id).run();
+        if(await db.prepare('SELECT product_id FROM chaynova_primary_guard LIMIT 1').first()) return fail('Primary guard integrity failure.',503); break;
       case 'REORDER': {
         const order=body.display_order;
         if(!Number.isSafeInteger(order)||order<0) return fail('Invalid display order.');
         await db.prepare('UPDATE product_images SET display_order=?,updated_at=CURRENT_TIMESTAMP WHERE id=?').bind(order,id).run(); break;
       }
       case 'DELETE':
-        // Hide first; retain the record if R2 deletion fails so it can be retried.
-        await db.prepare('UPDATE product_images SET active=0,is_primary=0,updated_at=CURRENT_TIMESTAMP WHERE id=?').bind(id).run();
-        await bucket.delete(row.object_key);
-        await db.prepare('DELETE FROM product_images WHERE id=?').bind(id).run();
+        if(typeof row.object_key !== 'string' || !row.object_key.startsWith(`products/${row.product_id}/`)) return fail('Invalid photo storage key.',409);
+        await db.prepare('UPDATE product_images SET active=0,is_primary=0,preview_enabled=0,deletion_pending=1,updated_at=CURRENT_TIMESTAMP WHERE id=? AND object_key=?').bind(id,row.object_key).run();
+        const pending = await db.prepare('SELECT object_key FROM product_images WHERE id=? AND deletion_pending=1 AND object_key=?').bind(id,row.object_key).first();
+        if(!pending) return fail('Photo not found or already deleted.',404);
+        if(!pending.object_key.startsWith(`products/${row.product_id}/`)) return fail('Invalid photo storage key.',409);
+        try { await bucket.delete(pending.object_key); } catch { return json({status:'error',code:'PHOTO_DELETION_PENDING',message:'Storage deletion failed. Retry DELETE.'},503); }
+        await db.prepare('DELETE FROM product_images WHERE id=? AND deletion_pending=1 AND object_key=?').bind(id,pending.object_key).run();
         return json({status:'success',message:'Photo deleted.'});
       default: return fail('Unknown action.');
     }
     return json({status:'success',image:await db.prepare('SELECT * FROM product_images WHERE id=?').bind(id).first()});
-  } catch(error) { console.error('Product photo API failed',error); return fail('Unable to process photo request.',500); }
+  } catch(error) { const conflict=String(error.message).match(/\b(PRODUCT_NOT_READY|VARIANT_NOT_READY|PHOTO_DELETION_PENDING|INVALID_PRIMARY_PHOTO|INVALID_DELETION_STATE)\b/); if(conflict) return json({status:'error',code:conflict[1],message:'Photo change blocked by database protection.'},409); console.error('Product photo API failed',error); return fail('Unable to process photo request.',500); }
 }
