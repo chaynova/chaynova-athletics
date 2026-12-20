@@ -1,2 +1,28 @@
 "use strict";
-(async()=>{const el=document.getElementById("promotion");if(!el)return;try{const r=await fetch("/api/store-status",{cache:"no-store",credentials:"omit"});if(!r.ok)throw Error();const d=await r.json();const g=d.grand_opening;if(d.status!=="success"||!g)throw Error();if(!g.start_date||!g.end_date){el.textContent="No grand opening dates are currently published.";return;}const fmt=v=>{if(typeof v!=="string")throw Error();if(/^\d{4}-\d{2}-\d{2}$/.test(v)){const t=new Date(v+"T12:00:00Z");if(!Number.isFinite(t.getTime())||t.toISOString().slice(0,10)!==v)throw Error();return new Intl.DateTimeFormat("en-US",{dateStyle:"long",timeZone:"UTC"}).format(t);}if(!/(Z|[+-]\d{2}:\d{2})$/.test(v))throw Error();return new Intl.DateTimeFormat("en-US",{dateStyle:"long",timeStyle:"short",timeZone:"America/New_York"}).format(new Date(v));};const n=g.public_discount_percent;if(typeof n!=="number"||!Number.isFinite(n)||n<0||n>100)throw Error();el.textContent=`Grand opening: ${fmt(g.start_date)} – ${fmt(g.end_date)} (Eastern Time). Public merchandise discount: ${n}%. ${g.active===true&&d.promotion_active===true?"Promotion active.":"Promotion not currently active."} Confirm eligibility and current offers in the shop.`;}catch{el.textContent="Current promotion information is unavailable. Confirm current offers in the shop before ordering.";}})();
+(async()=>{
+ const el=document.getElementById("promotion"); if(!el)return;
+ const fallback="Current promotion information is unavailable. Confirm current offers in the shop before ordering.";
+ function parse(v){
+  if(typeof v!=="string")throw Error("Invalid date");
+  const day=/^\d{4}-\d{2}-\d{2}$/.test(v);
+  if(!day&&!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/.test(v))throw Error("Invalid timestamp");
+  const calendar=new Date(v.slice(0,10)+"T12:00:00Z");
+  if(!Number.isFinite(+calendar)||calendar.toISOString().slice(0,10)!==v.slice(0,10))throw Error("Invalid calendar date");
+  const date=new Date(day?v+"T12:00:00Z":v);
+  if(!Number.isFinite(+date))throw Error("Invalid date");
+  return {day,date,label:new Intl.DateTimeFormat("en-US",day?{dateStyle:"long",timeZone:"UTC"}:{dateStyle:"long",timeStyle:"short",timeZone:"America/New_York"}).format(date)};
+ }
+ try{
+  const r=await fetch("/api/store-status",{cache:"no-store",credentials:"omit"});
+  if(!r.ok)throw Error("HTTP error");
+  const d=await r.json(),g=d.grand_opening;
+  if(d.status!=="success"||!g)throw Error("Invalid response");
+  if(g.start_date==null&&g.end_date==null){el.textContent="No grand opening dates are currently published.";return;}
+  const a=parse(g.start_date),b=parse(g.end_date),n=g.public_discount_percent;
+  if(a.day!==b.day||+b.date<+a.date||(!a.day&&+b.date===+a.date))throw Error("Invalid date sequence");
+  if(typeof n!=="number"||!Number.isFinite(n)||n<0||n>100)throw Error("Invalid discount");
+  if(typeof g.active!=="boolean"||typeof d.promotion_active!=="boolean")throw Error("Invalid status");
+  const active=g.active&&d.promotion_active;
+  el.textContent=`Grand opening: ${a.label} – ${b.label} (Eastern Time). ${active?`Public merchandise discount: ${n}%. Promotion active.`:"Promotion not currently active."} Confirm eligibility and current offers in the shop.`;
+ }catch{el.textContent=fallback;}
+})();
