@@ -261,6 +261,7 @@ footer {
 .product select, #categoryFilter {padding:10px;border:1px solid #ccc;border-radius:8px;background:white;font-size:16px;max-width:100%;}
 .product label {display:block;margin:10px 0;}
 </style>
+<link rel="stylesheet" href="/customer-navigation.css">
 </head>
 
 <body>
@@ -269,13 +270,13 @@ footer {
   <h1>CHAYNOVA ATHLETICS</h1>
   <a href="/">Home</a>
   <span id="cartNav" hidden> &nbsp; | &nbsp; <a href="#cart">Cart (<span id="cartCount">0</span>)</a></span>
-</header>
+<nav class="cn-customer-nav" aria-label="Customer navigation"><a href="/index.html">Home</a> <a href="/shop.html" aria-current="page">Shop</a> <a href="/about.html">About</a> <a href="/faq.html">FAQ</a> <a href="/support.html">Support</a></nav></header>
 
 <section class="promotion">
   <div id="storeModeTitle">STORE PREVIEW</div>
   <h2 id="storeHeadline">Coming Soon</h2>
   <p id="promotionDates" hidden></p>
-  <p id="finalSaleNotice" hidden>ALL SALES FINAL — subject to legally required refunds and approved exceptions.</p>
+  <p id="finalSaleNotice" hidden style="background:#fff4cc;border-radius:6px;padding:10px;color:#333"><strong style="color:#b91c1c">ALL DISCOUNTED SALES FINAL</strong><br><small style="color:#333">No returns or exchanges, except as required by law or approved exceptions.</small></p>
   <p>Performance. Comfort. Everyday Athletics.</p>
 </section>
 
@@ -387,6 +388,38 @@ footer {
         Delivery dates are not guaranteed.
       </p>
 
+      <fieldset id="policyAcknowledgments" style="margin:16px 0;padding:16px;border:1px solid #ccc;border-radius:8px;text-align:left;min-width:0">
+<legend>Review and acknowledge</legend>
+<p><label><input type="checkbox" id="ackAge" autocomplete="off"> I am 18 years of age or older.</label></p>
+<p><label><input type="checkbox" id="ackTerms" autocomplete="off"> I have read and agree to the Terms &amp; Conditions, Shipping &amp; Delivery Policy, and Return &amp; Refund Policy.</label></p>
+<p><a href="/terms.html">Terms &amp; Conditions</a> · <a href="/shipping-policy.html">Shipping &amp; Delivery</a> · <a href="/return-policy.html">Returns &amp; Refunds</a></p>
+<p><label><input type="checkbox" id="ackPrivacy" autocomplete="off"> I acknowledge the Privacy Policy.</label> <a href="/privacy.html">Read Privacy Policy</a></p>
+<div id="ackFinalGroup" hidden style="padding:12px;border:1px solid #b45309;background:#fff7ed;color:#7c2d12"><p><strong>ALL DISCOUNTED SALES FINAL — No change-of-mind returns or exchanges for discounted merchandise, except as required by law or under approved exceptions.</strong></p><label><input type="checkbox" id="ackFinal" autocomplete="off"> I understand and acknowledge the final-sale conditions.</label></div>
+<p id="ackStatus" role="status"></p></fieldset>
+      <script>(function(){
+  const ids=['ackAge','ackTerms','ackPrivacy','ackFinal'];
+  const boxes=ids.map(id=>document.getElementById(id));
+  const group=document.getElementById('ackFinalGroup');
+  const status=document.getElementById('ackStatus');
+  let previous=null, discounted=false, eligible=false;
+  function update(){
+    const required=boxes.slice(0,discounted?4:3);
+    const count=required.filter(b=>b.checked).length;
+    status.textContent=count+' of '+required.length+' required acknowledgments completed. Payment remains locked.';
+  }
+  function sync(key,isDiscounted,hasItems){
+    discounted=Boolean(isDiscounted); eligible=Boolean(hasItems);
+    if(key!==previous || !eligible){boxes.forEach(b=>b.checked=false);previous=key;}
+    group.hidden=!discounted;
+    if(!discounted) boxes[3].checked=false;
+    boxes.forEach((b,i)=>b.disabled=!eligible || (i===3&&!discounted));
+    update();
+  }
+  boxes.forEach(b=>{b.checked=false;b.addEventListener('change',update);});
+  window.addEventListener('pageshow',()=>{boxes.forEach(b=>b.checked=false);update();});
+  window.chaynovaAckSync=sync;
+  sync(null,false,false);
+})();</script>
       <button class="checkout-button" disabled>
         Checkout — Coming Soon
       </button>
@@ -395,11 +428,7 @@ footer {
   </section>
 </main>
 
-<footer>
-  CHAYNOVA ATHLETICS<br>
-  Albany, New York, USA<br><br>
-  support@chaynova.com
-</footer>
+<footer class="cn-footer"><div class="cn-footer-inner"><strong>CHAYNOVA ATHLETICS</strong><p>Performance. Comfort. Everyday Athletics.</p><div class="cn-footer-grid"><section><h2>Explore</h2><a href="/index.html">Home</a><a href="/shop.html" aria-current="page">Shop</a><a href="/about.html">About Us</a><a href="/faq.html">Frequently Asked Questions</a></section><section><h2>Customer Care</h2><a href="/support.html">Customer Support</a><a href="/shipping-policy.html">Shipping &amp; Delivery</a><a href="/return-policy.html">Returns &amp; Refunds</a></section><section><h2>Legal</h2><a href="/privacy.html">Privacy Policy</a><a href="/terms.html">Terms &amp; Conditions</a></section><section><h2>Contact</h2><a href="mailto:support@chaynova.com">support@chaynova.com</a><p>Albany, New York, USA</p></section></div><p class="cn-copyright">© 2026 CHAYNOVA ATHLETICS. All rights reserved.</p></div></footer>
 
 <script>
 // Checkout remains intentionally locked until backend integration is complete.
@@ -456,7 +485,7 @@ async function applyDiscount() {
     }
     appliedDiscount = data;
     input.value = code;
-    message.textContent = `${data.discount_percent}% off applied. ` + (travelDelivery() ? "Free CHAYNOVA Delivery." : "USPS shipping charges apply.") + (finalSale ? " ALL SALES FINAL — subject to required refunds and approved exceptions." : "");
+    message.textContent = `${data.discount_percent}% off applied. ` + (travelDelivery() ? "Free CHAYNOVA Delivery." : "USPS shipping charges apply.") + (data.discount_percent > 0 ? " ALL DISCOUNTED SALES FINAL — No returns or exchanges, except as required by law or approved exceptions." : "");
     refreshDiscount();
   } catch (error) {
     if (requestId === discountRequest) message.textContent = "Unable to apply code. Check the code and try again.";
@@ -862,6 +891,9 @@ function renderShippingOptions() {
 }
 
 function updateSummary() {
+  const ackKey = JSON.stringify([Object.entries(cart).sort(), products.map(p=>[p.id,p.price,salePrice(p)]), DISCOUNT, appliedDiscount, document.getElementById("discountCode").value, selectedShipping, ...["zip","city","state"].map(id=>document.getElementById(id).value), "review-1.0.3"]);
+  window.chaynovaAckSync(ackKey, products.some(p=>(cart[p.id]||0)>0 && salePrice(p)<p.price) || (cartQuantity()>0 && (appliedDiscount ? appliedDiscount.discount_percent>0 : DISCOUNT>0)), purchasingEnabled && cartQuantity()>0);
+
   const subtotal = cartSubtotal();
 
   const shipping = selectedShipping
@@ -914,7 +946,7 @@ async function loadStoreStatus() {
   const changed = promotionActive !== active || DISCOUNT !== (active ? promo.public_discount_percent / 100 : 0);
   promotionActive = active;
   DISCOUNT = active ? promo.public_discount_percent / 100 : 0;
-  finalSale = active && promo.final_sale === true;
+  finalSale = active && promo.public_discount_percent > 0;
   if (changed || !active) {
     discountRequest++;
     appliedDiscount = null;
