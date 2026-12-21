@@ -897,6 +897,67 @@
     }
 }
         
+
+        /* CHAYNOVA prominent homepage store navigation */
+        .homepage-shop-card {
+            max-width: 650px;
+            margin: 0 auto 28px;
+        }
+
+        .homepage-shop-card .shop-card-copy {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .homepage-shop-card .shop-card-arrow {
+            flex-shrink: 0;
+            font-size: 1.65rem;
+            font-weight: 700;
+            color: #081018;
+        }
+
+        .homepage-shop-card:focus-visible {
+            outline: 3px solid var(--yellow);
+            outline-offset: 4px;
+        }
+
+        @media (max-width: 640px) {
+            .homepage-shop-card {
+                gap: 10px;
+                padding: 15px 12px;
+            }
+
+            .homepage-shop-card .social-icon {
+                flex-basis: 48px;
+                width: 48px;
+                height: 48px;
+            }
+
+            .homepage-shop-card .social-name {
+                font-size: 1rem;
+            }
+
+            .homepage-shop-card .social-handle {
+                font-size: .82rem;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .homepage-shop-card,
+            .homepage-shop-card::before {
+                transition: none;
+            }
+
+            .homepage-shop-card:hover,
+            .homepage-shop-card:active {
+                transform: none;
+            }
+
+            .homepage-shop-card::before {
+                display: none;
+            }
+        }
+
     </style>
 <link rel="stylesheet" href="/customer-navigation.css">
 </head>
@@ -958,6 +1019,32 @@
             <h1 id="supportTitle">Built to Move.</h1>
             <p id="storeStatusNotice" class="intro" role="status">Online purchasing is currently unavailable.</p>
 
+            <!-- CHAYNOVA prominent store navigation -->
+            <a id="homepageShopCard"
+               class="social-card homepage-shop-card"
+               href="/shop.html">
+                <span class="social-icon" aria-hidden="true">
+                    <svg width="28" height="28"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.7"
+                         stroke-linecap="round"
+                         stroke-linejoin="round"
+                         aria-hidden="true"
+                         focusable="false">
+                        <path d="M4 7h16l1 14H3L4 7Z"/>
+                        <path d="M8 9V6a4 4 0 0 1 8 0v3"/>
+                    </svg>
+                </span>
+                <span class="shop-card-copy">
+                    <span class="social-name">EXPLORE OUR STORE</span>
+                    <span class="social-handle">Discover our sportswear collection</span>
+                </span>
+                <span class="shop-card-arrow" aria-hidden="true">→</span>
+            </a>
+
+
             <p class="intro">
 CHAYNOVA ATHLETICS Premium sportswear inspired by Thailand, proudly supporting local New York businesses.
 Performance. Comfort. Everyday Athletics. Based in New York
@@ -975,11 +1062,22 @@ Performance. Comfort. Everyday Athletics. Based in New York
 <div> 
 
     
-    <a class="social-card" href="https://www.chaynova.com" target="_blank" rel="noopener noreferrer">
-                    <span class="social-icon">🌐</span>
+    <a class="social-card" href="https://www.youtube.com/@thechaynova" target="_blank" rel="noopener noreferrer">
+                    <span class="social-icon" aria-hidden="true">
+                        <svg width="32" height="32"
+                             viewBox="0 0 40 32"
+                             aria-hidden="true"
+                             focusable="false">
+                            <rect x="1" y="3" width="38"
+                                  height="26" rx="7"
+                                  fill="#ff0000"/>
+                            <path d="M16 10 L27 16 L16 22 Z"
+                                  fill="#ffffff"/>
+                        </svg>
+                    </span>
                     <span>
-                        <span class="social-name">Website</span>
-                        <span class="social-handle">www.chaynova.com</span>
+                        <span class="social-name">YouTube</span>
+                        <span class="social-handle">@thechaynova</span>
                     </span>
                 </a>
             <a class="social-card email-card" href="mailto:support@chaynova.com">
