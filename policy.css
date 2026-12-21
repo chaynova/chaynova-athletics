@@ -1,1 +1,7 @@
 body{margin:0;font:17px/1.65 system-ui,sans-serif;color:#20242a;background:#fff}header,footer{background:#15202c;color:white;padding:24px max(20px,calc((100% - 850px)/2))}header a,footer a{color:white}header a{font-weight:750;font-size:1.25rem}header p{margin:4px 0}main{max-width:850px;margin:auto;padding:24px}h1{line-height:1.2}h2{font-size:1.2rem;margin-top:2rem}a{color:#155b99}nav{display:flex;flex-wrap:wrap;gap:16px}.draft{font-size:.85rem;color:#6b4d00}a:focus-visible{outline:3px solid #db9b22;outline-offset:3px}
+#faq-search{display:block;width:100%;box-sizing:border-box;padding:12px;margin:8px 0;font:inherit;border:1px solid #687583;border-radius:8px}
+.faq-group details{border:1px solid #d6dce2;border-radius:8px;padding:12px 16px;margin:8px 0}
+.faq-group summary{cursor:pointer;font-weight:650}
+.faq-group details p{margin:10px 0}
+summary:focus-visible,input:focus-visible{outline:3px solid #db9b22;outline-offset:3px}
+[hidden]{display:none!important}
