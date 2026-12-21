@@ -261,6 +261,7 @@ footer {
 .product select, #categoryFilter {padding:10px;border:1px solid #ccc;border-radius:8px;background:white;font-size:16px;max-width:100%;}
 .product label {display:block;margin:10px 0;}
 </style>
+<link rel="stylesheet" href="/customer-navigation.css">
 </head>
 
 <body>
@@ -269,7 +270,7 @@ footer {
   <h1>CHAYNOVA ATHLETICS</h1>
   <a href="/">Home</a>
   <span id="cartNav" hidden> &nbsp; | &nbsp; <a href="#cart">Cart (<span id="cartCount">0</span>)</a></span>
-</header>
+<nav class="cn-customer-nav" aria-label="Customer navigation"><a href="/index.html">Home</a> <a href="/shop.html" aria-current="page">Shop</a> <a href="/about.html">About</a> <a href="/faq.html">FAQ</a> <a href="/support.html">Support</a></nav></header>
 
 <section class="promotion">
   <div id="storeModeTitle">STORE PREVIEW</div>
@@ -395,11 +396,7 @@ footer {
   </section>
 </main>
 
-<footer>
-  CHAYNOVA ATHLETICS<br>
-  Albany, New York, USA<br><br>
-  support@chaynova.com
-</footer>
+<footer class="cn-footer"><div class="cn-footer-inner"><strong>CHAYNOVA ATHLETICS</strong><p>Performance. Comfort. Everyday Athletics.</p><div class="cn-footer-grid"><section><h2>Explore</h2><a href="/index.html">Home</a><a href="/shop.html" aria-current="page">Shop</a><a href="/about.html">About Us</a><a href="/faq.html">Frequently Asked Questions</a></section><section><h2>Customer Care</h2><a href="/support.html">Customer Support</a><a href="/shipping-policy.html">Shipping &amp; Delivery</a><a href="/return-policy.html">Returns &amp; Refunds</a></section><section><h2>Legal</h2><a href="/privacy.html">Privacy Policy</a><a href="/terms.html">Terms &amp; Conditions</a></section><section><h2>Contact</h2><a href="mailto:support@chaynova.com">support@chaynova.com</a><p>Albany, New York, USA</p></section></div><p class="cn-copyright">© 2026 CHAYNOVA ATHLETICS. All rights reserved.</p></div></footer>
 
 <script>
 // Checkout remains intentionally locked until backend integration is complete.
