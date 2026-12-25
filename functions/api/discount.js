@@ -1,77 +1,164 @@
-
+import {publicCheckoutState} from "../lib/public-checkout-state.mjs";
 import {
-  json,
-  requirePromotion
+    json,
+    requirePromotion
 } from "../_shared/purchasing.js";
 
-export async function onRequestPost(context) {
-  const { request, env } = context;
+import {
+    readSessionToken,
+    getSession,
+    createGuestSession,
+    revokeSession,
+    clearSessionCookie
+} from "../lib/customer-session.mjs";
 
-  try {
-    // Enforce server-side purchasing and promotion rules.
-    const guard = await requirePromotion(env);
+import {
+    authorizeVipSession
+} from "../lib/vip-session.mjs";
 
-    if (!guard.allowed) {
-      return guard.response;
+import {
+    enforceVipRateLimit
+} from "../lib/vip-rate-limit.mjs";
+
+import {
+    normalizeVipCode
+} from "../lib/vip-authorization.mjs";
+
+function sameOrigin(request) {
+    return request.headers.get("Origin") ===
+        new URL(request.url).origin;
+}
+
+export function createDiscountPostHandler({promotionGuard=requirePromotion, checkoutState=publicCheckoutState}={}){
+ return async function onRequestPost({
+    request, env
+}) {
+    if (!sameOrigin(request)) {
+        return json({status:"error"},403);
     }
 
-    const body = await request.json().catch(() => null);
+    const guard = await promotionGuard(env);
 
-    const code = typeof body?.code === "string"
-      ? body.code.trim().toUpperCase()
-      : "";
+    if (!guard.allowed) return guard.response;
 
-    if (!/^[A-Z0-9_-]{1,64}$/.test(code)) {
-      return json({
-        status: "error",
-        message: "Please enter a valid discount code."
-      }, 400);
+    if (guard.state.vip_soft_opening?.active !== true) {
+        return json({status:"error"},403);
     }
 
-    const discount = await env.CHAYNOVA_DB.prepare(`
-      SELECT type, discount_percent,
-             free_shipping, delivery_method
-      FROM discount_codes
-      WHERE code = ?
-        AND active = 1
-        AND used_count < max_uses
-        AND discount_percent BETWEEN 0 AND 100
-        AND (
-          starts_at IS NULL
-          OR datetime(starts_at) <= datetime('now')
-        )
-        AND (
-          expires_at IS NULL
-          OR datetime(expires_at) > datetime('now')
-        )
-      LIMIT 1
-    `).bind(code).first();
+    const payment=await checkoutState(env);
+    if(payment.purchasing_enabled!==true || !["TEST","LIVE"].includes(payment.payment_mode))return json({status:"error"},503);
 
-    if (!discount) {
-      return json({
-        status: "error",
-        message: "Invalid or unavailable discount code."
-      }, 400);
+    const db = env.CHAYNOVA_DB;
+    let createdToken = null;
+
+    try {
+        await enforceVipRateLimit(
+            env,
+            request.headers.get("CF-Connecting-IP")
+        );
+
+        const raw = await request.text();
+
+        if (raw.length > 512) {
+            return json({status:"error"},400);
+        }
+
+        const body = JSON.parse(raw);
+        const code = normalizeVipCode(body?.code);
+
+        if (!code.startsWith("CT")) {
+            return json({
+                status:"error",
+                message:"A TRAVEL invitation is required."
+            },400);
+        }
+
+        let token = readSessionToken(request);
+
+        const existing = await getSession(db,token);
+
+        if (!existing) {
+            const guest = await createGuestSession(db);
+            token = guest.token;
+            createdToken = token;
+        }
+
+        const vip = await authorizeVipSession(
+            db,token,code
+        );
+
+        if (vip.type !== "TRAVEL" ||
+            vip.free_shipping !== true ||
+            vip.delivery_method !== "CHAYNOVA") {
+            throw new Error("Invalid TRAVEL authorization");
+        }
+
+        const response = json({
+            status:"success",
+            mode:payment.payment_mode,
+            valid:true,
+            authenticated:true,
+            validation_only:false,
+            type:vip.type,
+            discount_percent:vip.discount_bp / 100,
+            free_shipping:true,
+            delivery_method:vip.delivery_method,
+            final_sale:true,
+            code_consumed:false,
+            message:"You're Ready to Shop!"
+        });
+
+        response.headers.set(
+            "Set-Cookie",vip.cookie
+        );
+
+        return response;
+
+    } catch {
+        if (createdToken) {
+            try {
+                await revokeSession(db,createdToken);
+            } catch {}
+        }
+
+        return json({
+            status:"error",
+            message:"Invitation unavailable. Please try again."
+        },400);
+    }
+}
+
+}
+export const onRequestPost=createDiscountPostHandler();
+
+export async function onRequestDelete({
+    request,env
+}) {
+    if (!sameOrigin(request)) {
+        return json({status:"error"},403);
     }
 
-    return json({
-      company: "CHAYNOVA ATHLETICS",
-      status: "success",
-      valid: true,
-      type: discount.type,
-      discount_percent: discount.discount_percent,
-      free_shipping: discount.free_shipping === 1,
-      delivery_method: discount.delivery_method,
-      validation_only: true,
-      message: "Discount code is valid."
-    });
+    try {
+        await revokeSession(
+            env.CHAYNOVA_DB,
+            readSessionToken(request)
+        );
 
-  } catch (error) {
-    console.error("CHAYNOVA discount validation error.");
+        const response = json({
+            status:"success",
+            authenticated:false
+        });
 
-    return json({
-      status: "error",
-      message: "Unable to validate discount code."
-    }, 500);
-  }
+        response.headers.set(
+            "Set-Cookie",clearSessionCookie()
+        );
+
+        return response;
+
+    } catch {
+        return json({
+            status:"error",
+            message:"Unable to close VIP session."
+        },503);
+    }
 }

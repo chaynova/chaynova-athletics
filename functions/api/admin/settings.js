@@ -1,3 +1,4 @@
+import { VIP_OPENING } from "../../lib/vip-opening.mjs";
 const HEADERS = {
   "Content-Type": "application/json; charset=utf-8",
   "Cache-Control": "no-store",
@@ -176,6 +177,20 @@ export async function onRequest({ request, env }) {
             status: "error",
             message: "Invalid promotion status."
           }, 400);
+        }
+
+        if (
+          start !== VIP_OPENING.start_date ||
+          end !== VIP_OPENING.end_date ||
+          publicDiscount !== 0 ||
+          privateDiscount !== 0 ||
+          travelDiscount !== 66.33 ||
+          enabled !== 0
+        ) {
+          return json({
+            status: "error",
+            message: "Phase 1 requires the approved VIP-only opening dates, standard TRAVEL discount of 66.33%, and disabled public and PRIVATE promotions."
+          }, 409);
         }
 
         await env.CHAYNOVA_DB.prepare(`

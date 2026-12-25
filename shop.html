@@ -262,6 +262,50 @@ footer {
 .product label {display:block;margin:10px 0;}
 </style>
 <link rel="stylesheet" href="/customer-navigation.css">
+<style>
+    .cn-direct-delivery {
+        padding: 14px;
+        border: 1px solid #394D69;
+        border-radius: 8px;
+        background: #f4f6f9;
+        color: #24344b;
+        margin-bottom: 14px;
+    }
+
+    .cn-direct-delivery p {
+        margin: 6px 0 0;
+        font-size: 14px;
+    }
+
+    #vipDeliveryAddress input,
+    #vipDeliveryAddress textarea {
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    #vipDeliveryAddress textarea {
+        font: inherit;
+        padding: 12px;
+        border: 1px solid #ccc;
+        border-radius: 8px;
+        resize: vertical;
+    }
+
+    .cn-delivery-arrangement {
+        margin-top: 16px;
+    }
+
+    .cn-delivery-arrangement label {
+        display: block;
+        margin-bottom: 6px;
+    }
+
+    #vipDeliveryAddress input:focus-visible,
+    #vipDeliveryAddress textarea:focus-visible {
+        outline: 2px solid #394D69;
+        outline-offset: 2px;
+    }
+    </style>
 </head>
 
 <body>
@@ -276,8 +320,19 @@ footer {
   <div id="storeModeTitle">STORE PREVIEW</div>
   <h2 id="storeHeadline">Coming Soon</h2>
   <p id="promotionDates" hidden></p>
-  <p id="finalSaleNotice" hidden style="background:#fff4cc;border-radius:6px;padding:10px;color:#333"><strong style="color:#b91c1c">ALL DISCOUNTED SALES FINAL</strong><br><small style="color:#333">No returns or exchanges, except as required by law or approved exceptions.</small></p>
+  <p id="finalSaleNotice" hidden style="background:#fff4cc;border-radius:6px;padding:10px;color:#333"><strong style="color:#b91c1c">ALL SALES FINAL</strong><br><small style="color:#333">No returns or exchanges, except as required by law or approved exceptions.</small></p>
   <p>Performance. Comfort. Everyday Athletics.</p>
+</section>
+
+<section id="vipReadyBanner" hidden
+  style="max-width:900px;margin:16px auto;padding:24px;
+  background:#17251d;color:white;text-align:center;border-radius:12px">
+  <h2>You're Ready to Shop!</h2>
+  <h3 id="vipReadyDiscount"></h3>
+  <p><strong>FREE DELIVERY</strong></p>
+  <p><strong>ALL SALES FINAL</strong></p>
+  <p>No returns or exchanges, except as required by law
+  or approved exceptions.</p>
 </section>
 
 <div class="notice" role="status">
@@ -286,10 +341,48 @@ footer {
 </div>
 
 <main>
+    <section id="vipInvitation" class="shipping-section" style="max-width:700px;margin:20px auto;padding:20px">
+      <h2>Private VIP Invitation</h2><p>Everyone can browse our collection. An authorized TRAVEL invitation is required to shop.</p>
+      <div class="discount-row">
+        <input id="discountCode" disabled aria-label="Discount code" placeholder="Enter TRAVEL code" maxlength="9" autocapitalize="characters" autocomplete="off">
+        <button id="applyDiscount" disabled>Apply</button>
+        <button id="removeDiscount" hidden>Remove</button>
+      </div>
+      <p id="discountMessage" class="shipping-message" role="status">VIP activation is not available yet.</p>
+    </section>
   <h2>Shop Our Collection</h2>
   <div id="catalogFilters" hidden><label for="categoryFilter">Category</label> <select id="categoryFilter"><option value="">All categories</option></select></div>
   <p id="catalogMessage" role="status">Loading collection…</p>
   <div class="products" id="products"></div>
+
+  <section id="checkoutRecoveryPanel"
+         hidden
+         aria-labelledby="checkoutRecoveryHeading"
+         style="margin:16px 0;padding:16px;border:1px solid #aab4bf;border-radius:8px;">
+
+    <h3 id="checkoutRecoveryHeading">
+        Secure Checkout Recovery
+    </h3>
+
+    <p id="checkoutRecoveryMessage"
+       role="status"
+       aria-live="polite">
+        Your previous checkout requires verification.
+    </p>
+
+    <button type="button"
+            id="checkPaymentStatusButton"
+            class="checkout-button"
+            disabled>
+        Check Payment Status
+    </button>
+
+    <p>
+        <a href="support.html">
+            Contact CHAYNOVA Support
+        </a>
+    </p>
+</section>
 
   <section class="cart" id="cart" hidden inert>
     <h2>Your Shopping Cart</h2>
@@ -300,22 +393,112 @@ footer {
 
     <h2>Subtotal: <span id="total">$0.00</span></h2>
 
-    <section class="shipping-section">
-      <h2>Discount Code</h2>
-      <div class="discount-row">
-        <input id="discountCode" disabled aria-label="Discount code" placeholder="Enter discount code" maxlength="64" autocomplete="off">
-        <button id="applyDiscount" disabled onclick="applyDiscount()">Apply</button>
-        <button id="removeDiscount" onclick="removeDiscount()" hidden>Remove</button>
-      </div>
-      <p id="discountMessage" class="shipping-message" role="status">Discount codes are unavailable during preview.</p>
-    </section>
+
     <section class="shipping-section">
       <h2>Shipping Destination</h2>
 
-      <p class="small-note">
-        TEST MODE — Estimated shipping rates based on item count only; actual package weights are not yet integrated.
-        United States shipping.
-      </p>
+      <fieldset id="vipDeliveryAddress" hidden
+        style="margin:16px 0;padding:16px;border:1px solid #ccc;
+        border-radius:8px;min-width:0">
+
+        <legend>Customer &amp; Delivery Information</legend>
+
+        <div class="cn-direct-delivery">
+          <strong>CHAYNOVA Free Delivery</strong><p>CHAYNOVA will arrange personal delivery or USPS shipping at no additional delivery charge to eligible TRAVEL customers.</p>
+          <p>Exclusive to eligible TRAVEL VIP customers.
+          Delivery arrangements will be coordinated by CHAYNOVA.</p>
+        </div>
+        <p class="small-note">
+          Fields marked * are required.
+          Phone verification is not required.
+        </p>
+
+        <div class="address-grid">
+          <div>
+            <label for="deliveryName">Full Name *</label>
+            <input id="deliveryName" type="text"
+              autocomplete="name" maxlength="100" required>
+          </div>
+
+          <div>
+            <label for="deliveryEmail">Email *</label>
+            <input id="deliveryEmail" type="email"
+              autocomplete="email" maxlength="254" required>
+          </div>
+
+          <div>
+            <label for="deliveryPhone">Phone *</label>
+            <input id="deliveryPhone" type="tel"
+              autocomplete="tel" maxlength="30" required>
+          </div>
+
+          <div>
+            <label for="deliveryLine1">Street Address *</label>
+            <input id="deliveryLine1" type="text"
+              autocomplete="address-line1"
+              maxlength="100" required>
+          </div>
+
+          <div>
+            <label for="deliveryLine2">
+              Apartment / Unit (optional)
+            </label>
+            <input id="deliveryLine2" type="text"
+              autocomplete="address-line2" maxlength="60">
+          </div>
+
+          <div>
+            <label for="deliveryCity">City *</label>
+            <input id="deliveryCity" type="text"
+              autocomplete="address-level2"
+              maxlength="60" required>
+          </div>
+
+          <div>
+            <label for="deliveryState">State *</label>
+            <input id="deliveryState" type="text"
+              autocomplete="address-level1"
+              maxlength="2" placeholder="NY" required>
+          </div>
+
+          <div>
+            <label for="deliveryZip">ZIP Code *</label>
+            <input id="deliveryZip" type="text"
+              autocomplete="postal-code"
+              maxlength="10" required>
+          </div>
+
+          <div>
+            <label>Country</label>
+            <input value="United States" readonly>
+          </div>
+
+          <div>
+            <label for="deliveryInstructions">
+              Delivery Instructions (optional)
+            </label>
+            <textarea id="deliveryInstructions"
+              maxlength="500" rows="3"></textarea>
+          </div>
+        </div>
+
+        <div class="cn-delivery-arrangement">
+          <label for="deliveryArrangement">
+            Preferred Delivery Arrangement (optional)
+          </label>
+          <textarea id="deliveryArrangement"
+            maxlength="300" rows="3"
+            placeholder="Preferred delivery time or meeting arrangement"></textarea>
+        </div>
+
+        <p class="small-note">
+          Requested delivery arrangements are subject
+          to confirmation by CHAYNOVA.
+        </p>
+
+        <p id="deliveryValidation" role="status"
+          aria-live="polite"></p>
+      </fieldset>
 
       <div id="uspsAddress" class="address-grid">
         <div>
@@ -348,7 +531,7 @@ footer {
 
       <button id="calculateButton"
         class="calculate-button"
-        onclick="calculateShipping()" disabled>
+        disabled>
         Calculate Shipping
       </button>
 
@@ -366,6 +549,14 @@ footer {
         <span>Merchandise subtotal</span>
         <span id="summarySubtotal">$0.00</span>
       </div>
+      <div id="summaryDiscountRow" class="summary-row" hidden>
+        <span id="summaryDiscountLabel">VIP discount</span>
+        <span id="summaryDiscount">$0.00</span>
+      </div>
+      <div id="summaryNetRow" class="summary-row" hidden>
+        <span>Discounted subtotal</span>
+        <span id="summaryNet">$0.00</span>
+      </div>
 
       <div class="summary-row">
         <span>Shipping</span>
@@ -374,55 +565,38 @@ footer {
 
       <div class="summary-row">
         <span>Sales tax</span>
-        <span>Not calculated</span>
+        <span id="summaryTax">Not calculated</span>
       </div>
 
       <div class="summary-row grand-total">
-        <span>Estimated total</span>
-        <span id="grandTotal">$0.00</span>
+        <span id="summaryTotalLabel">Order total</span>
+        <span id="grandTotal">Pending review</span>
       </div>
 
       <p class="small-note">
-        Estimated total excludes applicable sales tax
-        and any shipping charges not yet calculated.
+        Cart prices and VIP savings are estimates until
+        your order is verified. The verified total
+        includes applicable sales tax.
         Delivery dates are not guaranteed.
       </p>
 
-      <fieldset id="policyAcknowledgments" style="margin:16px 0;padding:16px;border:1px solid #ccc;border-radius:8px;text-align:left;min-width:0">
+      <fieldset id="policyAcknowledgments" disabled style="margin:16px 0;padding:16px;border:1px solid #ccc;border-radius:8px;text-align:left;min-width:0">
 <legend>Review and acknowledge</legend>
-<p><label><input type="checkbox" id="ackAge" autocomplete="off"> I am 18 years of age or older.</label></p>
-<p><label><input type="checkbox" id="ackTerms" autocomplete="off"> I have read and agree to the Terms &amp; Conditions, Shipping &amp; Delivery Policy, and Return &amp; Refund Policy.</label></p>
+<p><label><input type="checkbox" id="ackAge" autocomplete="off" disabled> I confirm that I am 18 years of age or older.</label></p>
+<p><label><input type="checkbox" id="ackTerms" autocomplete="off" disabled> I have reviewed and agree to the Terms and Conditions and applicable shipping and return policies.</label></p>
 <p><a href="/terms.html">Terms &amp; Conditions</a> · <a href="/shipping-policy.html">Shipping &amp; Delivery</a> · <a href="/return-policy.html">Returns &amp; Refunds</a></p>
-<p><label><input type="checkbox" id="ackPrivacy" autocomplete="off"> I acknowledge the Privacy Policy.</label> <a href="/privacy.html">Read Privacy Policy</a></p>
-<div id="ackFinalGroup" hidden style="padding:12px;border:1px solid #b45309;background:#fff7ed;color:#7c2d12"><p><strong>ALL DISCOUNTED SALES FINAL — No change-of-mind returns or exchanges for discounted merchandise, except as required by law or under approved exceptions.</strong></p><label><input type="checkbox" id="ackFinal" autocomplete="off"> I understand and acknowledge the final-sale conditions.</label></div>
-<p id="ackStatus" role="status"></p></fieldset>
-      <script>(function(){
-  const ids=['ackAge','ackTerms','ackPrivacy','ackFinal'];
-  const boxes=ids.map(id=>document.getElementById(id));
-  const group=document.getElementById('ackFinalGroup');
-  const status=document.getElementById('ackStatus');
-  let previous=null, discounted=false, eligible=false;
-  function update(){
-    const required=boxes.slice(0,discounted?4:3);
-    const count=required.filter(b=>b.checked).length;
-    status.textContent=count+' of '+required.length+' required acknowledgments completed. Payment remains locked.';
-  }
-  function sync(key,isDiscounted,hasItems){
-    discounted=Boolean(isDiscounted); eligible=Boolean(hasItems);
-    if(key!==previous || !eligible){boxes.forEach(b=>b.checked=false);previous=key;}
-    group.hidden=!discounted;
-    if(!discounted) boxes[3].checked=false;
-    boxes.forEach((b,i)=>b.disabled=!eligible || (i===3&&!discounted));
-    update();
-  }
-  boxes.forEach(b=>{b.checked=false;b.addEventListener('change',update);});
-  window.addEventListener('pageshow',()=>{boxes.forEach(b=>b.checked=false);update();});
-  window.chaynovaAckSync=sync;
-  sync(null,false,false);
-})();</script>
-      <button class="checkout-button" disabled>
+<p><label><input type="checkbox" id="ackPrivacy" autocomplete="off" disabled> I acknowledge the Privacy Policy.</label> <a href="/privacy.html">Read Privacy Policy</a></p>
+<div id="ackFinalGroup" style="padding:12px;border:1px solid #b45309;background:#fff7ed;color:#7c2d12"><p><strong>ALL SALES FINAL — No change-of-mind returns or exchanges for merchandise purchased during the private soft opening, except as required by law or under approved exceptions.</strong></p><label><input type="checkbox" id="ackFinal" autocomplete="off" disabled> I acknowledge that ALL SALES FINAL applies to this purchase. No change-of-mind returns or exchanges, except as required by law or under approved exceptions.</label></div>
+<p id="ackStatus" role="status" aria-live="polite">Verify your order before accepting the policies.</p></fieldset>
+      
+      <p id="checkoutReviewStatus" role="status" aria-live="polite"></p>
+      <p id="checkoutError" role="alert" hidden></p>
+      <button id="reviewOrderButton" type="button" hidden disabled>Review Order</button>
+      <button id="securePaymentButton" class="checkout-button" type="button" disabled>
         Checkout — Coming Soon
       </button>
+
+
     </section>
 
   </section>
@@ -430,12 +604,681 @@ footer {
 
 <footer class="cn-footer"><div class="cn-footer-inner"><strong>CHAYNOVA ATHLETICS</strong><p>Performance. Comfort. Everyday Athletics.</p><div class="cn-footer-grid"><section><h2>Explore</h2><a href="/index.html">Home</a><a href="/shop.html" aria-current="page">Shop</a><a href="/about.html">About Us</a><a href="/faq.html">Frequently Asked Questions</a></section><section><h2>Customer Care</h2><a href="/support.html">Customer Support</a><a href="/shipping-policy.html">Shipping &amp; Delivery</a><a href="/return-policy.html">Returns &amp; Refunds</a></section><section><h2>Legal</h2><a href="/privacy.html">Privacy Policy</a><a href="/terms.html">Terms &amp; Conditions</a></section><section><h2>Contact</h2><a href="mailto:support@chaynova.com">support@chaynova.com</a><p>Albany, New York, USA</p></section></div><p class="cn-copyright">© 2026 CHAYNOVA ATHLETICS. All rights reserved.</p></div></footer>
 
-<script>
+<script type="module">
+import {
+    createPaymentWorkflow
+} from "./customer-payment-workflow.mjs";
+
+import {
+    createPolicyAcceptance
+} from "./customer-policy-acceptance.mjs";
+
+import {
+    ACKS
+} from "./customer-policy-contract.mjs";
+
+import {
+    createDeliveryController,
+    DELIVERY_FIELDS
+} from "./customer-delivery-controller.mjs";
+
+import {createVipShopBridge} from "./customer-vip-shop-bridge.mjs";
+import {
+    createCustomerReviewController
+} from "./customer-review-controller.mjs";
+
+import {
+    buildOrderSummary,
+    formatSummaryMoney
+} from "./customer-order-summary.mjs";
+
+import {
+    readCustomer
+} from "./customer-checkout-request.mjs";
+
 // Checkout remains intentionally locked until backend integration is complete.
 const CHECKOUT_READY = false;
+const CHECKOUT_PAYMENT_MODE = "TEST";
+import {storePaymentModeAllowed} from "./customer-payment-mode.mjs";
+
+let deliveryController=null;
+let deliveryReady=false;
+let deliveryRevision=0;
+let deliveryCheckoutBusy=false;
+import {createCustomerRecoveryController}
+    from "./customer-recovery-controller.mjs";
+
+import {createCustomerCheckoutAPI as createRecoveryAPI}
+    from "./customer-checkout-api.mjs";
+
+import {bindCheckoutRequest}
+    from "./customer-request-binding.mjs";
+
+import {createCheckoutSafety}
+    from "./customer-checkout-safety.mjs";
+
+let checkoutSafety=null;
+
+try{
+    checkoutSafety=createCheckoutSafety({
+        storage:window.localStorage,
+        expectedMode:CHECKOUT_PAYMENT_MODE,
+        locks:navigator.locks
+    });
+}catch{
+    checkoutSafety=null;
+}
+
+function checkoutSafetyBlocked(){
+    return !checkoutSafety ||
+        typeof navigator.locks?.request!=="function" ||
+        checkoutSafety.snapshot().blocked;
+}
+
+let customerRecoveryController=null;
+
+function refreshCustomerRecovery(){
+    if(customerRecoveryController){
+        customerRecoveryController.refresh();
+    }
+}
+
+function initializeCustomerRecovery(){
+
+    const panel=document.getElementById(
+        "checkoutRecoveryPanel"
+    );
+
+    const message=document.getElementById(
+        "checkoutRecoveryMessage"
+    );
+
+    const button=document.getElementById(
+        "checkPaymentStatusButton"
+    );
+
+    if(!panel || !message || !button){
+        throw Error("Recovery interface unavailable");
+    }
+
+    if(!checkoutSafety){
+        panel.hidden=false;
+        message.textContent=
+            "Secure checkout is unavailable. Please contact CHAYNOVA Support.";
+        button.disabled=true;
+        return;
+    }
+
+    customerRecoveryController=
+        createCustomerRecoveryController({
+            safety:checkoutSafety,
+            api:createRecoveryAPI({expectedMode:CHECKOUT_PAYMENT_MODE}),
+
+            onStatus:status=>{
+
+                panel.hidden=!status.visible;
+
+                panel.dataset.recoveryState=
+                    status.state;
+
+                message.textContent=status.message;
+
+                button.disabled=
+                    !status.visible ||
+                    !status.recoverable ||
+                    status.busy ||
+                    navigator.onLine===false;
+
+                button.textContent=status.busy
+                    ? "Checking Payment Status..."
+                    : "Check Payment Status";
+
+                if(status.blocked){
+                    document.getElementById(
+                        "securePaymentButton"
+                    ).disabled=true;
+                }
+            }
+        });
+
+    button.addEventListener("click",async()=>{
+
+        if(button.disabled)return;
+
+        try{
+            await customerRecoveryController.checkStatus();
+        }catch{
+            refreshCustomerRecovery();
+        }
+
+        syncSecurePaymentButton();
+    });
+
+    for(const event of [
+        "storage","pageshow","focus",
+        "online","offline"
+    ]){
+        window.addEventListener(
+            event,refreshCustomerRecovery
+        );
+    }
+
+    refreshCustomerRecovery();
+}
+
+let paymentWorkflow=null;
+let paymentAttemptActive=false;
+
+function paymentContinuationAllowed(){
+    return CHECKOUT_READY===true &&
+        vipActivationEnabled===true &&
+        navigator.onLine!==false &&
+        document.visibilityState!=="hidden";
+}
+
+function paymentButtonEligible(){
+    if(checkoutSafetyBlocked()){
+        return false;
+    }
+    if(!paymentWorkflow ||
+       paymentAttemptActive ||
+       deliveryCheckoutBusy ||
+       !paymentContinuationAllowed() ||
+       !vipShoppingAllowed() ||
+       !deliveryReady ||
+       paymentWorkflow.snapshot().phase!=="IDLE"){
+        return false;
+    }
+
+    try{
+        const current=reviewController?.snapshot();
+
+        return Boolean(
+            current?.review &&
+            current?.request &&
+            policyAcceptance.snapshot().complete
+        );
+    }catch{
+        return false;
+    }
+}
+
+function syncSecurePaymentButton(){
+    refreshCustomerRecovery();
+    const button=document.getElementById(
+        "securePaymentButton"
+    );
+
+    if(!button)return;
+
+    const state=paymentWorkflow?.snapshot();
+
+    button.disabled=!paymentButtonEligible();
+
+    const labels={
+        CONFIRMING:"Reserving your order...",
+        RESERVED:"Order reserved...",
+        PAYMENT_PENDING:"Preparing secure payment...",
+        REDIRECT_READY:"Opening secure payment...",
+        CONFIRMATION_UNCERTAIN:"Verification required",
+        PAYMENT_UNCERTAIN:"Verification required",
+        RESERVATION_HELD:"Order reserved — verification required"
+    };
+
+    button.textContent=
+        labels[state?.phase] ||
+        "Continue to Secure Payment";
+
+    button.dataset.paymentState=
+        state?.phase || "IDLE";
+}
+
+function initializeSecurePayment(){
+    const button=document.getElementById(
+        "securePaymentButton"
+    );
+
+    if(!button)throw Error("Payment button unavailable");
+
+    paymentWorkflow=createPaymentWorkflow({
+        expectedMode:CHECKOUT_PAYMENT_MODE,
+        canShop:()=>vipShoppingAllowed() &&
+            deliveryReady &&
+            !deliveryCheckoutBusy,
+
+        canContinue:paymentContinuationAllowed,
+
+        getReview:()=>reviewController.snapshot(),
+
+        getAcknowledgments:()=>{
+            const current=reviewController.snapshot();
+
+            return policyAcceptance.confirmation(
+                current.review,
+                vipShoppingAllowed() &&
+                deliveryReady &&
+                !deliveryCheckoutBusy
+            );
+        },
+
+        onStatus:state=>{
+            if(state.locked){
+                deliveryCheckoutBusy=true;
+
+                refreshDeliveryForm();
+
+                const group=document.getElementById(
+                    "policyAcknowledgments"
+                );
+
+                if(group)group.disabled=true;
+
+                for(const id of [
+                    "ackAge","ackTerms",
+                    "ackPrivacy","ackFinal",
+                    "reviewOrderButton"
+                ]){
+                    const field=document.getElementById(id);
+                    if(field)field.disabled=true;
+                }
+
+                document.querySelectorAll(
+                    "#products button, #cartItems button"
+                ).forEach(element=>{
+                    element.disabled=true;
+                });
+            }
+
+            syncSecurePaymentButton();
+        }
+    });
+
+    button.addEventListener("click",async event=>{
+        event.preventDefault();
+
+        if(button.disabled ||
+           !paymentButtonEligible()){
+            return;
+        }
+
+        paymentAttemptActive=true;
+        button.disabled=true;
+
+        const error=document.getElementById(
+            "checkoutError"
+        );
+
+        if(error){
+            error.hidden=true;
+            error.textContent="";
+        }
+
+        try{
+            const current=reviewController.snapshot();
+            const binding=bindCheckoutRequest(current);
+
+            await checkoutSafety.begin(async()=>{
+
+                const latest=reviewController.snapshot();
+
+                binding.verify(latest);
+
+                if(
+                    !vipShoppingAllowed() ||
+                    !deliveryReady ||
+                    deliveryCheckoutBusy ||
+                    !paymentContinuationAllowed() ||
+                    !policyAcceptance.snapshot().complete
+                ){
+                    throw Error("Checkout review changed");
+                }
+
+                await paymentWorkflow.start();
+
+            },binding.request_key);
+
+            const destination=
+                paymentWorkflow.getRedirect();
+
+            window.location.assign(destination);
+
+        }catch{
+            const state=paymentWorkflow.snapshot();
+
+            if(error){
+                error.hidden=false;
+
+                error.textContent=state.locked
+                    ? "Your checkout requires verification. "+
+                      "Do not submit another order. "+
+                      "Please contact CHAYNOVA support."
+                    : "Please review your order and "+
+                      "complete all required acknowledgments.";
+            }
+
+        }finally{
+            paymentAttemptActive=false;
+
+            deliveryCheckoutBusy=
+                paymentWorkflow.snapshot().locked;
+
+            syncSecurePaymentButton();
+        }
+    });
+
+    function suspendPendingPayment(){
+        if(paymentWorkflow?.snapshot().locked){
+            paymentWorkflow.suspendNavigation();
+        }
+
+        syncSecurePaymentButton();
+    }
+
+    window.addEventListener(
+        "pagehide",suspendPendingPayment
+    );
+
+    window.addEventListener(
+        "offline",suspendPendingPayment
+    );
+
+    window.addEventListener(
+        "online",syncSecurePaymentButton
+    );
+
+    document.addEventListener(
+        "visibilitychange",()=>{
+            if(document.visibilityState==="hidden"){
+                suspendPendingPayment();
+            }else{
+                syncSecurePaymentButton();
+            }
+        }
+    );
+
+    syncSecurePaymentButton();
+}
+
+let reviewController=null;
+let reviewExpiryTimer=null;
+let reviewGeneration=0;
+
+const policyAcceptance=createPolicyAcceptance({expectedMode:CHECKOUT_PAYMENT_MODE});
+
+const policyFields=Object.freeze({
+    age:"ackAge",
+    terms:"ackTerms",
+    privacy:"ackPrivacy",
+    final:"ackFinal"
+});
+
+function renderPolicyAcceptance(state){
+    queueMicrotask(syncSecurePaymentButton);
+
+    const group=document.getElementById(
+        "policyAcknowledgments"
+    );
+
+    group.disabled=!state.eligible;
+
+    for(const [key,id] of Object.entries(policyFields)){
+        const field=document.getElementById(id);
+
+        field.disabled=!state.eligible;
+        field.checked=state.accepted[key]===true;
+    }
+
+    const status=document.getElementById("ackStatus");
+
+    status.textContent=!state.eligible
+        ? "Verify your order before accepting the policies."
+        : state.complete
+            ? "All four required acknowledgments accepted. Payment remains locked."
+            : `${state.count} of 4 required acknowledgments completed.`;
+
+    group.dataset.acceptanceComplete=
+        String(state.complete);
+
+    document.getElementById(
+        "securePaymentButton"
+    ).disabled=true;
+}
+
+function syncPolicyAcceptance(review,eligible){
+    const state=policyAcceptance.sync(
+        review,eligible===true
+    );
+
+    renderPolicyAcceptance(state);
+    return state;
+}
+
+function initializePolicyAcceptance(){
+    for(const [key,id] of Object.entries(policyFields)){
+        const field=document.getElementById(id);
+
+        const label=field.closest("label");
+
+        if(!label){
+            throw Error("Policy label unavailable");
+        }
+
+        // Render the exact trusted policy wording.
+        label.replaceChildren(
+            field,
+            document.createTextNode(" "+ACKS[key])
+        );
+
+        field.addEventListener("change",()=>{
+            const checked=field.checked;
+
+            try{
+                const current=reviewController?.snapshot();
+
+                const state=policyAcceptance.sync(
+                    current?.review||null,
+                    Boolean(
+                        current &&
+                        vipShoppingAllowed() &&
+                        deliveryReady &&
+                        !deliveryCheckoutBusy
+                    )
+                );
+
+                if(!state.eligible){
+                    renderPolicyAcceptance(state);
+                    return;
+                }
+
+                renderPolicyAcceptance(
+                    policyAcceptance.set(key,checked)
+                );
+
+            }catch{
+                policyAcceptance.clear();
+
+                renderPolicyAcceptance(
+                    policyAcceptance.snapshot()
+                );
+            }
+        });
+    }
+
+    window.addEventListener("pageshow",()=>{
+        policyAcceptance.clear();
+
+        renderPolicyAcceptance(
+            policyAcceptance.snapshot()
+        );
+    });
+
+    window.addEventListener("pagehide",()=>{
+        policyAcceptance.clear();
+
+        renderPolicyAcceptance(
+            policyAcceptance.snapshot()
+        );
+    });
+
+    renderPolicyAcceptance(
+        policyAcceptance.snapshot()
+    );
+}
+
+
+
+function invalidateDeliveryReview(){
+    invalidateOrderReview();
+    deliveryRevision++;
+    deliveryReady=false;
+
+    for(const id of [
+        "ackAge",
+        "ackTerms",
+        "ackPrivacy",
+        "ackFinal"
+    ]){
+        const field=document.getElementById(id);
+        if(field) field.checked=false;
+    }
+
+    const review=document.getElementById(
+        "reviewOrderButton"
+    );
+
+    const payment=document.getElementById(
+        "securePaymentButton"
+    );
+
+    if(review) review.disabled=true;
+    if(payment) syncSecurePaymentButton();
+}
+
+function refreshDeliveryForm(){
+    if(deliveryController){
+        return deliveryController.refresh();
+    }
+
+    return null;
+}
+
+function initializeDeliveryForm(){
+    if(deliveryController){
+        return refreshDeliveryForm();
+    }
+
+    deliveryController=createDeliveryController({
+        doc:document,
+        canShop:()=>vipShoppingAllowed(),
+        getCart:()=>cart,
+        canEdit:()=>!deliveryCheckoutBusy,
+
+        onInvalidate:invalidateDeliveryReview,
+
+        onStatus:status=>{
+            deliveryReady=status.ready;
+
+            const message=document.getElementById(
+                "deliveryValidation"
+            );
+
+            const review=document.getElementById(
+                "reviewOrderButton"
+            );
+
+            const payment=document.getElementById(
+                "securePaymentButton"
+            );
+
+            const allowed=
+                vipShoppingAllowed() &&
+                !deliveryCheckoutBusy;
+
+            for(const id of DELIVERY_FIELDS){
+                const field=document.getElementById(id);
+                if(field) field.disabled=!allowed;
+            }
+
+            if(message){
+                message.textContent=status.ready
+                    ? "Delivery information format is valid."
+                    : status.touched ||
+                      status.state!=="INVALID_CUSTOMER"
+                        ? status.message
+                        : "";
+
+                message.setAttribute(
+                    "data-validation-state",
+                    status.state
+                );
+            }
+
+            if(review){
+                review.hidden=!allowed;
+                review.disabled=
+                    !allowed ||
+                    !status.ready ||
+                    !reviewController ||
+                    reviewController.getPhase()==="QUOTING";
+
+                review.setAttribute(
+                    "data-delivery-ready",
+                    String(status.ready)
+                );
+            }
+
+            if(payment) syncSecurePaymentButton();
+        }
+    });
+
+    return deliveryController.start();
+}
+
 let storeState = null;
 let catalogMode = "HIDDEN";
 let purchasingEnabled = false;
+let vipActivationEnabled = false;
+let vipBridge = null;
+let vipMutation = false;
+let vipSessionState = "GUEST";
+
+function collectVipDeliveryAddress() {
+  const value = id =>
+    document.getElementById(id).value.trim();
+
+  return {
+    line1: value("deliveryLine1"),
+    line2: value("deliveryLine2"),
+    city: value("deliveryCity"),
+    state: value("deliveryState").toUpperCase(),
+    postal_code: value("deliveryZip"),
+    country: "US"
+  };
+}
+
+function syncVipDeliveryFields() {
+  const section =
+    document.getElementById("vipDeliveryAddress");
+
+  const allowed = vipShoppingAllowed();
+
+  section.hidden = !allowed;
+
+  section.querySelectorAll("input,textarea")
+    .forEach(field => {
+      field.disabled = !allowed;
+    });
+}
+
+function vipShoppingAllowed() {
+  return CHECKOUT_READY &&
+    vipActivationEnabled &&
+    !vipMutation &&
+    vipBridge?.canShop() === true &&
+    appliedDiscount?.type === "TRAVEL" &&
+    appliedDiscount?.free_shipping === true &&
+    appliedDiscount?.delivery_method === "CHAYNOVA";
+}
 let DISCOUNT = 0;
 let promotionActive = false;
 let finalSale = false;
@@ -445,6 +1288,23 @@ function travelDelivery() {
   return appliedDiscount?.type === "TRAVEL";
 }
 function refreshDiscount() {
+  invalidateOrderReview();
+  purchasingEnabled = vipShoppingAllowed();
+
+  // Temporary authorization loss locks the cart
+  // without deleting the customer's selections.
+  syncPurchasingControls();
+
+  syncVipDeliveryFields();
+
+  document.getElementById("vipReadyBanner").hidden =
+    !purchasingEnabled;
+
+  document.getElementById("vipReadyDiscount").textContent =
+    purchasingEnabled
+      ? `${appliedDiscount.discount_percent}% OFF`
+      : "";
+
   document.getElementById("discountLabel").textContent = appliedDiscount
     ? `${appliedDiscount.discount_percent}% discount savings` : promotionActive ? "Grand Opening savings" : "Discount savings";
   document.getElementById("removeDiscount").hidden = !appliedDiscount;
@@ -455,52 +1315,116 @@ function refreshDiscount() {
   autoCalculateShipping();
 }
 async function applyDiscount() {
-  if (!purchasingEnabled || !promotionActive) return;
+  if (!vipActivationEnabled || vipMutation || !vipBridge || deliveryCheckoutBusy || vipSessionState === "RESERVED") return;
+
   const input = document.getElementById("discountCode");
   const message = document.getElementById("discountMessage");
-  const button = document.getElementById("applyDiscount");
   const code = input.value.trim().toUpperCase();
-  const requestId = ++discountRequest;
-  appliedDiscount = null;
-  refreshDiscount();
-  if (!/^[A-Z0-9_-]{1,64}$/.test(code)) {
+
+  if (!/^CT[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{7}$/.test(code)) {
     message.textContent = "Please enter a valid discount code.";
     return;
   }
-  button.disabled = true;
-  message.textContent = "Checking discount code...";
+
+  vipMutation = true;
+  vipBridge.beginChange();
+  syncPurchasingControls();
+  message.textContent = "Checking invitation...";
+
+  let accepted = false;
+
   try {
     const response = await fetch("/api/discount", {
-      method: "POST", headers: {"Content-Type":"application/json"},
-      body: JSON.stringify({code}), cache: "no-store"
+      method: "POST",
+      credentials: "same-origin",
+      mode: "same-origin",
+      cache: "no-store",
+      redirect: "error",
+      referrerPolicy: "no-referrer",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({code}),
+      signal: AbortSignal.timeout(15000)
     });
+
     const data = await response.json();
-    if (requestId !== discountRequest || !purchasingEnabled || !promotionActive) return;
-    const validMethod = (data.type === "PRIVATE" && data.free_shipping === false && data.delivery_method === "USPS") ||
-      (data.type === "TRAVEL" && data.free_shipping === true && data.delivery_method === "CHAYNOVA");
-    if (!response.ok || data.status !== "success" || data.valid !== true || !validMethod ||
-        typeof data.discount_percent !== "number" || !Number.isFinite(data.discount_percent) ||
-        data.discount_percent < 0 || data.discount_percent > 100) {
-      throw new Error("Discount code is invalid or unavailable.");
-    }
-    appliedDiscount = data;
-    input.value = code;
-    message.textContent = `${data.discount_percent}% off applied. ` + (travelDelivery() ? "Free CHAYNOVA Delivery." : "USPS shipping charges apply.") + (data.discount_percent > 0 ? " ALL DISCOUNTED SALES FINAL — No returns or exchanges, except as required by law or approved exceptions." : "");
-    refreshDiscount();
-  } catch (error) {
-    if (requestId === discountRequest) message.textContent = "Unable to apply code. Check the code and try again.";
+
+    accepted = response.ok &&
+      data.status === "success" &&
+      data.mode === CHECKOUT_PAYMENT_MODE &&
+      data.valid === true &&
+      data.authenticated === true &&
+      data.validation_only !== true &&
+      data.type === "TRAVEL" &&
+      data.free_shipping === true &&
+      data.delivery_method === "CHAYNOVA";
+
+    if (!accepted) throw Error("Invitation unavailable");
+
+  } catch {
+    message.textContent =
+      "Unable to verify invitation. Checking current session...";
   } finally {
-    if (requestId === discountRequest) button.disabled = !purchasingEnabled || !promotionActive;
+    input.value = "";
+    vipMutation = false;
+    await vipBridge.finishChange();
+    syncPurchasingControls();
+
+    if (!accepted && !vipShoppingAllowed()) {
+      message.textContent =
+        "Unable to apply invitation. Please check your code.";
+    }
   }
 }
-function removeDiscount() {
-  if (!purchasingEnabled) return;
-  discountRequest++;
-  appliedDiscount = null;
-  document.getElementById("discountCode").value = "";
-  document.getElementById("discountMessage").textContent = promotionActive ? "Grand Opening discount restored." : "Discount codes are unavailable.";
-  document.getElementById("applyDiscount").disabled = !promotionActive;
-  refreshDiscount();
+async function removeDiscount() {
+  if (!vipActivationEnabled || vipMutation || !vipBridge || deliveryCheckoutBusy || vipSessionState === "RESERVED") return;
+
+  vipMutation = true;
+  vipBridge.beginChange();
+  syncPurchasingControls();
+
+  let removed = false;
+
+  try {
+    const response = await fetch("/api/discount", {
+      method: "DELETE",
+      credentials: "same-origin",
+      mode: "same-origin",
+      cache: "no-store",
+      redirect: "error",
+      referrerPolicy: "no-referrer",
+      signal: AbortSignal.timeout(15000)
+    });
+
+    if (!response.ok) throw Error("Removal unavailable");
+
+    removed = true;
+
+    for (const id of Object.keys(cart)) delete cart[id];
+
+    for (const id of [
+      "deliveryName","deliveryEmail","deliveryPhone",
+      "deliveryLine1","deliveryLine2","deliveryCity",
+      "deliveryState","deliveryZip",
+      "deliveryInstructions","deliveryArrangement"
+    ]) {
+      const field = document.getElementById(id);
+      if (field) field.value = "";
+    }
+
+  } catch {
+    document.getElementById("discountMessage").textContent =
+      "Unable to remove invitation. Checking current session...";
+  } finally {
+    document.getElementById("discountCode").value = "";
+    vipMutation = false;
+    await vipBridge.finishChange();
+    syncPurchasingControls();
+
+    if (!removed) {
+      document.getElementById("discountMessage").textContent =
+        "Invitation removal could not be confirmed.";
+    }
+  }
 }
 
 let products = [];
@@ -518,9 +1442,14 @@ async function loadCatalog() {
     if (!response.ok || data.status !== "success" || !Array.isArray(data.products) ||
         !storeState || data.catalog_mode !== storeState.catalog_mode ||
         data.catalog_visible !== true || data.purchasing_enabled !== storeState.purchasing_enabled ||
+        data.payment_mode !== storeState.payment_mode ||
         !["PREVIEW", "LIVE"].includes(data.catalog_mode)) throw Error("Catalog unavailable");
     catalogMode = data.catalog_mode;
-    purchasingEnabled = CHECKOUT_READY && catalogMode === "LIVE" && storeState.purchasing_enabled === true;
+    vipActivationEnabled = CHECKOUT_READY &&
+      catalogMode === "LIVE" &&
+      storePaymentModeAllowed(storeState,CHECKOUT_PAYMENT_MODE);
+
+    purchasingEnabled = vipShoppingAllowed();
     catalog = data.products;
     products = catalog.flatMap(p => p.variants.map(v => ({id:String(v.id), name:p.name, color:v.color, size:v.size, price:v.regular_price_cents, stock:v.available_quantity, weight:v.weight_grams})));
     const filter = document.getElementById("categoryFilter");
@@ -544,7 +1473,9 @@ function money(cents) {
 }
 
 function salePrice(product) {
-  return Math.round(product.price * (1 - (appliedDiscount ? appliedDiscount.discount_percent / 100 : DISCOUNT)));
+  if (!vipShoppingAllowed()) return product.price;
+  const bp = Math.round(appliedDiscount.discount_percent * 100);
+  return Math.floor((product.price * (10000 - bp) + 5000) / 10000);
 }
 
 function cartQuantity() {
@@ -600,17 +1531,18 @@ function renderProducts() {
     if (purchasingEnabled) {
     const stock = document.createElement("p");stock.textContent=`${Math.max(0,item.stock-(cart[item.id]||0))} available`;article.append(stock);
     const button = document.createElement("button");button.textContent="Add to Cart";button.disabled=(cart[item.id]||0)>=item.stock;button.onclick=()=>addItem(item.id);article.append(button);
-    } else { const note = document.createElement("p"); note.className = "small-note"; note.textContent = "Regular price · Online ordering coming soon"; article.append(note); }
+    } else { const note = document.createElement("p"); note.className = "small-note"; note.textContent = "Regular price · VIP invitation required to shop"; article.append(note); }
     container.append(article);
   }
 }
 
 function addItem(id) {
-  if (!purchasingEnabled) return;
+  if (!purchasingEnabled || !vipShoppingAllowed() || deliveryCheckoutBusy) return;
   const p = products.find(p => p.id === id);
   if (!p || (cart[id] || 0) >= p.stock) return;
 
   cart[id] = (cart[id] || 0) + 1;
+  invalidateOrderReview();
 
   resetShipping();
   render();
@@ -618,9 +1550,10 @@ function addItem(id) {
 }
 
 function removeItem(id) {
-  if (!purchasingEnabled) return;
+  if (!purchasingEnabled || !vipShoppingAllowed() || deliveryCheckoutBusy) return;
   if (cart[id]) cart[id]--;
   if (!cart[id]) delete cart[id];
+  invalidateOrderReview();
 
   resetShipping();
   render();
@@ -672,9 +1605,9 @@ function renderCart() {
           ${money(salePrice(p) * qty)}
         </div>
         <div>
-          <button onclick="removeItem('${escapeHtml(p.id)}')">−</button>
+          <button data-cart-action="remove" data-variant-id="${escapeHtml(p.id)}" >−</button>
           ${qty}
-          <button onclick="addItem('${escapeHtml(p.id)}')"
+          <button data-cart-action="add" data-variant-id="${escapeHtml(p.id)}" 
             ${qty >= p.stock ? "disabled" : ""}>+</button>
         </div>
       </div>
@@ -709,7 +1642,7 @@ function resetShipping() {
 
   button.disabled = !purchasingEnabled || cartQuantity() === 0 || travelDelivery();
   if (travelDelivery() && cartQuantity() > 0) {
-    document.getElementById("shippingMessage").textContent = "Free CHAYNOVA Delivery — delivery address and eligibility to be confirmed at checkout.";
+    document.getElementById("shippingMessage").textContent = "FREE DELIVERY — Enter your delivery address at checkout.";
   }
   button.textContent = "Calculate Shipping";
 
@@ -890,25 +1823,247 @@ function renderShippingOptions() {
   });
 }
 
-function updateSummary() {
-  const ackKey = JSON.stringify([Object.entries(cart).sort(), products.map(p=>[p.id,p.price,salePrice(p)]), DISCOUNT, appliedDiscount, document.getElementById("discountCode").value, selectedShipping, ...["zip","city","state"].map(id=>document.getElementById(id).value), "review-1.0.3"]);
-  window.chaynovaAckSync(ackKey, products.some(p=>(cart[p.id]||0)>0 && salePrice(p)<p.price) || (cartQuantity()>0 && (appliedDiscount ? appliedDiscount.discount_percent>0 : DISCOUNT>0)), purchasingEnabled && cartQuantity()>0);
 
-  const subtotal = cartSubtotal();
-
-  const shipping = selectedShipping
-    ? Math.round(Number(selectedShipping.amount) * 100)
-    : 0;
-
-  document.getElementById("summarySubtotal").textContent =
-    money(subtotal);
-
-  document.getElementById("summaryShipping").textContent =
-    travelDelivery() && cartQuantity() > 0 ? "FREE — CHAYNOVA Delivery" : selectedShipping ? money(shipping) : "Not calculated";
-
-  document.getElementById("grandTotal").textContent =
-    money(subtotal + shipping);
+function summaryText(id,value){
+    document.getElementById(id).textContent=value;
 }
+
+function clearReviewError(){
+    const error=document.getElementById("checkoutError");
+    error.hidden=true;
+    error.textContent="";
+}
+
+function invalidateOrderReview(){
+    reviewGeneration++;
+    clearTimeout(reviewExpiryTimer);
+    reviewExpiryTimer=null;
+
+    if(reviewController &&
+       reviewController.getPhase()!=="CART"){
+        reviewController.invalidate();
+    }
+
+    clearReviewError();
+
+    policyAcceptance.clear();
+
+    renderPolicyAcceptance(
+        policyAcceptance.snapshot()
+    );
+
+    renderVerifiedSummary(null);
+}
+
+function renderVerifiedSummary(review){
+    queueMicrotask(syncSecurePaymentButton);
+
+    const allowed=vipShoppingAllowed();
+    const hasItems=cartQuantity()>0;
+    const eligible=allowed && hasItems;
+
+    const regular=products.reduce(
+        (sum,p)=>sum+p.price*(cart[p.id]||0),0
+    );
+
+    const estimated=cartSubtotal();
+
+    let verified=null;
+
+    if(eligible && review){
+        try{
+            verified=buildOrderSummary(review,Math.floor(Date.now()/1000),CHECKOUT_PAYMENT_MODE);
+        }catch{
+            verified=null;
+        }
+    }
+
+    const net=verified
+        ? verified.merchandise_cents
+        : estimated;
+
+    summaryText(
+        "summarySubtotal",
+        formatSummaryMoney(regular)
+    );
+
+    document.getElementById(
+        "summaryDiscountRow"
+    ).hidden=!eligible;
+
+    document.getElementById(
+        "summaryNetRow"
+    ).hidden=!eligible;
+
+    summaryText(
+        "summaryDiscountLabel",
+        eligible
+            ? `VIP discount (${appliedDiscount.discount_percent}%)`
+            : "VIP discount"
+    );
+
+    summaryText(
+        "summaryDiscount",
+        regular>=net
+            ? "-"+formatSummaryMoney(regular-net)
+            : "Price updated"
+    );
+
+    summaryText(
+        "summaryNet",
+        formatSummaryMoney(net)
+    );
+
+    summaryText(
+        "summaryShipping",
+        eligible
+            ? "FREE DELIVERY"
+            : "Not calculated"
+    );
+
+    summaryText(
+        "summaryTax",
+        verified
+            ? formatSummaryMoney(verified.tax_cents)
+            : "Not calculated"
+    );
+
+    summaryText(
+        "summaryTotalLabel",
+        verified
+            ? "Verified order total"
+            : "Order total"
+    );
+
+    summaryText(
+        "grandTotal",
+        verified
+            ? formatSummaryMoney(verified.total_cents)
+            : "Pending review"
+    );
+
+    const phase=reviewController?.getPhase();
+
+    summaryText(
+        "checkoutReviewStatus",
+        verified
+            ? (CHECKOUT_PAYMENT_MODE==="TEST" ? "Order total verified — TEST MODE." : "Order total verified.")
+            : phase==="QUOTING"
+                ? "Verifying your order..."
+                : eligible
+                    ? "Review your order to verify prices and sales tax."
+                    : ""
+    );
+
+    syncPolicyAcceptance(
+        verified ? review : null,
+        Boolean(
+            verified &&
+            eligible &&
+            deliveryReady &&
+            !deliveryCheckoutBusy &&
+            phase==="REVIEW"
+        )
+    );
+
+    document.getElementById(
+        "securePaymentButton"
+    ).disabled=true;
+
+    const button=document.getElementById(
+        "reviewOrderButton"
+    );
+
+    button.hidden=!allowed;
+    button.disabled=
+        !eligible ||
+        !deliveryReady ||
+        !reviewController ||
+        deliveryCheckoutBusy ||
+        phase==="QUOTING";
+
+    button.textContent=phase==="QUOTING"
+        ? "Verifying..."
+        : verified
+            ? "Review Again"
+            : "Review Order";
+}
+
+function updateSummary(){
+    refreshDeliveryForm();
+
+    const current=reviewController?.snapshot();
+
+    renderVerifiedSummary(
+        current?.review||null
+    );
+}
+
+function initializeOrderReview(){
+    reviewController=createCustomerReviewController({
+        expectedMode:CHECKOUT_PAYMENT_MODE,
+        canShop:()=>vipShoppingAllowed(),
+        getCart:()=>cart,
+        getCustomer:()=>readCustomer(document),
+        getDiscount:()=>appliedDiscount?.discount_percent,
+
+        onStatus:status=>{
+            clearTimeout(reviewExpiryTimer);
+            reviewExpiryTimer=null;
+
+            renderVerifiedSummary(status.review);
+
+            if(status.phase==="REVIEW" && status.review){
+                const delay=Math.max(
+                    0,
+                    status.review.expires_at*1000-Date.now()
+                );
+
+                reviewExpiryTimer=setTimeout(()=>{
+                    invalidateOrderReview();
+                    updateSummary();
+                },delay);
+            }
+        }
+    });
+
+    document.getElementById(
+        "reviewOrderButton"
+    ).addEventListener("click",async()=>{
+        if(!vipShoppingAllowed() ||
+           !deliveryReady ||
+           deliveryCheckoutBusy ||
+           reviewController.getPhase()==="QUOTING"){
+            return;
+        }
+
+        clearReviewError();
+        const ticket=++reviewGeneration;
+
+        try{
+            await reviewController.review();
+
+            if(ticket!==reviewGeneration) return;
+
+            updateSummary();
+
+        }catch{
+            if(ticket!==reviewGeneration) return;
+
+            updateSummary();
+
+            const error=document.getElementById(
+                "checkoutError"
+            );
+
+            error.textContent=
+                "Unable to verify your order. Please review again.";
+
+            error.hidden=false;
+        }
+    });
+}
+
 
 function render() {
   renderProducts();
@@ -920,6 +2075,38 @@ function render() {
   document.getElementById(id)
     .addEventListener("input", resetShipping);
 });
+
+
+document.getElementById("applyDiscount")
+  .addEventListener("click",applyDiscount);
+
+document.getElementById("removeDiscount")
+  .addEventListener("click",removeDiscount);
+
+document.getElementById("calculateButton")
+  .addEventListener("click",calculateShipping);
+
+document.getElementById("cartItems")
+  .addEventListener("click",event=>{
+    const button=event.target.closest(
+      "button[data-cart-action][data-variant-id]"
+    );
+
+    if(!button ||
+       button.disabled ||
+       !vipShoppingAllowed() ||
+       deliveryCheckoutBusy) return;
+
+    const id=button.dataset.variantId;
+
+    if(!/^[1-9][0-9]*$/.test(id)) return;
+
+    if(button.dataset.cartAction==="add"){
+      addItem(id);
+    }else if(button.dataset.cartAction==="remove"){
+      removeItem(id);
+    }
+  });
 
 document.getElementById("discountCode").addEventListener("keydown", event => {
   if (event.key === "Enter" && !document.getElementById("applyDiscount").disabled) applyDiscount();
@@ -941,23 +2128,27 @@ async function loadStoreStatus() {
   storeState = valid ? data : null;
   data = storeState;
   const mode = data?.store_mode;
-  const promo = data?.grand_opening;
-  const active = CHECKOUT_READY && mode === "LIVE" && data?.purchasing_enabled === true && promo?.active === true && typeof promo.public_discount_percent === "number" && Number.isFinite(promo.public_discount_percent) && promo.public_discount_percent >= 0 && promo.public_discount_percent <= 100;
-  const changed = promotionActive !== active || DISCOUNT !== (active ? promo.public_discount_percent / 100 : 0);
+  const promo = data?.vip_soft_opening;
+  const active = CHECKOUT_READY &&
+    mode === "LIVE" &&
+    storePaymentModeAllowed(data,CHECKOUT_PAYMENT_MODE);
+
+  vipActivationEnabled = active;
+  const changed = promotionActive !== active;
   promotionActive = active;
-  DISCOUNT = active ? promo.public_discount_percent / 100 : 0;
-  finalSale = active && promo.public_discount_percent > 0;
+  DISCOUNT = 0;
+  finalSale = active;
   if (changed || !active) {
     discountRequest++;
     appliedDiscount = null;
     document.getElementById("discountCode").value = "";
-    document.getElementById("discountMessage").textContent = active ? "Enter your discount code." : "Discount codes are unavailable right now.";
+    document.getElementById("discountMessage").textContent = active ? "Enter your TRAVEL invitation code." : "Discount codes are unavailable right now.";
     document.getElementById("applyDiscount").disabled = !active;
     if (changed) refreshDiscount();
   }
   document.getElementById("discountCode").disabled = !active;
-  document.getElementById("storeModeTitle").textContent = active ? "GRAND OPENING" : "CHAYNOVA ATHLETICS";
-  document.getElementById("storeHeadline").textContent = active ? `${promo.public_discount_percent}% OFF` : mode === "MAINTENANCE" ? "Maintenance" : data?.catalog_mode === "PREVIEW" ? "Collection Preview" : "Coming Soon";
+  document.getElementById("storeModeTitle").textContent = active ? "PRIVATE VIP SOFT OPENING" : "CHAYNOVA ATHLETICS";
+  document.getElementById("storeHeadline").textContent = active ? "VIP INVITATION REQUIRED" : mode === "MAINTENANCE" ? "Maintenance" : data?.catalog_mode === "PREVIEW" ? "Collection Preview" : "Coming Soon";
   document.getElementById("storeMessage").textContent = typeof data?.message === "string" ? data.message : "Store status temporarily unavailable. Please try again later.";
   const dates = document.getElementById("promotionDates");
   dates.hidden = !active;
@@ -975,11 +2166,23 @@ function syncPurchasingControls() {
   section.inert = !purchasingEnabled;
   document.getElementById("cartNav").hidden = !purchasingEnabled;
   for (const id of ["zip", "city", "state"]) document.getElementById(id).disabled = !purchasingEnabled;
-  document.getElementById("discountCode").disabled = !purchasingEnabled || !promotionActive;
-  document.getElementById("applyDiscount").disabled = !purchasingEnabled || !promotionActive;
+  const invitationLocked =
+    !vipActivationEnabled || vipMutation ||
+    vipSessionState === "RESERVED";
+
+  document.getElementById("discountCode").disabled =
+    invitationLocked;
+
+  document.getElementById("applyDiscount").disabled =
+    invitationLocked;
+
+  document.getElementById("removeDiscount").disabled =
+    invitationLocked;
   document.getElementById("orderNotice").hidden = purchasingEnabled;
 }
 function lockCatalog() {
+  invalidateOrderReview();
+  vipActivationEnabled = false;
   purchasingEnabled = false; catalogMode = "HIDDEN"; catalogReady = false;
   catalog = []; products = []; selections.clear();
   for (const id of Object.keys(cart)) delete cart[id];
@@ -998,8 +2201,75 @@ async function initializeShop() {
     return;
   }
   await loadCatalog();
+
+  if (!catalogReady || !vipActivationEnabled) return;
+
+  vipBridge = createVipShopBridge({
+    expectedMode:CHECKOUT_PAYMENT_MODE,
+    isStoreEnabled: () =>
+      vipActivationEnabled &&
+      catalogReady &&
+      catalogMode === "LIVE" &&
+      storePaymentModeAllowed(storeState,CHECKOUT_PAYMENT_MODE),
+
+    isCheckoutReady: () => CHECKOUT_READY,
+
+    onStatus(status) {
+      vipSessionState = status.state;
+      appliedDiscount = status.allowed
+        ? status.discount
+        : null;
+
+      const messages = {
+        CHECKING: "Checking VIP authorization...",
+        RESERVED: "Checkout already in progress. Your invitation is reserved.",
+        EXPIRED: "Your VIP invitation has expired.",
+        DISABLED: "Your VIP invitation is unavailable.",
+        CONSUMED: "Your VIP invitation has already been used.",
+        CLOSED: "VIP shopping is currently closed.",
+        GUEST: "Enter your TRAVEL invitation code.",
+        UNAVAILABLE: "VIP authorization is temporarily unavailable."
+      };
+
+      document.getElementById("discountMessage").textContent =
+        status.allowed
+          ? `${status.discount.discount_percent}% off. FREE DELIVERY. ALL SALES FINAL.`
+          : messages[status.state] || "Shopping access locked.";
+
+      refreshDiscount();
+    }
+  });
+
+  vipBridge.start();
 }
-initializeShop();
+
+
+initializeDeliveryForm();
+initializePolicyAcceptance();
+initializeOrderReview();
+initializeSecurePayment();
+initializeCustomerRecovery();
+
+window.addEventListener("storage",()=>{
+    syncSecurePaymentButton();
+});
+
+window.addEventListener("pageshow",()=>{
+    syncSecurePaymentButton();
+});
+
+window.addEventListener("focus",()=>{
+    syncSecurePaymentButton();
+});
+
+window.addEventListener("pagehide",()=>{
+    invalidateOrderReview();
+});
+
+initializeShop().catch(() => {
+  vipBridge?.stop();
+  lockCatalog();
+});
 
 </script>
 

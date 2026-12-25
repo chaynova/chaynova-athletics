@@ -1,3 +1,4 @@
+import { VIP_OPENING, vipOpeningStatus } from "../lib/vip-opening.mjs";
 
 /*
  * CHAYNOVA ATHLETICS
@@ -34,7 +35,10 @@ export function localDate(timezone) {
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
-export async function getPurchasingState(env) {
+// Default reader always uses the hardcoded readiness lock. Explicit construction
+// with a different readiness value is reserved for isolated regression tests.
+export function createPurchasingStateReader({checkoutReady=CHECKOUT_READY}={}) {
+ return async function getPurchasingState(env) {
   try {
     if (!env.CHAYNOVA_DB) {
       throw new Error("Database unavailable.");
@@ -72,18 +76,23 @@ export async function getPurchasingState(env) {
 
     const today = localDate(settings.timezone);
 
-    const purchasingEnabled =
+    const checkoutEligible =
       mode === "LIVE" &&
       settings.launch_approved === 1 &&
-      CHECKOUT_READY === true;
+      settings.timezone === VIP_OPENING.timezone &&
+      settings.final_sale_enabled === 1 &&
+      settings.grand_opening_enabled === 0 &&
+      checkoutReady === true;
 
-    const promotionActive =
-      purchasingEnabled &&
-      settings.grand_opening_enabled === 1 &&
-      Boolean(settings.grand_opening_start) &&
-      Boolean(settings.grand_opening_end) &&
-      today >= settings.grand_opening_start &&
-      today <= settings.grand_opening_end;
+    const vipOpening = vipOpeningStatus(
+      checkoutEligible
+    );
+
+    const purchasingEnabled =
+      checkoutEligible &&
+      vipOpening.active === true;
+
+    const promotionActive = vipOpening.active;
 
     let message;
 
@@ -112,6 +121,7 @@ export async function getPurchasingState(env) {
       store_mode: mode,
       purchasing_enabled: purchasingEnabled,
       promotion_active: promotionActive,
+      vip_soft_opening: vipOpening,
       message
     };
 
@@ -128,10 +138,14 @@ export async function getPurchasingState(env) {
         "Our store is temporarily unavailable. Please try again later."
     };
   }
+ };
 }
 
-export async function requirePurchasing(env) {
-  const state = await getPurchasingState(env);
+export const getPurchasingState=createPurchasingStateReader();
+
+export function createPurchasingGuard({readState=getPurchasingState}={}) {
+ return async function requirePurchasing(env) {
+  const state = await readState(env);
 
   if (!state.available) {
     return {
@@ -164,7 +178,9 @@ export async function requirePurchasing(env) {
     state,
     response: null
   };
+ };
 }
+export const requirePurchasing=createPurchasingGuard();
 
 export async function requirePromotion(env) {
   const guard = await requirePurchasing(env);

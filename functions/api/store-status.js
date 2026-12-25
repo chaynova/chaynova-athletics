@@ -1,3 +1,5 @@
+import { publicCheckoutState } from "../lib/public-checkout-state.mjs";
+import { vipOpeningStatus } from "../lib/vip-opening.mjs";
 import {
   getCatalogVisibility,
   CATALOG_MODE
@@ -24,6 +26,7 @@ function unavailable() {
     catalog_visible: false,
     public_catalog_preview_enabled: false,
     purchasing_enabled: false,
+    payment_mode: null,
     promotion_active: false,
     message: "Our store is temporarily unavailable.",
     grand_opening: {
@@ -51,7 +54,8 @@ function localDate(timezone) {
   return `${values.year}-${values.month}-${values.day}`;
 }
 
-export async function onRequest(context) {
+export function createStoreStatusHandler({checkoutState=publicCheckoutState}={}){
+ return async function onRequest(context) {
   const { request, env } = context;
 
   if (request.method !== "GET") {
@@ -131,26 +135,24 @@ export async function onRequest(context) {
       return unavailable();
     }
 
-    // Checkout remains intentionally locked.
-    const checkoutReady = false;
-
-    const purchasingEnabled =
-      settings.store_mode === "LIVE" &&
-      settings.launch_approved === 1 &&
-      checkoutReady;
+    const publicState=await checkoutState(env);
+    const checkoutEligible=settings.store_mode==="LIVE" &&
+      settings.launch_approved===1 && publicState.purchasing_enabled===true;
 
     const today = localDate(
       settings.timezone || "America/New_York"
     );
 
-    const promotionActive = Boolean(
-      purchasingEnabled &&
-      settings.grand_opening_enabled === 1 &&
-      settings.grand_opening_start &&
-      settings.grand_opening_end &&
-      today >= settings.grand_opening_start &&
-      today <= settings.grand_opening_end
+    const vipOpening = vipOpeningStatus(
+      checkoutEligible
     );
+
+    const purchasingEnabled =
+      checkoutEligible &&
+      vipOpening.active === true;
+
+    const promotionActive =
+      vipOpening.active === true;
 
     let message;
 
@@ -189,20 +191,16 @@ export async function onRequest(context) {
         visibility.preview,
 
       purchasing_enabled: purchasingEnabled,
+      payment_mode: purchasingEnabled?publicState.payment_mode:null,
       promotion_active: promotionActive,
+      vip_soft_opening: vipOpening,
       message,
 
       grand_opening: {
-        active: promotionActive,
-        start_date: promotionActive
-          ? settings.grand_opening_start
-          : null,
-        end_date: promotionActive
-          ? settings.grand_opening_end
-          : null,
-        public_discount_percent: promotionActive
-          ? settings.public_discount_percent
-          : 0,
+        active: false,
+        start_date: null,
+        end_date: null,
+        public_discount_percent: 0,
         final_sale:
           settings.final_sale_enabled === 1
       }
@@ -213,3 +211,6 @@ export async function onRequest(context) {
     return unavailable();
   }
 }
+
+}
+export const onRequest=createStoreStatusHandler();

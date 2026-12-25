@@ -308,7 +308,7 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
         <div>
             <h1>Master Control Center</h1>
             <p class="muted">
-                <span id="openingSummary">Grand Opening: settings not loaded</span>
+                <span id="openingSummary">Private VIP Soft Opening: settings not loaded</span>
             </p>
         </div>
 
@@ -340,14 +340,14 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
             <p class="muted">Checkout and payment enforcement must be completed first. This page cannot launch the store.</p>
           </div>
           <form id="promotionForm">
-            <h3>Grand Opening</h3>
+            <h3>Private VIP Soft Opening</h3>
             <label for="promotionStart">Start date (New York)</label><input id="promotionStart" type="date" required>
             <label for="promotionEnd">End date (inclusive)</label><input id="promotionEnd" type="date" required>
             <label for="publicDiscount">Public discount (%)</label><input id="publicDiscount" type="number" min="0" max="99.99" step="0.01" required>
             <label for="privateDiscount">PRIVATE discount (%)</label><input id="privateDiscount" type="number" min="0" max="99.99" step="0.01" required>
             <label for="travelDiscount">TRAVEL discount (%)</label><input id="travelDiscount" type="number" min="0" max="99.99" step="0.01" required>
             <label><input id="promotionEnabled" type="checkbox" style="width:auto"> Enable promotion configuration</label>
-            <p class="muted">All sales final during Grand Opening, subject to required refunds and approved exceptions. New VIP codes use the saved promotion dates and discount percentages. Existing codes retain their original terms. Checkout remains locked.</p>
+            <p class="muted">ALL SALES FINAL, subject to legally required refunds and approved exceptions. Phase 1: December 26, 2026 at noon EST through January 6, 2027 at 11:59 PM EST. TRAVEL only. Standard discount 66.33%. Free customer delivery. Administrator selects personal delivery or manual USPS. Checkout activation requires separate approval.</p>
             <button class="primary" type="submit">Save Promotion Settings</button>
           </form>
         </div>
@@ -449,7 +449,12 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
                        placeholder="Albany NY 12206">
 
                 <label>Discount Type</label>
-                <select id="discountType">
+                <p class="muted">
+        Standard TRAVEL: 66.33% off.
+        Custom discounts are available using the VIP command console.
+        Review merchandise costs before issuing a custom discount.
+    </p>
+    <select id="discountType">
                     <option value="P">
                         PRIVATE — settings not loaded
                     </option>
@@ -534,6 +539,58 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
 <img id="photoViewerImage" alt="Product photo" hidden>
 </dialog>
 <script>
+function installPhase1VIPControls(){
+    const select=document.getElementById("discountType");
+
+    if(select && select.options.length===2){
+        select.options[0].disabled=true;
+        select.options[1].selected=true;
+    }
+
+    if(document.getElementById("phase1-vip-guide"))return;
+
+    const panel=document.createElement("section");
+    panel.id="phase1-vip-guide";
+    panel.style.cssText=
+        "margin:16px 0;padding:16px;border:1px solid #888;border-radius:10px";
+
+    panel.innerHTML=`
+        <h2>Phase 1 — TRAVEL VIP</h2>
+        <p>December 26, 2026, noon EST through
+        January 6, 2027, 11:59 PM EST.</p>
+        <p>Standard: 66.33% off + free delivery.</p>
+        <p>Custom: administrator-selected discount + free delivery.</p>
+        <p>9-character, single-use codes. ALL SALES FINAL.</p>
+        <p>Review inventory costs before issuing custom discounts.
+        Discounts may result in a merchandise loss.</p>
+        <h3>Command examples</h3>
+        <pre style="white-space:pre-wrap">VIP/T/name/phone
+VIP/T/CUSTOM/50/name/phone
+VIP/EXISTINGCODE/T
+VIP/EXISTINGCODE/T/CUSTOM/50
+VIP/HELP</pre>
+        <p>Replace example values with customer information.
+        Send invitations manually to consenting customers.</p>
+        <p>Choose personal delivery or manual USPS after payment.
+        Automated shipping and packaging are postponed to Phase 2.</p>
+    `;
+
+    const host=document.getElementById("dashboard");
+    if(!host)return;
+    host.prepend(panel);
+}
+
+if(document.readyState==="loading"){
+    document.addEventListener(
+        "DOMContentLoaded",
+        installPhase1VIPControls,
+        {once:true}
+    );
+}else{
+    installPhase1VIPControls();
+}
+
+
 "use strict";
 
 const $ = id => document.getElementById(id);
@@ -543,6 +600,284 @@ let sessionVersion = 0;
 let busy = false;
 
 const API = "/api/admin/vip";
+
+
+function installPhase1OrderPanel(){
+
+    if(document.getElementById("phase1-order-panel")){
+        return;
+    }
+
+    const panel=document.createElement("section");
+    panel.id="phase1-order-panel";
+
+    panel.style.cssText=
+        "margin:20px 0;padding:18px;"+
+        "border:1px solid #888;border-radius:10px;";
+
+    panel.innerHTML=`
+        <h2>Order Management</h2>
+        <p>Phase 1 — Manual fulfillment</p>
+        <p>Customer delivery is free.
+        Select personal delivery or manual USPS
+        after payment completion.</p>
+
+        <label for="phase1-order-id">Order ID</label>
+        <input id="phase1-order-id"
+               type="text"
+               maxlength="128"
+               autocomplete="off">
+
+        <label for="phase1-tracking">USPS tracking</label>
+        <input id="phase1-tracking"
+               type="text"
+               maxlength="40"
+               autocomplete="off">
+
+        <div style="display:flex;flex-wrap:wrap;
+                    gap:8px;margin:12px 0">
+
+            <button type="button"
+                    data-order-action="LIST">
+                List orders
+            </button>
+
+            <button type="button"
+                    data-order-action="INFO">
+                Order details
+            </button>
+
+            <button type="button"
+                    data-order-action="DIRECT">
+                Personal delivery
+            </button>
+
+            <button type="button"
+                    data-order-action="USPS">
+                Manual USPS
+            </button>
+
+            <button type="button"
+                    data-order-action="PROCESS">
+                Mark processing
+            </button>
+
+            <button type="button"
+                    data-order-action="SHIP">
+                Record shipment
+            </button>
+
+            <button type="button"
+                    data-order-action="DELIVERED">
+                Mark delivered
+            </button>
+
+            <button type="button"
+                    data-order-action="HELP">
+                Order help
+            </button>
+        </div>
+
+        <button type="button" id="phase1-order-clear">
+            Clear customer details
+        </button>
+
+        <p id="phase1-order-status"
+           role="status"
+           aria-live="polite"></p>
+
+        <pre id="phase1-order-result"
+             style="white-space:pre-wrap;
+                    overflow-wrap:anywhere"></pre>
+    `;
+
+    const host=document.getElementById("dashboard");
+    if(!host)return;
+
+    host.appendChild(panel);
+
+    const idInput=panel.querySelector("#phase1-order-id");
+    const trackingInput=panel.querySelector("#phase1-tracking");
+    const status=panel.querySelector("#phase1-order-status");
+    const output=panel.querySelector("#phase1-order-result");
+
+    const buttons=Array.from(
+        panel.querySelectorAll("[data-order-action]")
+    );
+
+    let busy=false;
+    let generation=0;
+
+    panel.addEventListener("phase1-clear",()=>{
+            generation++;
+            output.textContent="";
+            status.textContent="Customer details cleared.";
+            idInput.value="";
+            trackingInput.value="";
+        });
+
+    panel.querySelector("#phase1-order-clear")
+        .addEventListener("click",()=>{
+            panel.dispatchEvent(new Event("phase1-clear"));
+        });
+
+    for(const button of buttons){
+
+        button.addEventListener("click",async()=>{
+
+            if(busy)return;
+
+            const action=button.dataset.orderAction;
+
+            if(![
+                "LIST","INFO","DIRECT","USPS",
+                "PROCESS","SHIP","DELIVERED","HELP"
+            ].includes(action)){
+                return;
+            }
+
+            let command="ORDER/"+action;
+
+            const id=idInput.value.trim();
+
+            if(!["LIST","HELP"].includes(action)){
+
+                if(!/^[A-Za-z0-9_-]{1,128}$/.test(id)){
+                    status.textContent="Enter a valid order ID.";
+                    return;
+                }
+
+                command+="/"+id;
+            }
+
+            if(action==="SHIP"){
+
+                const tracking=trackingInput.value
+                    .trim().toUpperCase();
+
+                if(!/^[A-Z0-9]{10,40}$/.test(tracking)){
+                    status.textContent="Enter a valid tracking number.";
+                    return;
+                }
+
+                command+="/"+tracking;
+            }
+
+            if(!["LIST","INFO","HELP"].includes(action)){
+
+                if(!window.confirm(
+                    "Confirm "+action+" for order "+id+"?"
+                )){
+                    return;
+                }
+            }
+
+            busy=true;
+
+            const requestGeneration=++generation;
+
+            buttons.forEach(b=>b.disabled=true);
+
+            status.textContent="Processing...";
+            output.textContent="";
+
+            try{
+
+                const result=await api(command);
+
+                if(requestGeneration===generation){
+
+                    if(!result || result.status!=="success"){
+                        throw Error("Order command rejected");
+                    }
+
+                    output.textContent=JSON.stringify(
+                        result,null,2
+                    );
+
+                    status.textContent="Order command completed.";
+                }
+
+            }catch(error){
+
+                if(requestGeneration===generation){
+                    status.textContent=
+                        "Order command failed. Check administrator access and order status.";
+                }
+
+            }finally{
+
+                busy=false;
+
+                buttons.forEach(b=>b.disabled=false);
+            }
+        });
+    }
+}
+
+if(document.readyState==="loading"){
+    document.addEventListener(
+        "DOMContentLoaded",
+        installPhase1OrderPanel,
+        {once:true}
+    );
+}else{
+    installPhase1OrderPanel();
+}
+
+
+function installPhase1PromotionControls(){
+    const form=document.getElementById("promotionForm");
+    if(!form || document.getElementById("phase1-promotion-guard"))return;
+
+    const note=document.createElement("p");
+    note.id="phase1-promotion-guard";
+    note.textContent=
+        "Phase 1: December 26, 2026 at noon through January 6, 2027 at 11:59 PM Eastern. "+
+        "Public and PRIVATE promotions are disabled. "+
+        "Standard TRAVEL discount is 66.33%. "+
+        "Custom discounts remain available through individual VIP commands.";
+
+    form.prepend(note);
+
+    const approved={
+        promotionStart:"2026-12-26",
+        promotionEnd:"2027-01-06",
+        publicDiscount:"0",
+        privateDiscount:"0",
+        travelDiscount:"66.33"
+    };
+
+    const apply=()=>{
+        for(const [id,value] of Object.entries(approved)){
+            const input=document.getElementById(id);
+            if(input){
+                input.value=value;
+                input.readOnly=true;
+            }
+        }
+
+        const enabled=document.getElementById("promotionEnabled");
+        if(enabled){
+            enabled.checked=false;
+            enabled.disabled=true;
+        }
+    };
+
+    apply();
+
+    form.addEventListener("submit",apply,true);
+}
+
+if(document.readyState==="loading"){
+    document.addEventListener(
+        "DOMContentLoaded",
+        installPhase1PromotionControls,
+        {once:true}
+    );
+}else{
+    installPhase1PromotionControls();
+}
 
 async function api(command) {
     const version = sessionVersion;
@@ -587,6 +922,9 @@ function notify(message, error = false) {
 }
 
 function logout() {
+    document.getElementById("phase1-order-panel")
+        ?.dispatchEvent(new Event("phase1-clear"));
+
     sessionVersion++;
     resetInventory();
     resetPackages();
@@ -603,7 +941,7 @@ function logout() {
     $("storeMode").textContent = "UNKNOWN";
     renderModeBanner(null);
     $("approvalStatus").textContent = "";
-    $("openingSummary").textContent = "Grand Opening: settings not loaded";
+    $("openingSummary").textContent = "Private VIP Soft Opening: settings not loaded";
     $("settingsStatus").textContent = "Settings not loaded.";
 
     $("dashboard").hidden = true;
@@ -683,19 +1021,19 @@ function showInvitation(message) {
 
 function invitationFor(row) {
     const shipping = row.type === "TRAVEL"
-        ? "Free CHAYNOVA delivery in eligible areas."
+        ? "Free delivery arranged by CHAYNOVA through personal delivery or USPS."
         : "USPS shipping charges apply.";
 
     return [
         "Hi " + row.full_name + "!",
-        "CHAYNOVA ATHLETICS invites you to our Grand Opening.",
+        "CHAYNOVA ATHLETICS invites you to our Private VIP Soft Opening.",
         "Enjoy " + row.discount_percent + "% OFF merchandise.",
         shipping,
         "Your exclusive code: " + row.code,
         "Shop: https://chaynova.com/shop.html",
         "Validity: " + codeValidity(row),
-        "ALL SALES FINAL during Grand Opening, subject to required refunds and approved exceptions.",
-        "Phone verification required at checkout.",
+        "ALL SALES FINAL during the Private VIP Soft Opening, subject to required refunds and approved exceptions.",
+        "Provide accurate customer contact and delivery information at checkout.",
         "Reply STOP to opt out."
     ].join("\n");
 }
@@ -769,8 +1107,8 @@ function renderCustomers(rows) {
         }
 
         card.append(
-            makeButton("New PRIVATE", () =>
-                run(() => execute("VIP/" + customer.code + "/P"))
+            makeButton("PRIVATE disabled", () =>
+                notify("PRIVATE creation is disabled during Phase 1.", true)
             ),
             makeButton("New TRAVEL", () =>
                 run(() => execute("VIP/" + customer.code + "/T"))
@@ -825,6 +1163,23 @@ function renderCustomers(rows) {
                 }),
 
                 makeButton("Invitation", () => {
+                    if(row.type !== "TRAVEL"){
+                        notify("PRIVATE invitations are disabled.", true);
+                        return;
+                    }
+                    const start=Date.parse(row.starts_at);
+                    const end=Date.parse(row.expires_at);
+                    if(!Number.isFinite(start) ||
+                       !Number.isFinite(end) ||
+                       start<Date.parse("2026-12-26T17:00:00Z") ||
+                       end>Date.parse("2027-01-07T05:00:00Z") ||
+                       start>=end || end<=Date.now() ||
+                       Number(row.active)!==1 ||
+                       Number(row.customer_active)!==1 ||
+                       Number(row.used_count)>=Number(row.max_uses)){
+                        notify("Code is not eligible for a Phase 1 invitation.",true);
+                        return;
+                    }
                     showInvitation(invitationFor(row));
                 }),
 
@@ -876,10 +1231,50 @@ async function execute(command, reload = true) {
     $("commandOutput").textContent =
         JSON.stringify(data, null, 2);
 
-    notify(data.message || "Command completed successfully.");
+    const costReview=data.cost_review;
+
+    if(costReview && costReview.warning_required===true){
+
+        const below=Array.isArray(costReview.below_cost)
+            ? costReview.below_cost.length : 0;
+
+        const unknown=Array.isArray(costReview.unknown_cost)
+            ? costReview.unknown_cost.length : 0;
+
+        notify(
+            "VIP code created. COST WARNING: "+
+            below+" variant(s) below landed cost; "+
+            unknown+" variant(s) with unknown cost. "+
+            (costReview.checked_variants===0
+                ? "No available inventory reviewed. "
+                : "")+
+            "Review the command results before sending the invitation. "+
+            "Delivery and payment fees are excluded.",
+            true
+        );
+
+    }else{
+        notify(data.message || "Command completed successfully.");
+    }
 
     if (data.invitation_preview) {
-        showInvitation(data.invitation_preview);
+
+        if(costReview && costReview.warning_required===true){
+
+            $("invitationText").value="";
+            $("invitationPanel").hidden=true;
+
+            if(window.confirm(
+                "This VIP discount has a merchandise cost warning. "+
+                "The code has already been created. "+
+                "Continue to the invitation preview?"
+            )){
+                showInvitation(data.invitation_preview);
+            }
+
+        }else{
+            showInvitation(data.invitation_preview);
+        }
     }
 
     if (reload) {
@@ -941,7 +1336,7 @@ $("registerForm").addEventListener("submit", event => {
         }
 
         const command =
-            "VIP/" + $("discountType").value + "/" + fields.join("/");
+            "VIP/T/" + fields.join("/");
 
         await execute(command);
 
@@ -996,6 +1391,21 @@ $("helpButton").addEventListener("click", () =>
     run(() => execute("VIP/HELP", false))
 );
 
+const deliveryHelpButton = document.createElement("button");
+deliveryHelpButton.type = "button";
+deliveryHelpButton.id = "deliveryHelpButton";
+deliveryHelpButton.textContent = "Delivery Help";
+deliveryHelpButton.className = $("helpButton").className;
+
+$("helpButton").insertAdjacentElement(
+    "afterend", deliveryHelpButton
+);
+
+deliveryHelpButton.addEventListener("click", () =>
+    run(() => execute("DELIVERY/HELP", false))
+);
+
+
 $("copyInvitation").addEventListener("click", async () => {
     try {
         await navigator.clipboard.writeText($("invitationText").value);
@@ -1046,8 +1456,10 @@ function updatePromotionLabels(s) {
             ? String(Number(n.toFixed(2))) + "% OFF"
             : "settings not loaded";
     };
-    select.options[0].textContent = "PRIVATE — " + percent("private_discount_percent") + (s ? " + USPS" : "");
-    select.options[1].textContent = "TRAVEL — " + percent("travel_discount_percent") + (s ? " + Free Eligible Delivery" : "");
+    select.options[0].textContent = "PRIVATE — disabled during Phase 1";
+    select.options[0].disabled = true;
+    select.options[1].selected = true;
+    select.options[1].textContent = "TRAVEL — 66.33% + Free Delivery";
 }
 function renderModeBanner(s) {
     const mode = ["PREPARATION", "MAINTENANCE", "LIVE"].includes(s?.store_mode) ? s.store_mode : "UNKNOWN";
@@ -1070,7 +1482,7 @@ function renderSettings(s) {
     $("privateDiscount").value = s.private_discount_percent;
     $("travelDiscount").value = s.travel_discount_percent;
     $("promotionEnabled").checked = Number(s.grand_opening_enabled) === 1;
-    $("openingSummary").textContent = "Grand Opening: " + (s.grand_opening_start && s.grand_opening_end ? s.grand_opening_start + " to " + s.grand_opening_end : "Not scheduled") + (Number(s.grand_opening_enabled) === 1 ? " (configured enabled)" : " (disabled)");
+    $("openingSummary").textContent = "Private VIP Soft Opening: " + (s.grand_opening_start && s.grand_opening_end ? s.grand_opening_start + " to " + s.grand_opening_end : "Not scheduled") + (Number(s.grand_opening_enabled) === 1 ? " (configured enabled)" : " (disabled)");
     updatePromotionLabels(s);
     $("openingSummary").textContent += " | Public: " + s.public_discount_percent + "% | PRIVATE: " + s.private_discount_percent + "% | TRAVEL: " + s.travel_discount_percent + "%";
     $("settingsStatus").textContent = "Settings loaded. Launch remains locked.";
@@ -1082,7 +1494,7 @@ async function loadSettings() {
     pricingSettings = null;
     refreshPricingPreviews();
     updatePromotionLabels(null);
-    $("openingSummary").textContent = "Grand Opening: settings not loaded";
+    $("openingSummary").textContent = "Private VIP Soft Opening: settings not loaded";
     $("settingsStatus").textContent = "Loading settings...";
     try {
         renderSettings(await settingsApi());
@@ -1612,6 +2024,579 @@ $('pvNone').onclick=()=>pvChange({action:'REVOKE_ALL',confirm:true},'Emergency s
 pvControls();
 
 window.addEventListener("pagehide", logout);
+
+
+
+/* CHAYNOVA FIT ADMIN INTERFACE */
+function installFitPanel(){
+    if(document.getElementById("chaynova-fit-panel")){
+        return;
+    }
+
+    const panel=document.createElement("section");
+    panel.id="chaynova-fit-panel";
+    panel.setAttribute(
+        "aria-label","Package Fit Certification"
+    );
+
+    Object.assign(panel.style,{
+        border:"1px solid #a0a0a0",
+        borderRadius:"12px",
+        padding:"16px",
+        margin:"16px 0",
+        maxWidth:"100%",
+        boxSizing:"border-box"
+    });
+
+    // All markup below is static.
+    // Database responses are displayed with textContent.
+    panel.innerHTML=`
+        <h2>Package Fit Certification</h2>
+
+        <p>
+            Administrator only. Physically test the exact
+            merchandise combination before certification.
+        </p>
+
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+            <button type="button" data-fit="help">
+                FIT Help
+            </button>
+            <button type="button" data-fit="list">
+                Certifications
+            </button>
+        </div>
+
+        <div style="display:grid;gap:8px;margin-top:12px">
+            <label for="fit-package-id">Package ID</label>
+            <input id="fit-package-id"
+                type="text"
+                inputmode="numeric"
+                maxlength="15"
+                autocomplete="off">
+
+            <label for="fit-cart">
+                Merchandise: variant ID and quantity
+            </label>
+            <input id="fit-cart"
+                type="text"
+                maxlength="600"
+                placeholder="101:2,102:1"
+                autocomplete="off">
+
+            <button type="button" data-fit="preview">
+                Preview Fit
+            </button>
+
+            <label for="fit-digest">
+                Current specification digest
+            </label>
+            <input id="fit-digest"
+                type="text"
+                readonly
+                autocomplete="off">
+
+            <label>
+                <input id="fit-confirm" type="checkbox">
+                I physically tested this exact merchandise
+                combination in this package.
+            </label>
+
+            <button type="button"
+                data-fit="certify" disabled>
+                Certify Package
+            </button>
+
+            <hr>
+
+            <label for="fit-variant-id">
+                Product variant ID
+            </label>
+            <input id="fit-variant-id"
+                type="text"
+                inputmode="numeric"
+                maxlength="15"
+                autocomplete="off">
+
+            <button type="button" data-fit="revision">
+                Create Product Revision
+            </button>
+
+            <hr>
+
+            <label for="fit-certification-id">
+                Certification ID
+            </label>
+            <input id="fit-certification-id"
+                type="text"
+                inputmode="numeric"
+                maxlength="15"
+                autocomplete="off">
+
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+                <button type="button" data-fit="info">
+                    Certification Info
+                </button>
+                <button type="button" data-fit="revoke">
+                    Revoke Certification
+                </button>
+            </div>
+        </div>
+
+        <p id="fit-status" role="status"
+            aria-live="polite"></p>
+
+        <pre id="fit-output"
+            style="white-space:pre-wrap;overflow-wrap:anywhere;
+            max-height:420px;overflow:auto"></pre>
+    `;
+
+    const field=id=>panel.querySelector("#"+id);
+    const button=action=>panel.querySelector(
+        '[data-fit="'+action+'"]'
+    );
+
+    const packageField=field("fit-package-id");
+    const cartField=field("fit-cart");
+    const digestField=field("fit-digest");
+    const confirmation=field("fit-confirm");
+    const output=field("fit-output");
+    const status=field("fit-status");
+
+    let preview=null;
+    let busy=false;
+    let generation=0;
+
+    function validId(value){
+        const clean=String(value).trim();
+
+        if(!/^[1-9][0-9]{0,14}$/.test(clean)){
+            throw Error("Enter a valid positive identifier.");
+        }
+
+        return clean;
+    }
+
+    function validCart(value){
+        const clean=String(value).trim();
+
+        if(!clean||clean.length>600){
+            throw Error("Enter a merchandise combination.");
+        }
+
+        let quantity=0;
+
+        const entries=clean.split(",").map(entry=>{
+            const pair=entry.trim().split(":");
+
+            if(pair.length!==2){
+                throw Error("Use variant_id:quantity.");
+            }
+
+            const variant=validId(pair[0]);
+            const count=validId(pair[1]);
+
+            quantity+=Number(count);
+
+            if(quantity>100){
+                throw Error("Maximum 100 merchandise units.");
+            }
+
+            return variant+":"+count;
+        });
+
+        return entries.join(",");
+    }
+
+    function refreshButtons(){
+        for(const b of panel.querySelectorAll(
+            "button[data-fit]"
+        )){
+            b.disabled=busy;
+        }
+
+        button("certify").disabled=(
+            busy||!preview||!confirmation.checked
+        );
+    }
+
+    function invalidatePreview(){
+        generation++;
+        preview=null;
+        digestField.value="";
+        confirmation.checked=false;
+        refreshButtons();
+    }
+
+    packageField.addEventListener(
+        "input",invalidatePreview
+    );
+
+    cartField.addEventListener(
+        "input",invalidatePreview
+    );
+
+    confirmation.addEventListener(
+        "change",refreshButtons
+    );
+
+    async function request(command){
+        const result=await api(command);
+
+        if(!result||result.status!=="success"){
+            throw Error("FIT request rejected.");
+        }
+
+        output.textContent=JSON.stringify(
+            result,null,2
+        );
+
+        return result;
+    }
+
+    async function perform(action){
+        if(busy)return;
+
+        busy=true;
+        refreshButtons();
+        status.textContent="Processing FIT request...";
+
+        try{
+            if(action==="help"){
+                await request("FIT/HELP");
+
+            }else if(action==="list"){
+                await request("FIT/LIST");
+
+            }else if(action==="info"){
+                await request(
+                    "FIT/INFO/"+
+                    validId(
+                        field("fit-certification-id").value
+                    )
+                );
+
+            }else if(action==="preview"){
+                invalidatePreview();
+
+                const packageId=validId(packageField.value);
+                const cart=validCart(cartField.value);
+                const version=generation;
+
+                const result=await request(
+                    "FIT/PREVIEW/"+packageId+"/"+cart
+                );
+
+                if(version!==generation){
+                    throw Error(
+                        "Inputs changed. Preview again."
+                    );
+                }
+
+                if(!/^[a-f0-9]{64}$/.test(
+                    result.specification_digest||""
+                )){
+                    throw Error("Invalid preview digest.");
+                }
+
+                if(result.preview_only!==true||
+                   result.physical_fit_confirmed!==false){
+                    throw Error("Invalid preview response.");
+                }
+
+                preview=Object.freeze({
+                    packageId,
+                    cart,
+                    digest:result.specification_digest
+                });
+
+                digestField.value=preview.digest;
+
+            }else if(action==="certify"){
+                if(!preview||!confirmation.checked){
+                    throw Error(
+                        "Physical fit confirmation required."
+                    );
+                }
+
+                const current=preview;
+
+                if(
+                    validId(packageField.value)!==
+                        current.packageId||
+                    validCart(cartField.value)!==
+                        current.cart
+                ){
+                    invalidatePreview();
+                    throw Error("Preview again.");
+                }
+
+                if(!window.confirm(
+                    "Record this physically tested package "+
+                    "and merchandise combination?"
+                )){
+                    status.textContent="Certification cancelled.";
+                    return;
+                }
+
+                // Require a fresh preview for every attempt.
+                invalidatePreview();
+
+                await request(
+                    "FIT/CERTIFY/"+
+                    current.packageId+"/"+
+                    current.cart+"/"+
+                    current.digest+"/CONFIRM"
+                );
+
+            }else if(action==="revision"){
+                const variant=validId(
+                    field("fit-variant-id").value
+                );
+
+                if(!window.confirm(
+                    "Create a new fit revision? Previous "+
+                    "certifications for this variant "+
+                    "will no longer match."
+                )){
+                    status.textContent="Revision cancelled.";
+                    return;
+                }
+
+                invalidatePreview();
+
+                await request(
+                    "FIT/REVISION/"+variant+"/CONFIRM"
+                );
+
+            }else if(action==="revoke"){
+                const certification=validId(
+                    field("fit-certification-id").value
+                );
+
+                if(!window.confirm(
+                    "Permanently revoke this certification?"
+                )){
+                    status.textContent="Revocation cancelled.";
+                    return;
+                }
+
+                invalidatePreview();
+
+                await request(
+                    "FIT/REVOKE/"+
+                    certification+"/CONFIRM"
+                );
+
+            }else{
+                throw Error("Unknown FIT action.");
+            }
+
+            status.textContent="FIT request completed.";
+
+        }catch(error){
+            status.textContent=String(
+                error?.message||"FIT request failed."
+            );
+
+            if(action==="preview"||action==="certify"){
+                invalidatePreview();
+            }
+
+        }finally{
+            busy=false;
+            refreshButtons();
+        }
+    }
+
+    for(const b of panel.querySelectorAll(
+        "button[data-fit]"
+    )){
+        b.addEventListener(
+            "click",()=>perform(b.dataset.fit)
+        );
+    }
+
+    const existingButton=[...document.querySelectorAll(
+        "button"
+    )].find(b=>b.textContent.trim()==="Delivery Help");
+
+    const anchor=existingButton?.parentElement;
+
+    if(anchor&&anchor.parentElement){
+        anchor.insertAdjacentElement("afterend",panel);
+    }else{
+        const container=document.querySelector("main")
+            ||document.body;
+
+        container.appendChild(panel);
+    }
+
+    refreshButtons();
+}
+
+if(document.readyState==="loading"){
+    document.addEventListener(
+        "DOMContentLoaded",installFitPanel,{once:true}
+    );
+}else{
+    installFitPanel();
+}
+/* END CHAYNOVA FIT ADMIN INTERFACE */
+
+</script>
+
+
+<script type="module">
+import {
+    buildOrderDocument
+} from "./order-print-documents.mjs";
+
+function installOrderPrinting(){
+
+    if(document.getElementById("phase1-print-controls"))return;
+
+    const host=document.getElementById("phase1-order-panel");
+    if(!host){
+        if(document.readyState==="loading"){
+            document.addEventListener(
+                "DOMContentLoaded",
+                installOrderPrinting,
+                {once:true}
+            );
+        }
+        return;
+    }
+
+    const panel=document.createElement("section");
+    panel.id="phase1-print-controls";
+
+    const title=document.createElement("h3");
+    title.textContent="Printable Order Documents";
+    panel.append(title);
+
+    const input=document.createElement("input");
+    input.placeholder="Completed order ID";
+    input.autocomplete="off";
+    input.setAttribute("aria-label","Completed order ID");
+    panel.append(input);
+
+    const status=document.createElement("p");
+    status.setAttribute("role","status");
+
+    let generation=0;
+
+    const clear=()=>{
+        generation++;
+        input.value="";
+        status.textContent="";
+    };
+
+    host.addEventListener("phase1-clear",clear);
+
+    for(const [kind,label] of [
+        ["PICK","Print Pick List"],
+        ["PACK","Print Packing Slip"],
+        ["DELIVERY","Print Delivery Sheet"]
+    ]){
+
+        const button=document.createElement("button");
+        button.type="button";
+        button.textContent=label;
+
+        button.addEventListener("click",async()=>{
+
+            const id=input.value.trim();
+
+            if(!/^[A-Za-z0-9_-]{1,128}$/.test(id)){
+                status.textContent="Enter a valid order ID.";
+                return;
+            }
+
+            const popup=window.open(
+                "about:blank","_blank",
+                "width=720,height=800"
+            );
+
+            if(!popup){
+                status.textContent="Allow popups to print.";
+                return;
+            }
+
+            popup.opener=null;
+
+            const requestGeneration=++generation;
+            button.disabled=true;
+
+            try{
+
+                if(typeof api!=="function"){
+                    throw Error("Administrator API unavailable");
+                }
+
+                const data=await api("ORDER/INFO/"+id);
+
+                if(requestGeneration!==generation){
+                    popup.close();
+                    return;
+                }
+
+                const documentText=buildOrderDocument(
+                    data,kind
+                );
+
+                const doc=popup.document;
+                doc.title="CHAYNOVA Order Document";
+
+                const pre=doc.createElement("pre");
+                pre.style.cssText=
+                    "font:14px Arial,sans-serif;"+
+                    "white-space:pre-wrap;"+
+                    "overflow-wrap:anywhere;padding:24px";
+
+                pre.textContent=documentText;
+
+                doc.body.replaceChildren(pre);
+
+                popup.focus();
+                popup.print();
+                popup.close();
+
+                status.textContent="Print dialog opened.";
+
+            }catch(error){
+                popup.close();
+                status.textContent=
+                    "Unable to prepare order document.";
+            }finally{
+                button.disabled=false;
+            }
+        });
+
+        panel.append(button);
+    }
+
+    panel.append(status);
+    host.append(panel);
+}
+
+const phase1PrintObserver=new MutationObserver(()=>{
+    installOrderPrinting();
+    if(document.getElementById("phase1-print-controls")){
+        phase1PrintObserver.disconnect();
+    }
+});
+
+phase1PrintObserver.observe(document.documentElement,{
+    childList:true,
+    subtree:true
+});
+
+installOrderPrinting();
+
+if(document.getElementById("phase1-print-controls")){
+    phase1PrintObserver.disconnect();
+}
 </script>
 
 </body>

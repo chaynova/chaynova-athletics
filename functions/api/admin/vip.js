@@ -1,3 +1,19 @@
+import {createAdminNotificationHandler} from "../../lib/admin-notification-commands.mjs";
+import {reviewVipCost} from "../../lib/vip-cost-warning.mjs";
+import {VIP_OPENING} from "../../lib/vip-opening.mjs";
+import {createManualFulfillmentHandler} from "../../lib/admin-manual-fulfillment.mjs";
+import {createAdminFitCommandHandler} from "../../lib/admin-fit-commands.mjs";
+
+import {
+    createAdminDeliveryCommandHandler
+} from "../../lib/admin-delivery-commands.mjs";
+
+const handleDeliveryCommand =
+    createAdminDeliveryCommandHandler({
+        authorizeAdmin: async context =>
+            authenticate(context.request, context.env)
+    });
+
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -107,10 +123,19 @@ const SELECT_CODES = `
     ON d.customer_id = c.id
 `;
 
+function customTravelPercent(value) {
+  if (typeof value !== "string" ||
+      !/^\d{1,2}(?:\.\d{1,2})?$/.test(value)) {
+    return null;
+  }
+  const percent = Number(value);
+  return percent > 0 && percent < 100 ? percent : null;
+}
+
 const COMMANDS = [
-  "VIP/P/name/phone/email/address/city state zip",
+  "VIP/T/CUSTOM/percent/name/phone/email/address/city state zip",
+  "VIP/CODE/T/CUSTOM/percent",
   "VIP/T/name/phone/email/address/city state zip",
-  "VIP/CODE/P",
   "VIP/CODE/T",
   "VIP/CODE/INFO",
   "VIP/CODE/SEND",
@@ -149,6 +174,7 @@ function midnight(date) {
 }
 
 async function promotion(db, type) {
+  if (type !== "TRAVEL") return null;
   const settings = await db.prepare(`
     SELECT timezone, grand_opening_start, grand_opening_end,
            private_discount_percent, travel_discount_percent
@@ -157,9 +183,18 @@ async function promotion(db, type) {
   if (!settings || settings.timezone !== ZONE) return null;
   const start = dateValue(settings.grand_opening_start);
   const end = dateValue(settings.grand_opening_end);
-  const percent = type === "TRAVEL" ? settings.travel_discount_percent : settings.private_discount_percent;
+  const percent = type === "TRAVEL" ? 66.33 : settings.private_discount_percent;
   if (!start || !end || +end < +start || !Number.isFinite(percent) || percent <= 0 || percent > 100) return null;
-  const startsAt = midnight(start);
+  if (
+    settings.grand_opening_start !== VIP_OPENING.start_date ||
+    settings.grand_opening_end !== VIP_OPENING.end_date ||
+    VIP_OPENING.start_time !== "12:00" ||
+    VIP_OPENING.end_time !== "23:59"
+  ) return null;
+
+  const startsAt = new Date(
+    Date.parse(midnight(start)) + 12 * 3600000
+  ).toISOString();
   const expiresAt = midnight(new Date(+end + 86400000));
   if (Date.now() >= Date.parse(expiresAt)) return null;
   return { percent, startsAt, expiresAt };
@@ -169,7 +204,8 @@ function displayDate(value, inclusiveEnd = false) {
   const timestamp = Date.parse(value);
   if (!Number.isFinite(timestamp)) return null;
   return new Intl.DateTimeFormat("en-US", {
-    timeZone: ZONE, month: "short", day: "numeric", year: "numeric"
+    timeZone: ZONE, month: "short", day: "numeric", year: "numeric",
+    hour: "numeric", minute: "2-digit", timeZoneName: "short"
   }).format(new Date(timestamp - (inclusiveEnd ? 1 : 0)));
 }
 
@@ -209,19 +245,19 @@ async function findCode(db, code) {
 
 function invitation(row) {
   const shipping = row.type === "TRAVEL"
-    ? "Free CHAYNOVA delivery in eligible areas."
+    ? "Free delivery arranged by CHAYNOVA (personal delivery or USPS)."
     : "USPS shipping charges apply.";
 
   return [
     `Hi ${row.full_name}!`,
-    "CHAYNOVA ATHLETICS invites you to our Grand Opening.",
+    "CHAYNOVA ATHLETICS invites you to our Private VIP Soft Opening.",
     `Enjoy ${row.discount_percent}% OFF merchandise.`,
     shipping,
     `Your exclusive code: ${row.code}`,
     "Shop: https://chaynova.com/shop.html",
     `Valid ${displayDate(row.starts_at) || "upon activation"} through ${displayDate(row.expires_at, true) || "the stated expiration"}.`,
-    "ALL SALES FINAL during Grand Opening, except legally required refunds or approved exceptions.",
-    "Phone verification required at checkout.",
+    "ALL SALES FINAL during the Private VIP Soft Opening, except legally required refunds or approved exceptions.",
+    ...(row.type === "TRAVEL" ? [] : ["Provide accurate customer contact and delivery information at checkout."]),
     "Reply STOP to opt out."
   ].join("\n");
 }
@@ -266,6 +302,97 @@ export async function onRequest(context) {
 
     const command = body.command.trim();
 
+    if(/^EMAIL(?:\/|$)/.test(command)){
+
+        const handler=createAdminNotificationHandler({
+            authorizeAdmin:async ctx=>
+                await authenticate(ctx.request,ctx.env),
+            request:(url,options)=>
+                fetch(url,options)
+        });
+
+        try{
+            return json(
+                await handler(context,command)
+            );
+        }catch{
+            return fail("Email command rejected.");
+        }
+    }
+
+
+    if(/^ORDER(?:\/|$)/.test(command)){
+        const handler=createManualFulfillmentHandler({
+            authorizeAdmin:async ctx=>
+                await authenticate(ctx.request,ctx.env)
+        });
+
+        try{
+            const result=await handler(
+                context.env.CHAYNOVA_DB,
+                command,
+                context
+            );
+
+            return new Response(JSON.stringify(result),{
+                status:200,
+                headers:{
+                    "Content-Type":"application/json",
+                    "Cache-Control":"no-store"
+                }
+            });
+        }catch(error){
+            return new Response(JSON.stringify({
+                status:"error",
+                message:"Order command rejected"
+            }),{
+                status:400,
+                headers:{
+                    "Content-Type":"application/json",
+                    "Cache-Control":"no-store"
+                }
+            });
+        }
+    }
+
+
+        if (/^FIT(?:\/|$)/i.test(command)) {
+            try {
+                const handleFitCommand =
+                    createAdminFitCommandHandler({
+                        authorizeAdmin: async context =>
+                            authenticate(
+                                context.request,
+                                context.env
+                            )
+                    });
+
+                const result = await handleFitCommand(
+                    db,command,{request,env}
+                );
+
+                return json(result);
+            } catch {
+                return fail(
+                    "FIT command rejected or unavailable."
+                );
+            }
+        }
+
+
+    if (/^DELIVERY(?:\/|$)/i.test(command)) {
+      try {
+        const result = await handleDeliveryCommand(
+          db, command, { request, env }
+        );
+
+        return json(result);
+      } catch {
+        return fail("Delivery command rejected or unavailable.");
+      }
+    }
+
+
     if (command.length > 1000) {
       return fail("Command is too long.");
     }
@@ -273,8 +400,39 @@ export async function onRequest(context) {
     const parts = command.split("/").map(p => p.trim());
     const upper = parts.map(p => p.toUpperCase());
 
+    let customPercent = null;
+
+    const newCustom =
+      upper[1] === "T" && upper[2] === "CUSTOM";
+
+    const existingCustom =
+      upper[2] === "T" && upper[3] === "CUSTOM";
+
+    if (newCustom || existingCustom) {
+      if (existingCustom && parts.length !== 5) {
+        return fail("Use VIP/CODE/T/CUSTOM/percent.");
+      }
+
+      const offset = newCustom ? 2 : 3;
+      customPercent = customTravelPercent(parts[offset + 1]);
+
+      if (customPercent === null) {
+        return fail("Enter a discount from 0.01 to 99.99 percent.");
+      }
+
+      parts.splice(offset, 2);
+      upper.splice(offset, 2);
+    }
+
     if (upper[0] !== "VIP") {
       return fail("Use VIP/HELP for instructions.");
+    }
+
+    if (
+      upper[1] === "P" ||
+      (parts.length === 3 && upper[2] === "P")
+    ) {
+      return fail("PRIVATE code creation is disabled during Phase 1.", 403);
     }
 
     if (upper[1] === "HELP" && parts.length === 2) {
@@ -345,7 +503,7 @@ export async function onRequest(context) {
     // REGISTER NEW CUSTOMER AND CREATE CODE
     if (["P", "T"].includes(upper[1])) {
       if (parts.length < 4 || parts.length > 7) {
-        return fail("Use VIP/P/name/phone or VIP/T/name/phone.");
+        return fail("Use VIP/T/name/phone.");
       }
 
       const type = upper[1] === "P" ? "PRIVATE" : "TRAVEL";
@@ -400,7 +558,24 @@ export async function onRequest(context) {
       }
 
       const promo = await promotion(db, type);
-      if (!promo) return fail("Configure valid, unexpired Grand Opening dates and discounts first.", 409);
+      if (!promo) return fail("Configure the approved, unexpired Private VIP Soft Opening dates first.", 409);
+      if (type === "TRAVEL" && customPercent !== null) {
+        promo.percent = customPercent;
+      }
+
+      let costReview;
+
+      try {
+        costReview = await reviewVipCost(
+          db, Math.round(promo.percent * 100)
+        );
+      } catch {
+        return fail(
+          "Merchandise cost review unavailable. No VIP code was created.",
+          503
+        );
+      }
+
 
      const code = await generateCode(db, type);
 
@@ -445,6 +620,7 @@ export async function onRequest(context) {
 
       return success({
         message: "VIP customer registered.",
+        cost_review: costReview,
         code: row,
         invitation_preview: invitation(row),
         sms_sent: false
@@ -479,6 +655,20 @@ export async function onRequest(context) {
       const active = action === "ON" ? 1 : 0;
 
       if (active) {
+        if (row.type !== "TRAVEL") {
+          return fail("PRIVATE activation is disabled during Phase 1.", 403);
+        }
+
+        const approved = await promotion(db, "TRAVEL");
+
+        if (!approved ||
+            !Number.isFinite(Date.parse(row.starts_at)) ||
+            !Number.isFinite(Date.parse(row.expires_at)) ||
+            Date.parse(row.starts_at) < Date.parse(approved.startsAt) ||
+            Date.parse(row.expires_at) > Date.parse(approved.expiresAt) ||
+            Date.parse(row.starts_at) >= Date.parse(row.expires_at)) {
+          return fail("Code dates do not match the approved VIP opening.", 409);
+        }
         if (!row.customer_id || !row.customer_active) {
           return fail("Active VIP customer required.");
         }
@@ -513,7 +703,24 @@ export async function onRequest(context) {
 
       const type = action === "P" ? "PRIVATE" : "TRAVEL";
       const promo = await promotion(db, type);
-      if (!promo) return fail("Configure valid, unexpired Grand Opening dates and discounts first.", 409);
+      if (!promo) return fail("Configure the approved, unexpired Private VIP Soft Opening dates first.", 409);
+      if (type === "TRAVEL" && customPercent !== null) {
+        promo.percent = customPercent;
+      }
+
+      let costReview;
+
+      try {
+        costReview = await reviewVipCost(
+          db, Math.round(promo.percent * 100)
+        );
+      } catch {
+        return fail(
+          "Merchandise cost review unavailable. No VIP code was created.",
+          503
+        );
+      }
+
       const newCode = await generateCode(db, type);
 
       await codeStatement(
@@ -524,6 +731,7 @@ export async function onRequest(context) {
 
       return success({
         message: "New discount code created.",
+        cost_review: costReview,
         code: created,
         invitation_preview: invitation(created),
         sms_sent: false
@@ -532,6 +740,20 @@ export async function onRequest(context) {
 
     // PREPARE INVITATION
     if (action === "SEND") {
+      if (row.type !== "TRAVEL") {
+        return fail("PRIVATE invitations are disabled during Phase 1.", 403);
+      }
+
+      const approved = await promotion(db, "TRAVEL");
+
+      if (!approved ||
+          !Number.isFinite(Date.parse(row.starts_at)) ||
+          !Number.isFinite(Date.parse(row.expires_at)) ||
+          Date.parse(row.starts_at) < Date.parse(approved.startsAt) ||
+          Date.parse(row.expires_at) > Date.parse(approved.expiresAt) ||
+          Date.parse(row.starts_at) >= Date.parse(row.expires_at)) {
+        return fail("Code dates do not match the approved VIP opening.", 409);
+      }
       if (!row.customer_id || !row.customer_active ||
           !row.active || !row.phone) {
         return fail("Active customer and code required.");

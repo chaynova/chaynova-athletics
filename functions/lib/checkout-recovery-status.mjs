@@ -1,0 +1,219 @@
+import {paymentRuntimeAllowed} from "./payment-runtime.mjs";
+import {resolvePaymentMode,validateDatabasePaymentMode,validateStripeSessionId} from "./payment-mode.mjs";
+import {verifyReservationRequestIdentity} from "./reservation-request-identity.mjs";
+import {
+    getSession
+} from "./customer-session.mjs";
+
+import {
+    verifyPaymentDatabase
+} from "./payment-database-mode.mjs";
+
+const UUID=
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+function result(state,mode){
+    return Object.freeze({
+        status:"success",
+        mode,
+        state,
+        checkout_locked:true,
+        unlock_allowed:false,
+        replacement_payment_allowed:false,
+        capture_allowed:false,
+        fulfillment_allowed:false
+    });
+}
+
+export function createCheckoutRecoveryStatus({
+    readSession=getSession,
+    verifyDatabase=verifyPaymentDatabase,
+    clock=()=>Math.floor(Date.now()/1000),
+    allowLiveSimulation=false
+}={}){
+
+    return async function recoveryStatus(
+        db,env,token,requestKey
+    ){
+
+        const mode=resolvePaymentMode(env);
+        if(
+            !paymentRuntimeAllowed(env,mode,{allowLiveSimulation}) ||
+            typeof token!=="string" ||
+            !/^[a-f0-9]{64}$/.test(token) ||
+            typeof requestKey!=="string" ||
+            !UUID.test(requestKey)
+        ){
+            throw Error("Recovery unavailable");
+        }
+
+        await verifyDatabase(db,env);
+
+        const now=clock();
+
+        if(!Number.isSafeInteger(now) || now<0){
+            throw Error("Recovery unavailable");
+        }
+
+        const session=await readSession(
+            db,token,now
+        );
+
+        if(
+            !session ||
+            typeof session.owner!=="string" ||
+            !session.owner ||
+            !Number.isSafeInteger(session.expires) ||
+            session.expires<=now
+        ){
+            throw Error("Recovery unavailable");
+        }
+
+        const row=await db.prepare(`
+            SELECT
+                o.id AS order_id,
+                o.owner,
+                o.request_key,
+                o.status AS order_status,
+                o.expires AS order_expires,
+                p.status AS payment_status,
+                p.livemode,
+                p.currency,
+                p.expected_total_cents,
+                p.paid_total_cents,
+                p.stripe_session_id,
+                p.stripe_payment_intent_id,
+                p.session_expires_at,
+                p.idempotency_key,
+                EXISTS(
+                    SELECT 1
+                    FROM completed_orders c
+                    WHERE c.order_id=o.id
+                ) AS completed,
+                EXISTS(
+                    SELECT 1
+                    FROM inventory_reservations r
+                    WHERE r.order_id=o.id
+                ) AS inventory_held,
+                EXISTS(
+                    SELECT 1
+                    FROM discount_reservations r
+                    WHERE r.order_id=o.id
+                ) AS discount_held,
+                EXISTS(
+                    SELECT 1
+                    FROM local_package_reservations r
+                    WHERE r.order_id=o.id
+                ) AS package_held
+            FROM orders o
+            LEFT JOIN checkout_payments p
+                ON p.order_id=o.id
+            WHERE o.owner=?
+                AND o.request_key=?
+        `).bind(
+            session.owner,
+            requestKey
+        ).first();
+
+        // Missing records do not prove that an
+        // interrupted request cannot still commit.
+
+        if(!row){
+            return result("UNRESOLVED",mode);
+        }
+
+        if(
+            row.owner!==session.owner ||
+            row.request_key!==requestKey ||
+            typeof row.order_id!=="string" ||
+            !UUID.test(row.order_id) ||
+            !validateDatabasePaymentMode(row,mode) ||
+            row.currency!=="usd" ||
+            row.idempotency_key!==
+                "checkout-"+row.order_id ||
+            !Number.isSafeInteger(
+                row.expected_total_cents
+            ) ||
+            row.expected_total_cents<=0
+        ){
+            return result("MANUAL_REVIEW",mode);
+        }
+
+        try{
+            await verifyReservationRequestIdentity(db,token,{orderId:row.order_id,owner:session.owner,requestKey,mode});
+        }catch{
+            // Do not disclose that another session owns a known request key.
+            return result("UNRESOLVED",mode);
+        }
+
+        if(
+            row.payment_status==="PAID" &&
+            row.completed===1 &&
+            row.paid_total_cents===
+                row.expected_total_cents
+        ){
+            return result("PAYMENT_COMPLETED",mode);
+        }
+
+        if(
+            row.completed!==0 ||
+            row.paid_total_cents!==null
+        ){
+            return result("MANUAL_REVIEW",mode);
+        }
+
+        if(
+            row.payment_status==="EXPIRED" &&
+            row.order_status==="EXPIRED" &&
+            row.inventory_held===0 &&
+            row.discount_held===0 &&
+            row.package_held===0 &&
+            typeof row.stripe_session_id==="string" &&
+            validateStripeSessionId(row.stripe_session_id,mode)
+        ){
+            // Local terminal state is not sufficient
+            // to authorize browser unlocking yet.
+            return result("RELEASE_RECORDED",mode);
+        }
+
+        if(
+            row.order_status!=="HELD" ||
+            row.inventory_held!==1 ||
+            row.discount_held!==1 ||
+            row.package_held!==0
+        ){
+            return result("MANUAL_REVIEW",mode);
+        }
+
+        if(row.payment_status==="REVIEW_REQUIRED"){
+            return result("MANUAL_REVIEW",mode);
+        }
+
+        if(row.stripe_payment_intent_id!==null){
+            return result("PAYMENT_PROTECTED",mode);
+        }
+
+        if(row.payment_status==="CREATING"){
+            return result("PAYMENT_PENDING",mode);
+        }
+
+        if(
+            row.payment_status==="OPEN" &&
+            typeof row.stripe_session_id==="string" &&
+            validateStripeSessionId(row.stripe_session_id,mode) &&
+            Number.isSafeInteger(
+                row.session_expires_at
+            ) &&
+            row.session_expires_at>now &&
+            row.session_expires_at===
+                row.order_expires
+        ){
+            return result("EXISTING_CHECKOUT",mode);
+        }
+
+        return result("MANUAL_REVIEW",mode);
+    };
+}
+
+export const checkoutRecoveryStatus=
+    createCheckoutRecoveryStatus();

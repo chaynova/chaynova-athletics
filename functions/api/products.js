@@ -1,4 +1,5 @@
 
+import {publicCheckoutState} from "../lib/public-checkout-state.mjs";
 import {
     CATALOG_MODE,
     getCatalogVisibility,
@@ -25,6 +26,7 @@ function emptyCatalog() {
         catalog_mode: CATALOG_MODE.HIDDEN,
         catalog_visible: false,
         purchasing_enabled: false,
+    payment_mode: null,
         total_products: 0,
         products: []
     });
@@ -37,12 +39,14 @@ function unavailable() {
         catalog_mode: CATALOG_MODE.HIDDEN,
         catalog_visible: false,
         purchasing_enabled: false,
+    payment_mode: null,
         total_products: 0,
         products: []
     }, 503);
 }
 
-export async function onRequestGet(context) {
+export function createProductsHandler({checkoutState=publicCheckoutState}={}){
+ return async function onRequestGet(context) {
     const { env } = context;
 
     try {
@@ -233,12 +237,15 @@ export async function onRequestGet(context) {
             product => product.variants.length > 0
         );
 
+        const gate=await checkoutState(env);
+        const purchasingEnabled=visibility.mode===CATALOG_MODE.LIVE && gate.purchasing_enabled===true;
         return json({
             status: "success",
             currency: "USD",
             catalog_mode: visibility.mode,
             catalog_visible: true,
-            purchasing_enabled: false,
+            purchasing_enabled: purchasingEnabled,
+            payment_mode:purchasingEnabled?gate.payment_mode:null,
             total_products: catalog.length,
             products: catalog
         });
@@ -249,3 +256,6 @@ export async function onRequestGet(context) {
         return unavailable();
     }
 }
+
+}
+export const onRequestGet=createProductsHandler();
