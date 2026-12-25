@@ -1,3 +1,4 @@
+import { phase1RateLimiterReady } from "./phase1-rate-limit.mjs";
 // Pure/read-only readiness checks for the approved Phase 1 release.
 // Provider dashboard configuration and actual live transactions require
 // independent verification; a passing check here does not certify them.
@@ -20,7 +21,8 @@ export function approvedPhase1Settings(s) {
         s.travel_discount_percent === 66.33;
 }
 
-export function phase1RuntimeChecks(env = {}) {
+export async function phase1RuntimeChecks(env = {}) {
+    const rateReady = await phase1RateLimiterReady(env);
     let email = false;
     try {
         email = EMAIL_LIVE_READY && NOTIFICATION_PROCESSOR_READY &&
@@ -34,15 +36,15 @@ export function phase1RuntimeChecks(env = {}) {
             /^whsec_[A-Za-z0-9_]+$/.test(env.STRIPE_WEBHOOK_SECRET),
         live_email_configuration: email,
         shipping_tax_code: /^txcd_[0-9]{8}$/.test(env.SHIPPING_TAX_CODE || ""),
-        vip_rate_limiter: typeof env.VIP_RATE_LIMITER?.limit === "function",
-        quote_rate_limiter: typeof env.QUOTE_RATE_LIMITER?.limit === "function",
-        checkout_rate_limiter: typeof env.CHECKOUT_RATE_LIMITER?.limit === "function"
+        vip_rate_limiter: rateReady,
+        quote_rate_limiter: rateReady,
+        checkout_rate_limiter: rateReady
     };
 }
 
 export async function phase1NewOrdersReady(env) {
     try {
-        if (!Object.values(phase1RuntimeChecks(env)).every(v => v === true)) return false;
+        if (!Object.values(await phase1RuntimeChecks(env)).every(v => v === true)) return false;
         return (await verifyPaymentDatabase(env.CHAYNOVA_DB, env)).mode === "LIVE";
     } catch { return false; }
 }
@@ -83,7 +85,7 @@ export function createPhase1LaunchReader({
     return async function readLaunchStatus(env, settings, checkoutReady) {
         const checks = {
             checkout_source_ready: checkoutReady===true,
-            ...phase1RuntimeChecks(env),
+            ...await phase1RuntimeChecks(env),
             approved_opening_settings: approvedPhase1Settings(settings),
             approved_opening_window: vipOpeningStatus(true, now()).active===true,
             store_mode_ready: ["PREPARATION","MAINTENANCE"].includes(settings?.store_mode),

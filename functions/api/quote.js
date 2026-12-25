@@ -1,3 +1,4 @@
+import {takePhase1RateLimit} from "../lib/phase1-rate-limit.mjs";
 import {paymentRuntimeAllowed} from "../lib/payment-runtime.mjs";
 import {
     requirePurchasing
@@ -142,26 +143,8 @@ export function createQuoteHandler({
                 return reply({status:"error"},415);
             }
 
-            const limiter=env.QUOTE_RATE_LIMITER;
-
-            if(
-                !limiter ||
-                typeof limiter.limit!=="function"
-            ){
-                return unavailable();
-            }
-
-            const ip=request.headers.get(
-                "CF-Connecting-IP"
-            );
-
-            if(!ip || ip.length>64){
-                return unavailable();
-            }
-
-            const rate=await limiter.limit({
-                key:ip
-            });
+            const ip = request.headers.get("CF-Connecting-IP");
+            const rate = await takePhase1RateLimit(env, "quote", ip);
 
             if(rate?.success!==true){
                 return reply({

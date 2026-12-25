@@ -1,3 +1,4 @@
+import {takePhase1RateLimit} from "./phase1-rate-limit.mjs";
 import {paymentRuntimeAllowed} from "./payment-runtime.mjs";
 import {VERSION,DIGEST,ACKS} from "./policy-contract.mjs";
 
@@ -75,18 +76,7 @@ export function createCheckoutPreviewHandler({
             }
 
             const ip = request.headers.get("CF-Connecting-IP");
-
-            if (
-                !ip || ip.length>64 ||
-                typeof env.CHECKOUT_RATE_LIMITER?.limit
-                    !== "function"
-            ) {
-                return reply({status:"error"},503);
-            }
-
-            const limit = await env.CHECKOUT_RATE_LIMITER.limit({
-                key: ip
-            });
+            const limit = await takePhase1RateLimit(env, "checkout", ip);
 
             if (limit?.success !== true) {
                 return reply({status:"error"},429);

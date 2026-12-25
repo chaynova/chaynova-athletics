@@ -1,3 +1,4 @@
+import {takePhase1RateLimit} from "./phase1-rate-limit.mjs";
 import {paymentRuntimeAllowed} from "./payment-runtime.mjs";
 import {resolvePaymentMode} from "./payment-mode.mjs";
 function reply(body,status=200){
@@ -77,19 +78,8 @@ export function createVipSessionStatusHandler({
                 return reply(locked("CLOSED",mode));
             }
 
-            const ip=request.headers.get(
-                "CF-Connecting-IP"
-            );
-
-            if(!ip ||
-               typeof env.CHECKOUT_RATE_LIMITER?.limit
-                   !=="function"){
-                return reply(locked(),503);
-            }
-
-            const limit=await env.CHECKOUT_RATE_LIMITER.limit({
-                key:"vip-status:"+ip
-            });
+            const ip = request.headers.get("CF-Connecting-IP");
+            const limit = await takePhase1RateLimit(env, "status", ip);
 
             if(limit?.success!==true){
                 return reply(locked(),429);

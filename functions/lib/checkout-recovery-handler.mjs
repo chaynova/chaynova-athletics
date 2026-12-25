@@ -1,3 +1,4 @@
+import {takePhase1RateLimit} from "./phase1-rate-limit.mjs";
 import {paymentRuntimeAllowed} from "./payment-runtime.mjs";
 import {resolvePaymentMode} from "./payment-mode.mjs";
 const UUID=
@@ -80,20 +81,8 @@ export function createCheckoutRecoveryHandler({
                 return reply(locked(),503);
             }
 
-            const ip=request.headers.get(
-                "CF-Connecting-IP"
-            );
-
-            if(!ip || ip.length>64 ||
-               typeof env.CHECKOUT_RATE_LIMITER?.limit
-                    !=="function"){
-                return reply(locked(),503);
-            }
-
-            const limit=await
-                env.CHECKOUT_RATE_LIMITER.limit({
-                    key:"checkout-recovery:"+ip
-                });
+            const ip = request.headers.get("CF-Connecting-IP");
+            const limit = await takePhase1RateLimit(env, "recovery", ip);
 
             if(limit?.success!==true){
                 return reply(locked(),429);

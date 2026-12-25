@@ -56,7 +56,16 @@ export function createDiscountPostHandler({promotionGuard=requirePromotion, chec
             env,
             request.headers.get("CF-Connecting-IP")
         );
+    } catch (error) {
+        const limited = error?.code === "VIP_RATE_LIMITED";
+        return json({
+            status:"error",
+            message:limited ? "Too many invitation attempts. Please try again later." :
+                "Invitation service unavailable."
+        },limited ? 429 : 503);
+    }
 
+    try {
         const raw = await request.text();
 
         if (raw.length > 512) {
