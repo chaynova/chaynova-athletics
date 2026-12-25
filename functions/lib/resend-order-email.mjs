@@ -1,5 +1,5 @@
 
-export const EMAIL_LIVE_READY=false;
+export const EMAIL_LIVE_READY=true;
 
 const TYPES=new Set([
     "CUSTOMER_CONFIRMATION",

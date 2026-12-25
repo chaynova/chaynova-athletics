@@ -1,4 +1,5 @@
 import { VIP_OPENING, vipOpeningStatus } from "../lib/vip-opening.mjs";
+import { approvedPhase1Settings, phase1NewOrdersReady } from "../lib/phase1-release-readiness.mjs";
 
 /*
  * CHAYNOVA ATHLETICS
@@ -6,9 +7,8 @@ import { VIP_OPENING, vipOpeningStatus } from "../lib/vip-opening.mjs";
  * Version 1.0
  */
 
-// Keep purchasing locked until checkout and payment
-// enforcement have been completed and tested.
-export const CHECKOUT_READY = false;
+// Reviewed release candidate; runtime, database, owner approval and time gates remain mandatory.
+export const CHECKOUT_READY = true;
 
 export function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -37,7 +37,7 @@ export function localDate(timezone) {
 
 // Default reader always uses the hardcoded readiness lock. Explicit construction
 // with a different readiness value is reserved for isolated regression tests.
-export function createPurchasingStateReader({checkoutReady=CHECKOUT_READY}={}) {
+export function createPurchasingStateReader({checkoutReady=CHECKOUT_READY, releaseReady=phase1NewOrdersReady, now=()=>new Date()}={}) {
  return async function getPurchasingState(env) {
   try {
     if (!env.CHAYNOVA_DB) {
@@ -53,6 +53,8 @@ export function createPurchasingStateReader({checkoutReady=CHECKOUT_READY}={}) {
         grand_opening_start,
         grand_opening_end,
         public_discount_percent,
+        private_discount_percent,
+        travel_discount_percent,
         final_sale_enabled,
         launch_approved,
         maintenance_message
@@ -74,18 +76,15 @@ export function createPurchasingStateReader({checkoutReady=CHECKOUT_READY}={}) {
       throw new Error("Launch approval missing.");
     }
 
-    const today = localDate(settings.timezone);
-
     const checkoutEligible =
       mode === "LIVE" &&
       settings.launch_approved === 1 &&
-      settings.timezone === VIP_OPENING.timezone &&
-      settings.final_sale_enabled === 1 &&
-      settings.grand_opening_enabled === 0 &&
-      checkoutReady === true;
+      approvedPhase1Settings(settings) &&
+      checkoutReady === true &&
+      await releaseReady(env) === true;
 
     const vipOpening = vipOpeningStatus(
-      checkoutEligible
+      checkoutEligible, now()
     );
 
     const purchasingEnabled =

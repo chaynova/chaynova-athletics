@@ -336,8 +336,10 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
             <textarea id="maintenanceMessage" maxlength="500" rows="3"></textarea>
             <label><input id="approvalCheck" type="checkbox" style="width:auto"> Required external launch approval received</label>
             <button id="saveApproval" type="button">Save Approval Confirmation</button>
-            <p><strong>Launch Store — Locked</strong></p>
-            <p class="muted">Checkout and payment enforcement must be completed first. This page cannot launch the store.</p>
+            <p><strong>Private VIP launch</strong></p>
+            <p id="launchStatus" class="muted" role="status">Refresh Settings to verify launch prerequisites.</p>
+            <button id="launchStoreButton" class="primary" type="button" disabled>Open Phase 1 VIP Store</button>
+            <p class="muted">Only after production service verification and separate approval. The approved opening window is enforced on the server.</p>
           </div>
           <form id="promotionForm">
             <h3>Private VIP Soft Opening</h3>
@@ -984,6 +986,7 @@ async function run(task) {
         busy = false;
         buttons.forEach(button => {if(button.isConnected)button.disabled = false;});
         pvControls();
+        $("launchStoreButton").disabled = !(settingsLoaded && pricingSettings?.launch_available===true && adminSecret);
         document.querySelectorAll("#inventoryDetails input[type=number]").forEach(input=>{if(input.closest("form"))input.dispatchEvent(new Event("input"));});
     }
 }
@@ -1445,7 +1448,8 @@ async function settingsApi(body) {
     const data = await response.json();
     if (version !== sessionVersion) throw new Error("Session ended.");
     if (!response.ok || data.status !== "success" || !data.settings) throw new Error(data.message || "Settings request failed.");
-    return data.settings;
+    return {...data.settings, launch_available:data.launch_available===true,
+        launch_checks:data.launch_checks, purchasing_enabled:data.purchasing_enabled===true};
 }
 function updatePromotionLabels(s) {
     const select = $("discountType");
@@ -1465,7 +1469,13 @@ function renderModeBanner(s) {
     const mode = ["PREPARATION", "MAINTENANCE", "LIVE"].includes(s?.store_mode) ? s.store_mode : "UNKNOWN";
     $("modeBanner").dataset.mode = mode;
     $("modeBannerTitle").textContent = mode === "UNKNOWN" ? "STATUS UNAVAILABLE" : mode + " MODE";
-    $("modeBannerDetails").textContent = mode === "UNKNOWN" ? "Refresh Business Settings to verify store mode." : "Purchasing locked | Launch locked | Approval: " + (Number(s.launch_approved) === 1 ? "recorded" : "pending") + " | Promotion configuration: " + (Number(s.grand_opening_enabled) === 1 ? "enabled" : "disabled");
+    $("modeBannerDetails").textContent = mode === "UNKNOWN" ? "Refresh Business Settings to verify store mode." : (s.purchasing_enabled===true ? "TRAVEL VIP purchasing enabled" : "Purchasing locked") + " | Launch: " + (s.launch_available===true ? "available" : "not available") + " | Approval: " + (Number(s.launch_approved) === 1 ? "recorded" : "pending") + " | Public promotion: " + (Number(s.grand_opening_enabled) === 1 ? "enabled" : "disabled");
+    $("launchStoreButton").disabled = !(s?.launch_available===true && !busy);
+    const failed = Object.entries(s?.launch_checks || {}).filter(([,ok])=>ok!==true).map(([key])=>key.replaceAll("_"," "));
+    $("launchStatus").textContent = mode==="UNKNOWN" ? "Refresh Settings to verify launch prerequisites." :
+      mode==="LIVE" ? "Store mode LIVE. See purchasing status above." :
+      s.launch_available===true ? "Server prerequisites satisfied. Confirm external readiness before opening." :
+      failed.length ? "Not ready: "+failed.join(", ") : "Launch not available.";
 }
 function renderSettings(s) {
     renderModeBanner(s);
@@ -1482,10 +1492,10 @@ function renderSettings(s) {
     $("privateDiscount").value = s.private_discount_percent;
     $("travelDiscount").value = s.travel_discount_percent;
     $("promotionEnabled").checked = Number(s.grand_opening_enabled) === 1;
-    $("openingSummary").textContent = "Private VIP Soft Opening: " + (s.grand_opening_start && s.grand_opening_end ? s.grand_opening_start + " to " + s.grand_opening_end : "Not scheduled") + (Number(s.grand_opening_enabled) === 1 ? " (configured enabled)" : " (disabled)");
+    $("openingSummary").textContent = "Private VIP Soft Opening: " + (s.grand_opening_start && s.grand_opening_end ? s.grand_opening_start + " at 12 PM to " + s.grand_opening_end + " at 11:59 PM (New York)" : "Not scheduled") + (s.purchasing_enabled===true ? " — TRAVEL purchasing enabled" : " — purchasing locked");
     updatePromotionLabels(s);
     $("openingSummary").textContent += " | Public: " + s.public_discount_percent + "% | PRIVATE: " + s.private_discount_percent + "% | TRAVEL: " + s.travel_discount_percent + "%";
-    $("settingsStatus").textContent = "Settings loaded. Launch remains locked.";
+    $("settingsStatus").textContent = "Settings loaded. " + (s.launch_available===true ? "Launch prerequisites satisfied." : s.purchasing_enabled===true ? "TRAVEL VIP purchasing enabled." : "Launch not available.");
 }
 async function loadSettings() {
     renderModeBanner(null);
@@ -1506,7 +1516,7 @@ async function loadSettings() {
 function settingsTask(body) {
     run(async () => {
         if (!settingsLoaded) throw new Error("Refresh settings first.");
-        try { renderSettings(await settingsApi(body)); } catch (error) { renderModeBanner(null); $("storeMode").textContent = "UNKNOWN"; throw error; }
+        try { renderSettings(await settingsApi(body)); } catch (error) { settingsLoaded=false; pricingSettings=null; renderModeBanner(null); $("storeMode").textContent = "UNKNOWN"; throw error; }
         resetPublicPreview();
         await loadPublicPreview();
         notify("Business settings saved.");
@@ -1522,6 +1532,11 @@ $("maintenanceButton").addEventListener("click", () => {
 $("saveApproval").addEventListener("click", () => {
     const approved = $("approvalCheck").checked;
     if (confirm(approved ? "Confirm required external approval has actually been received?" : "Clear approval confirmation?")) settingsTask({action:"SET_LAUNCH_APPROVAL", approved});
+});
+$("launchStoreButton").addEventListener("click", () => {
+    if (busy || !settingsLoaded || pricingSettings?.launch_available!==true) return;
+    const confirmation = prompt("Open TRAVEL VIP purchasing only after verifying live Stripe, webhook, email and inventory. Type OPEN PHASE 1 VIP STORE to confirm.");
+    if (confirmation === "OPEN PHASE 1 VIP STORE") settingsTask({action:"LAUNCH_STORE", confirmation});
 });
 $("promotionForm").addEventListener("submit", event => {
     event.preventDefault();
@@ -1995,7 +2010,7 @@ function renderPublicPreview(data){
  pvData=data;const s=data.summary;
  $("modeBannerPreview").textContent="Public preview: "+(data.preview_effective?"ON":"OFF");
  for(const [id,key] of [['pvProducts','products'],['pvVariants','variants'],['pvImages','images']])$(id).textContent=s['approved_'+key]+' / '+s['total_'+key];
- $('pvStatus').textContent='Store: '+data.settings.store_mode+' | Master: '+(data.settings.public_catalog_preview_enabled===1?'ON':'OFF')+' | Effective preview: '+(data.preview_effective?'ON':'OFF')+' | Purchasing locked';
+ $('pvStatus').textContent='Store: '+data.settings.store_mode+' | Master: '+(data.settings.public_catalog_preview_enabled===1?'ON':'OFF')+' | Effective preview: '+(data.preview_effective?'ON':'OFF')+' | '+(pricingSettings?.purchasing_enabled===true?'TRAVEL VIP purchasing enabled':'Purchasing locked');
  const list=$('pvList');list.replaceChildren();
  function approval(row,action,label,parent,eligible=true){
   const enabled=row.preview_enabled===1;const wrap=makeElement('div',undefined,'code-card');wrap.append(makeElement('p',label+' — '+(enabled?'Approved':'Not approved')));

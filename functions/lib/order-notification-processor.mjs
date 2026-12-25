@@ -4,7 +4,7 @@ import {
     notificationKey
 } from "./resend-order-email.mjs";
 
-export const NOTIFICATION_PROCESSOR_READY=false;
+export const NOTIFICATION_PROCESSOR_READY=true;
 
 const TYPES=new Set([
     "CUSTOMER_CONFIRMATION",

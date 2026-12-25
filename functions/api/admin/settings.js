@@ -1,4 +1,6 @@
-import { VIP_OPENING } from "../../lib/vip-opening.mjs";
+import { VIP_OPENING, vipOpeningStatus } from "../../lib/vip-opening.mjs";
+import { CHECKOUT_READY, getPurchasingState } from "../../_shared/purchasing.js";
+import { readPhase1LaunchStatus } from "../../lib/phase1-release-readiness.mjs";
 const HEADERS = {
   "Content-Type": "application/json; charset=utf-8",
   "Cache-Control": "no-store",
@@ -68,7 +70,18 @@ function validDiscount(value) {
     value < 100;
 }
 
-export async function onRequest({ request, env }) {
+export function createSettingsHandler({readLaunch=readPhase1LaunchStatus, now=()=>new Date()}={}) {
+async function responseState(env, settings) {
+  const readiness = await readLaunch(env, settings, CHECKOUT_READY);
+  const state = await getPurchasingState(env);
+  return {
+    settings,
+    launch_available: readiness.available===true,
+    launch_checks: readiness.checks,
+    purchasing_enabled: state.purchasing_enabled===true
+  };
+}
+return async function onRequest({ request, env }) {
   try {
     if (!(await authorized(request, env))) {
       return json({
@@ -96,8 +109,7 @@ export async function onRequest({ request, env }) {
     if (request.method === "GET") {
       return json({
         status: "success",
-        settings: current,
-        launch_available: false
+        ...await responseState(env,current)
       });
     }
 
@@ -144,7 +156,7 @@ export async function onRequest({ request, env }) {
             "SET_LAUNCH_APPROVAL",
             "LAUNCH_STORE"
           ],
-          launch_available: false
+          ...await responseState(env,current)
         });
 
       case "UPDATE_PROMOTION": {
@@ -243,6 +255,7 @@ case "SET_MAINTENANCE": {
   await env.CHAYNOVA_DB.prepare(`
     UPDATE business_settings
     SET store_mode = 'MAINTENANCE',
+        launch_approved = 0,
         public_catalog_preview_enabled = 0,
         maintenance_message = ?,
         updated_at = CURRENT_TIMESTAMP
@@ -280,12 +293,38 @@ case "SET_MAINTENANCE": {
         break;
       }
 
-      case "LAUNCH_STORE":
-        return json({
-          status: "error",
-          message: "Launch is locked until checkout, payment and store mode enforcement are completed.",
-          launch_available: false
-        }, 403);
+      case "LAUNCH_STORE": {
+        // No automatic launch, URL toggle, or direct approval-to-LIVE transition.
+        if (request.headers.get("Origin") !== new URL(request.url).origin ||
+            body.confirmation !== "OPEN PHASE 1 VIP STORE") {
+          return json({status:"error", message:"Explicit launch confirmation required."},403);
+        }
+        const readiness = await readLaunch(env,current,CHECKOUT_READY);
+        if (readiness.available!==true || !vipOpeningStatus(true,now()).active) {
+          return json({
+            status:"error",
+            message:"Launch prerequisites are not satisfied. Refresh Business Settings.",
+            launch_available:false, launch_checks:readiness.checks
+          },409);
+        }
+        // Recheck the approved settings and payment environment atomically
+        // on the store-mode update; concurrent changes must not open the store.
+        const result = await env.CHAYNOVA_DB.prepare(`
+          UPDATE business_settings
+          SET store_mode='LIVE', updated_at=CURRENT_TIMESTAMP
+          WHERE id=1 AND store_mode IN ('PREPARATION','MAINTENANCE')
+            AND launch_approved=1
+            AND timezone=? AND grand_opening_start=? AND grand_opening_end=?
+            AND grand_opening_enabled=0 AND final_sale_enabled=1
+            AND public_discount_percent=0 AND private_discount_percent=0
+            AND travel_discount_percent=66.33
+            AND EXISTS (SELECT 1 FROM payment_environment WHERE id=1 AND mode='LIVE')
+        `).bind(VIP_OPENING.timezone,VIP_OPENING.start_date,VIP_OPENING.end_date).run();
+        if (result?.success!==true || result.meta?.changes!==1) {
+          return json({status:"error",message:"Launch settings changed; refresh and review."},409);
+        }
+        break;
+      }
 
       default:
         return json({
@@ -297,8 +336,7 @@ case "SET_MAINTENANCE": {
     return json({
       status: "success",
       message: "Business settings updated.",
-      settings: await getSettings(env),
-      launch_available: false
+      ...await responseState(env,await getSettings(env))
     });
 
   } catch (error) {
@@ -309,4 +347,6 @@ case "SET_MAINTENANCE": {
       message: "Unable to process business settings."
     }, 500);
   }
+};
 }
+export const onRequest = createSettingsHandler();

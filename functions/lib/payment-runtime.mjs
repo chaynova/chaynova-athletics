@@ -1,7 +1,7 @@
 // Production release gate. Changing environment variables alone cannot enable LIVE.
 // This lock is independent of new-order CHECKOUT_READY: after an approved release,
 // reconciliation of existing payments must remain possible when new orders are paused.
-export const LIVE_RUNTIME_READY = false;
+export const LIVE_RUNTIME_READY = true;
 
 export function liveRuntimeEnabled(env){
     return LIVE_RUNTIME_READY===true &&

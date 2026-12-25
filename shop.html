@@ -636,9 +636,9 @@ import {
     readCustomer
 } from "./customer-checkout-request.mjs";
 
-// Checkout remains intentionally locked until backend integration is complete.
-const CHECKOUT_READY = false;
-const CHECKOUT_PAYMENT_MODE = "TEST";
+// Production candidate: verified server status, VIP authorization and policy acceptance are required.
+const CHECKOUT_READY = true;
+const CHECKOUT_PAYMENT_MODE = "LIVE";
 import {storePaymentModeAllowed} from "./customer-payment-mode.mjs";
 
 let deliveryController=null;
@@ -1033,7 +1033,7 @@ function renderPolicyAcceptance(state){
     status.textContent=!state.eligible
         ? "Verify your order before accepting the policies."
         : state.complete
-            ? "All four required acknowledgments accepted. Payment remains locked."
+            ? "All four required acknowledgments accepted. Continue to secure payment when available."
             : `${state.count} of 4 required acknowledgments completed.`;
 
     group.dataset.acceptanceComplete=
@@ -2154,10 +2154,10 @@ async function loadStoreStatus() {
   dates.hidden = !active;
   dates.textContent = active ? `${promo.start_date} – ${promo.end_date}` : "";
   document.getElementById("finalSaleNotice").hidden = !finalSale;
-  // Checkout stays locked until the real checkout and payment backend exists.
+  // Secure payment remains disabled until the verified VIP review and acknowledgments are ready.
   const checkout = document.querySelector(".checkout-button");
   checkout.disabled = true;
-  checkout.textContent = mode === "PREPARATION" ? "Checkout — Coming Soon" : "Checkout — Unavailable";
+  checkout.textContent = active ? "Continue to Secure Payment" : mode === "PREPARATION" ? "Checkout — Coming Soon" : "Checkout — Unavailable";
 }
 document.getElementById("categoryFilter").addEventListener("change", renderProducts);
 function syncPurchasingControls() {
