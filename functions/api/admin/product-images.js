@@ -97,7 +97,7 @@ export async function onRequest(context) {
       await bucket.put(key,bytes,{httpMetadata:{contentType:detected[0]}});
       let row;
       try {
-        row = await db.prepare('INSERT INTO product_images (product_id,color,object_key,original_filename,content_type,file_size_bytes,alt_text,active) VALUES (?,?,?,?,?,?,?,0) RETURNING *').bind(product,color,key,file.name.slice(0,255),detected[0],file.size,String(form.get('alt_text')||'').slice(0,500)).first();
+        row = await db.prepare('INSERT INTO product_images (product_id,color,object_key,original_filename,content_type,file_size_bytes,alt_text,active,preview_enabled) VALUES (?,?,?,?,?,?,?,0,0) RETURNING *').bind(product,color,key,file.name.slice(0,255),detected[0],file.size,String(form.get('alt_text')||'').slice(0,500)).first();
       } catch(e) { try { await bucket.delete(key); } catch(cleanup) { console.error('Photo cleanup failed; orphan reconciliation required',{product_id:product,object_key:key}); } throw e; }
       return json({status:'success',image:row},201);
     }
@@ -112,13 +112,19 @@ export async function onRequest(context) {
     if(row.deletion_pending && body.action !== 'DELETE') return json({status:'error',code:'PHOTO_DELETION_PENDING',message:'Photo deletion is pending.'},409);
     switch(body.action) {
       case 'ENABLE':
-        if((await db.prepare('UPDATE product_images SET active=1, updated_at=CURRENT_TIMESTAMP WHERE id=? AND deletion_pending=0').bind(id).run()).meta.changes!==1) return fail('Photo changed or no longer exists.',409); break;
+        if((await db.prepare('UPDATE product_images SET active=1, preview_enabled=1, updated_at=CURRENT_TIMESTAMP WHERE id=? AND deletion_pending=0').bind(id).run()).meta.changes!==1) return fail('Photo changed or no longer exists.',409); break;
       case 'DISABLE':
-        if((await db.prepare('UPDATE product_images SET active=0,is_primary=0,updated_at=CURRENT_TIMESTAMP WHERE id=? AND deletion_pending=0').bind(id).run()).meta.changes!==1) return fail('Photo changed or no longer exists.',409); break;
+        if((await db.prepare('UPDATE product_images SET active=0,is_primary=0,preview_enabled=0,updated_at=CURRENT_TIMESTAMP WHERE id=? AND deletion_pending=0').bind(id).run()).meta.changes!==1) return fail('Photo changed or no longer exists.',409); break;
       case 'PRIMARY':
         if(!row.active) return fail('Enable the photo first.');
         await db.prepare('INSERT INTO chaynova_primary_command(product_id,photo_id) VALUES (?,?)').bind(row.product_id,id).run();
         if(await db.prepare('SELECT product_id FROM chaynova_primary_guard LIMIT 1').first()) return fail('Primary guard integrity failure.',503); break;
+      case 'PREVIEW_ENABLE':
+        if((await db.prepare('UPDATE product_images SET preview_enabled=1, updated_at=CURRENT_TIMESTAMP WHERE id=? AND deletion_pending=0').bind(id).run()).meta.changes!==1) return fail('Photo changed or no longer exists.',409);
+        break;
+      case 'PREVIEW_DISABLE':
+        if((await db.prepare('UPDATE product_images SET preview_enabled=0, updated_at=CURRENT_TIMESTAMP WHERE id=? AND deletion_pending=0').bind(id).run()).meta.changes!==1) return fail('Photo changed or no longer exists.',409);
+        break;
       case 'REORDER': {
         const order=body.display_order;
         if(!Number.isSafeInteger(order)||order<0||order>10000) return fail('Invalid display order.');
@@ -138,7 +144,7 @@ export async function onRequest(context) {
     }
     const latest=await db.prepare('SELECT * FROM product_images WHERE id=?').bind(id).first();
     if(!latest || latest.deletion_pending) return fail('Photo changed or no longer exists.',409);
-    if((body.action==='PRIMARY' && (!latest.active || !latest.is_primary)) || (body.action==='ENABLE' && !latest.active) || (body.action==='DISABLE' && (latest.active || latest.is_primary)) || (body.action==='REORDER' && latest.display_order!==body.display_order)) return fail('Photo state changed concurrently.',409);
+    if((body.action==='PRIMARY' && (!latest.active || !latest.is_primary)) || (body.action==='ENABLE' && (!latest.active || !latest.preview_enabled)) || (body.action==='DISABLE' && (latest.active || latest.is_primary || latest.preview_enabled)) || (body.action==='PREVIEW_ENABLE' && !latest.preview_enabled) || (body.action==='PREVIEW_DISABLE' && latest.preview_enabled) || (body.action==='REORDER' && latest.display_order!==body.display_order)) return fail('Photo state changed concurrently.',409);
     return json({status:'success',image:latest});
   } catch(error) { const conflict=String(error.message).match(/\b(PRODUCT_NOT_READY|VARIANT_NOT_READY|PHOTO_DELETION_PENDING|INVALID_PRIMARY_PHOTO|INVALID_DELETION_STATE)\b/); if(conflict) return json({status:'error',code:conflict[1],message:'Photo change blocked by database protection.'},409); console.error('Product photo API failed',error); return fail('Unable to process photo request.',500); }
 }

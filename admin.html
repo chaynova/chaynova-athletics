@@ -1934,7 +1934,7 @@ async function loadPhotos(id) {
     $('photoStatus').textContent=data.images.length+' photo(s).';
     for(const p of data.images) {
         const card=makeElement('div'); card.style.cssText='border:1px solid #aeb9b0;border-radius:8px;padding:12px;margin:12px 0';
-        card.append(makeElement('p', (p.original_filename||'Photo')+' | '+(p.color||'All colors')+' | '+(p.active?'Enabled':'Inactive')+(p.is_primary?' | Primary':'')+' | Order '+p.display_order));
+        card.append(makeElement('p', (p.original_filename||'Photo')+' | '+(p.color||'All colors')+' | '+('Live: '+(p.active?'Enabled':'Disabled')+' | Public preview: '+(p.preview_enabled?'Enabled':'Disabled'))+(p.is_primary?' | Primary':'')+' | Order '+p.display_order));
         const img=document.createElement('img'); img.alt=p.alt_text||'Product photo'; img.style.cssText='max-width:220px;max-height:220px;object-fit:contain;display:block'; card.append(img);
         const previewButton=makeElement('button','Preview'); previewButton.type='button';
         const showPreview=async()=>{
@@ -1949,9 +1949,25 @@ async function loadPhotos(id) {
             }
         };
         previewButton.onclick=()=>openPhotoViewer(p,card);card.append(previewButton);
-        for(const [label,action] of [[p.active?'Disable':'Enable',p.active?'DISABLE':'ENABLE'],['Set Primary','PRIMARY'],['Delete','DELETE']]) {
+        const photoActions = [];
+        if(p.deletion_pending) {
+            photoActions.push(['Retry deletion','DELETE']);
+        } else {
+            if(!p.active || !p.preview_enabled)
+                photoActions.push(['Enable both','ENABLE']);
+            if(p.active || p.preview_enabled)
+                photoActions.push(['Disable both','DISABLE']);
+            photoActions.push([
+                p.preview_enabled?'Hide from preview':'Show in preview',
+                p.preview_enabled?'PREVIEW_DISABLE':'PREVIEW_ENABLE'
+            ]);
+            photoActions.push(['Set Primary','PRIMARY'],['Delete','DELETE']);
+        }
+        for(const [label,action] of photoActions) {
             if(action==='PRIMARY' && (!p.active||p.is_primary)) continue;
-            const b=makeElement('button',label);b.type='button';b.onclick=()=>{if(busy||$('inventoryProduct').value!==String(id))return;if(action==='DELETE'&&!confirm('Permanently delete this photo?'))return;if(action==='ENABLE'&&!confirm('Enable this photo? It may become public if its product is active.'))return;run(()=>photoAction(id,{action,id:p.id}));};card.append(b);
+            const b=makeElement('button',label);b.type='button';b.onclick=()=>{if(busy||$('inventoryProduct').value!==String(id))return;if(action==='DELETE'&&!confirm('Permanently delete this photo?'))return;if(action==='ENABLE'&&!confirm('Enable this photo for both public preview and live catalog?'))return;
+                if(action==='PREVIEW_ENABLE'&&!confirm('Allow this photo to appear in the public preview catalog?'))return;
+                if(action==='DISABLE'&&!confirm('Hide this photo from both catalogs? The original file will be preserved.'))return;run(()=>photoAction(id,{action,id:p.id}));};card.append(b);
         }
         const order=document.createElement('input');order.type='number';order.min='0';order.step='1';order.value=p.display_order;order.setAttribute('aria-label','Display order');order.style.maxWidth='100px';
         const save=makeElement('button','Save order');save.type='button';save.onclick=()=>{if(busy||!order.checkValidity()||!Number.isSafeInteger(order.valueAsNumber))return;run(()=>photoAction(id,{action:'REORDER',id:p.id,display_order:order.valueAsNumber}));};card.append(order,save);$('photoList').append(card);
@@ -1961,7 +1977,7 @@ async function loadPhotos(id) {
 }
 async function photoAction(id,body){const version=sessionVersion;try{await photoRequest('',body);try{await loadPhotos(id);}catch(e){if(version===sessionVersion)$('photoStatus').textContent='Saved, but refresh failed: '+e.message;}}catch(e){if(version===sessionVersion)$('photoStatus').textContent=e.message;}}
 $('photoRefresh').onclick=()=>run(async()=>{try{await loadPhotos($('inventoryProduct').value);}catch(e){if(adminSecret)$('photoStatus').textContent=e.message;}});
-$('photoForm').onsubmit=e=>{e.preventDefault();if(busy||!adminSecret)return;const id=$('inventoryProduct').value,file=$('photoFile').files[0];if(!id||!file||file.size>5*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type)){$('photoStatus').textContent='Choose a JPEG, PNG or WebP image up to 5 MB.';return;}const form=new FormData();form.append('product_id',id);form.append('file',file);form.append('color',$('photoColor').value);form.append('alt_text',$('photoAlt').value);run(async()=>{const version=sessionVersion;try{$('photoStatus').textContent='Uploading...';await photoRequest('',form);$('photoForm').reset();try{await loadPhotos(id);$('photoStatus').textContent='Photo uploaded successfully (inactive).';}catch(e){if(version===sessionVersion)$('photoStatus').textContent='Uploaded, but refresh failed: '+e.message;}}catch(e){if(version===sessionVersion)$('photoStatus').textContent=e.message;}});};
+$('photoForm').onsubmit=e=>{e.preventDefault();if(busy||!adminSecret)return;const id=$('inventoryProduct').value,file=$('photoFile').files[0];if(!id||!file||file.size>5*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type)){$('photoStatus').textContent='Choose a JPEG, PNG or WebP image up to 5 MB.';return;}const form=new FormData();form.append('product_id',id);form.append('file',file);form.append('color',$('photoColor').value);form.append('alt_text',$('photoAlt').value);run(async()=>{const version=sessionVersion;try{$('photoStatus').textContent='Uploading...';await photoRequest('',form);$('photoForm').reset();try{await loadPhotos(id);$('photoStatus').textContent='Photo uploaded privately. Select Enable both to make it eligible for display.';}catch(e){if(version===sessionVersion)$('photoStatus').textContent='Uploaded, but refresh failed: '+e.message;}}catch(e){if(version===sessionVersion)$('photoStatus').textContent=e.message;}});};
 
 let packageRows=[], packageExpanded=new Set();
 function resetPackages(){packageRows=[];packageExpanded.clear();$('packageList').replaceChildren();$('packageNew').replaceChildren();$('packageStatus').textContent='Select Refresh Packages to load packaging.';['pkgCount','pkgStock','pkgReady'].forEach(k=>$(k).textContent='—');}
