@@ -370,7 +370,7 @@ footer {
 
 <div class="notice" role="status">
   <span id="storeMessage">Checking store availability…</span><br>
-  <span id="orderNotice">Orders are not available yet.</span>
+  <span id="orderNotice" hidden>Checking ordering availability…</span>
 </div>
 
 <main>
@@ -613,6 +613,9 @@ footer {
         Delivery dates are not guaranteed.
       </p>
 
+      <p id="reviewOrderInstructions">Complete your customer and delivery information, then select Review Order to verify your total and sales tax. The four acknowledgments below become available after your order is verified.</p>
+      <button id="reviewOrderButton" type="button" hidden disabled style="width:100%;min-height:44px;margin:8px 0">Review Order</button>
+      <p id="checkoutReviewStatus" role="status" aria-live="polite"></p>
       <fieldset id="policyAcknowledgments" disabled style="margin:16px 0;padding:16px;border:1px solid #ccc;border-radius:8px;text-align:left;min-width:0">
 <legend>Review and acknowledge</legend>
 <p><label><input type="checkbox" id="ackAge" autocomplete="off" disabled> I confirm that I am 18 years of age or older.</label></p>
@@ -620,11 +623,9 @@ footer {
 <p><a href="/terms.html">Terms &amp; Conditions</a> · <a href="/shipping-policy.html">Shipping &amp; Delivery</a> · <a href="/return-policy.html">Returns &amp; Refunds</a></p>
 <p><label><input type="checkbox" id="ackPrivacy" autocomplete="off" disabled> I acknowledge the Privacy Policy.</label> <a href="/privacy.html">Read Privacy Policy</a></p>
 <div id="ackFinalGroup" style="padding:12px;border:1px solid #b45309;background:#fff7ed;color:#7c2d12"><p><strong>ALL SALES FINAL — No change-of-mind returns or exchanges for merchandise purchased during the private soft opening, except as required by law or under approved exceptions.</strong></p><label><input type="checkbox" id="ackFinal" autocomplete="off" disabled> I acknowledge that ALL SALES FINAL applies to this purchase. No change-of-mind returns or exchanges, except as required by law or under approved exceptions.</label></div>
-<p id="ackStatus" role="status" aria-live="polite">Verify your order before accepting the policies.</p></fieldset>
+<p id="ackStatus" role="status" aria-live="polite">Select Review Order above first. You can accept the policies after your order is verified.</p></fieldset>
       
-      <p id="checkoutReviewStatus" role="status" aria-live="polite"></p>
       <p id="checkoutError" role="alert" hidden></p>
-      <button id="reviewOrderButton" type="button" hidden disabled>Review Order</button>
       <button id="securePaymentButton" class="checkout-button" type="button" disabled>
         Checkout — Coming Soon
       </button>
@@ -1064,7 +1065,7 @@ function renderPolicyAcceptance(state){
     const status=document.getElementById("ackStatus");
 
     status.textContent=!state.eligible
-        ? "Verify your order before accepting the policies."
+        ? "Select Review Order above first. You can accept the policies after your order is verified."
         : state.complete
             ? "All four required acknowledgments accepted. Continue to secure payment when available."
             : `${state.count} of 4 required acknowledgments completed.`;
@@ -2349,7 +2350,14 @@ function syncPurchasingControls() {
 
   document.getElementById("removeDiscount").disabled =
     invitationLocked;
-  document.getElementById("orderNotice").hidden = purchasingEnabled;
+  const orderNotice = document.getElementById("orderNotice");
+  orderNotice.hidden = purchasingEnabled || !storeState;
+  orderNotice.textContent = storeState?.store_mode === "LIVE" &&
+    vipActivationEnabled && catalogReady
+    ? "Enter your TRAVEL VIP invitation code to unlock shopping and exclusive savings."
+    : storeState?.store_mode === "PREPARATION"
+    ? "Orders are not available yet."
+    : "Orders are temporarily unavailable.";
 }
 function lockCatalog() {
   invalidateOrderReview();
