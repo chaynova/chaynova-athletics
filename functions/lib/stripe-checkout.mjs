@@ -140,7 +140,7 @@ export function validateCheckoutSession(session,order,mode="TEST") {
         url.username ||
         url.password ||
         url.port ||
-        (url.pathname!=="/c/pay/"+session.id && url.pathname!=="/c/pay/"+session.id+"/")) {
+        !["/c/pay/"+session.id,"/c/pay/"+session.id+"/","/g/pay/"+session.id,"/g/pay/"+session.id+"/"].includes(url.pathname)) {
         throw Error('Invalid Stripe Checkout URL');
     }
 

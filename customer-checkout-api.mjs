@@ -36,7 +36,7 @@ export function validatePaymentRedirect(
        url.username ||
        url.password ||
        url.port ||
-       !(expectedMode==="TEST"?/^\/c\/pay\/cs_test_[A-Za-z0-9_]+\/?$/:/^\/c\/pay\/cs_live_[A-Za-z0-9_]+\/?$/).test(url.pathname)){
+       !(expectedMode==="TEST"?/^\/(?:c|g)\/pay\/cs_test_[A-Za-z0-9_]+\/?$/:/^\/(?:c|g)\/pay\/cs_live_[A-Za-z0-9_]+\/?$/).test(url.pathname)){
         throw Error("Payment destination rejected");
     }
 
