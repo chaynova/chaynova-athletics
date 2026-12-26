@@ -261,16 +261,38 @@ footer {
 .product select, #categoryFilter {padding:10px;border:1px solid #ccc;border-radius:8px;background:white;font-size:16px;max-width:100%;}
 .product label {display:block;margin:10px 0;}
 /* Manufacturer sizing only; scoped to product cards. */
-.product .cn-size-guide {margin:12px 0;padding:10px;border:1px solid #d5dce4;border-radius:8px;color:#24344b;background:#f4f6f9;font-size:13px;line-height:1.45;min-width:0;}
+.product .cn-size-guide {margin:8px 0;padding:8px;border:1px solid #d5dce4;border-radius:12px;color:#24344b;background:#fff;font-size:12px;line-height:1.35;min-width:0;}
 .product .cn-size-guide p {margin:4px 0;overflow-wrap:anywhere;}
-.product .cn-size-guide > p:first-child {font-weight:700;}
-.product .cn-size-guide summary {cursor:pointer;font-weight:700;padding:8px 0;color:#394D69;text-decoration:underline;}
-.product .cn-size-guide summary:focus-visible {outline:2px solid #394D69;outline-offset:2px;}
+.product .cn-size-header {display:flex;align-items:center;gap:8px;margin-bottom:6px;min-width:0;}
+.product .cn-size-badge {display:grid;place-items:center;min-width:36px;min-height:36px;padding:4px;background:#e4ef38;color:#111;border-radius:9px;font-size:18px;font-weight:700;line-height:1;overflow-wrap:anywhere;}
+.product .cn-size-header-copy {min-width:0;}
+.product .cn-size-header-copy strong {display:block;color:#182638;}
+.product .cn-size-subtitle {color:#536176;font-size:12px;}
+.product .cn-size-metrics {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0 0 6px;}
+.product .cn-size-metric {background:#f1f3f6;border-radius:6px;padding:6px;min-width:0;overflow-wrap:anywhere;}
+.product .cn-size-metric-label {display:block;color:#536176;font-size:12px;}
+.product .cn-size-primary {display:block;font-size:12px;line-height:1.25;font-weight:700;color:#182638;margin:2px 0 0;overflow-wrap:anywhere;}
+.product .cn-size-secondary {display:block;color:#536176;font-size:12px;}
+.product .cn-size-guide summary {list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;font-weight:700;padding:7px 8px;background:#e4ef38;color:#111;border-radius:8px;text-align:center;min-height:36px;}
+.product .cn-size-guide summary::-webkit-details-marker {display:none;}
+.product .cn-size-guide summary::after {content:"";width:8px;height:8px;border-right:2px solid #111;border-bottom:2px solid #111;transform:rotate(45deg);margin-right:3px;margin-top:-4px;flex:none;}
+.product .cn-size-guide details[open] summary::after {transform:rotate(225deg);margin-top:4px;}
+.product .cn-size-guide summary:focus-visible,.product .cn-size-guide .cn-size-unit:focus-visible {outline:2px solid #394d69;outline-offset:2px;}
+.product .cn-size-guide .cn-size-close {display:none;}
+.product .cn-size-guide details[open] .cn-size-close {display:inline;}
+.product .cn-size-guide details[open] .cn-size-open {display:none;}
+.product .cn-size-guide .cn-size-units {display:flex;gap:4px;margin:12px 0 6px;}
+.product .cn-size-guide .cn-size-unit {flex:1;min-width:0;width:auto;min-height:36px;padding:5px 3px;border:1px solid #cfd7e2;border-radius:6px;background:#f4f6f9;color:#24344b;font:inherit;font-size:12px;cursor:pointer;}
+.product .cn-size-guide .cn-size-unit[aria-pressed="true"] {background:#394d69;color:#fff;border-color:#394d69;}
 .product .cn-size-guide table {border-collapse:collapse;width:100%;table-layout:fixed;font-size:12px;}
 .product .cn-size-guide caption {text-align:left;font-weight:700;margin:4px 0;}
-.product .cn-size-guide th,.product .cn-size-guide td {text-align:left;vertical-align:top;padding:5px 3px;border-bottom:1px solid #d5dce4;overflow-wrap:anywhere;}
-.product .cn-size-guide th:first-child {width:22%;}
-.product .cn-size-guide .cn-size-current {background:#e1e8f1;}
+.product .cn-size-guide th,.product .cn-size-guide td {text-align:left;vertical-align:top;padding:6px 3px;border-bottom:1px solid #d5dce4;overflow-wrap:anywhere;}
+.product .cn-size-guide th:first-child {width:20%;}
+.product .cn-size-guide .cn-size-current {background:#eef3b2;}
+.product .cn-size-guide .cn-size-note {padding:8px;background:#f4f6f9;border-radius:6px;margin-top:10px;font-size:12px;color:#394d69;}
+.product .cn-size-guide .cn-size-measure-help {display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;line-height:1.4;}
+.product .cn-size-guide .cn-size-diagram {width:70px;height:auto;flex:0 0 70px;}
+@media (max-width:360px) {.product .cn-size-guide {padding:6px;} .product .cn-size-metric {padding:5px;} .product .cn-size-guide .cn-size-diagram {width:55px;flex-basis:55px;}}
 </style>
 <link rel="stylesheet" href="/customer-navigation.css">
 <style>
@@ -1533,53 +1555,108 @@ function appendManufacturerGuide(article, product, selected) {
   const chart = guideModel(product);
   if (!chart) return;
   const row = guideRow(chart, selected.size);
-  const create = (tag, content) => {
+  const create = (tag, content, cls) => {
     const node = document.createElement(tag);
     if (content !== undefined) node.textContent = content;
+    if (cls) node.className = cls;
     return node;
   };
-  const section = create("section");
-  section.className = "cn-size-guide";
-  section.append(create("p", "Manufacturer size: " + selected.size));
+  const format = (value, unit) => {
+    const values = Array.isArray(value) ? value : [value];
+    const inches = values.join("–") + " in";
+    const cm = values.map(n => (n*2.54).toFixed(1)).join("–") + " cm";
+    return unit === "in" ? inches : unit === "cm" ? cm : inches + " / " + cm;
+  };
+  const section = create("section", undefined, "cn-size-guide");
+  const headerBox = create("div",undefined,"cn-size-header");
+  const headerCopy = create("div",undefined,"cn-size-header-copy");
+  headerCopy.append(create("strong","Manufacturer size"),create("span",chart.kind==="Waist"?"Grand Sport · Shorts":(/^\d+$/.test(String(selected.size))?"Grand Sport · Kids":"Grand Sport"),"cn-size-subtitle"));
+  headerBox.append(create("span",String(selected.size),"cn-size-badge"),headerCopy);
+  section.append(headerBox);
   if (row) {
-    section.append(create("p", chart.kind + ": " + guideMeasure(row[0])));
-    section.append(create("p", "Length: " + guideMeasure(row[1])));
+    const metrics=create("div",undefined,"cn-size-metrics");
+    for(const [label,value] of [[chart.kind,row[0]],["Length",row[1]]]) {
+      const metric=create("div",undefined,"cn-size-metric");
+      metric.append(create("span",label,"cn-size-metric-label"),create("strong",format(value,"both"),"cn-size-primary"));
+      metrics.append(metric);
+    }
+    section.append(metrics);
   } else {
-    section.append(create("p", "Measurements not verified for this size. Please contact support before ordering."));
+    section.append(create("p","Measurements not verified for this size. Please contact support before ordering."));
   }
-  const details = create("details");
-  details.append(create("summary","Size guide · in / cm"));
-  const table = create("table");
-  const caption = create("caption","Grand Sport catalog measurements");
+  const details=create("details");
+  const summary=create("summary");
+  summary.append(create("span","View size guide","cn-size-open"),create("span","Hide size guide","cn-size-close"));
+  details.append(summary);
+  const units=create("div",undefined,"cn-size-units");
+  units.setAttribute("role","group");
+  units.setAttribute("aria-label","Size chart measurement units");
+  const buttons=[];
+  const table=create("table");
+  const caption=create("caption","Grand Sport catalog measurements");
   table.append(caption);
-  const head = create("thead"), header = create("tr");
-  for (const label of ["Size",chart.kind,"Length"]) {
-    const cell = create("th",label); cell.scope = "col"; header.append(cell);
+  const head=create("thead"), heading=create("tr");
+  for(const label of ["Size",chart.kind,"Length"]) {
+    const cell=create("th",label);cell.scope="col";heading.append(cell);
   }
-  head.append(header); table.append(head);
-  const body = create("tbody");
-  const sizes = [...new Set(product.variants.map(v => String(v.size)))];
-  // Manufacturer order, independent of color or stock; only exact listed size variants.
-  sizes.sort((a,b) => {
+  head.append(heading);table.append(head);
+  const body=create("tbody");
+  const sizes=[...new Set(product.variants.map(v=>String(v.size)))];
+  sizes.sort((a,b)=>{
     const keys=Object.keys(chart.rows);
-    const rank=s=>{const i=keys.indexOf(s.trim().toUpperCase()); return i<0?999:i;};
+    const rank=s=>{const i=keys.indexOf(s.trim().toUpperCase());return i<0?999:i;};
     return rank(a)-rank(b);
   });
-  for (const size of sizes) {
-    const measurements = guideRow(chart,size);
-    const tr = create("tr");
-    const label = create("th",size); label.scope="row"; tr.append(label);
-    tr.append(create("td",measurements ? guideMeasure(measurements[0]) : "Not verified"));
-    tr.append(create("td",measurements ? guideMeasure(measurements[1]) : "Not verified"));
-    if (size === String(selected.size)) tr.className = "cn-size-current";
-    body.append(tr);
+  function showUnit(unit) {
+    body.replaceChildren();
+    for(const size of sizes) {
+      const measurements=guideRow(chart,size);
+      const tr=create("tr");
+      const label=create("th",size);label.scope="row";tr.append(label);
+      tr.append(create("td",measurements?format(measurements[0],unit):"Not verified"),create("td",measurements?format(measurements[1],unit):"Not verified"));
+      if(size===String(selected.size))tr.className="cn-size-current";
+      body.append(tr);
+    }
+    for(const [key,button] of buttons)button.setAttribute("aria-pressed",String(key===unit));
   }
-  table.append(body); details.append(table);
-  details.append(create("p","Original Grand Sport sizing from Thailand; US, European and other sizing may differ. Compare these manufacturer measurements with a garment you own before ordering."));
-  details.append(create("p",chart.kind === "Chest" ? "Lay a similar shirt flat, measure armpit to armpit and double for chest circumference. Measure length from shoulder to hem." : "Compare the catalog waist range and garment length with shorts you own."));
+  for(const [key,text] of [["in","Inches"],["cm","CM"],["both","Both"]]) {
+    const button=create("button",text,"cn-size-unit");
+    button.type="button";
+    button.onclick=()=>showUnit(key);
+    buttons.push([key,button]);units.append(button);
+  }
+  showUnit("both");
+  table.append(body);details.append(units,table);
+  const help=create("div",undefined,"cn-size-measure-help");
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  svg.setAttribute("viewBox","0 0 100 110");
+  svg.setAttribute("class","cn-size-diagram");
+  svg.setAttribute("aria-hidden","true");
+  const path=(d,fill,stroke,width)=>{
+    const el=document.createElementNS("http://www.w3.org/2000/svg","path");
+    for(const [k,v] of Object.entries({d,fill,stroke,"stroke-width":width,"stroke-linejoin":"round"}))el.setAttribute(k,v);
+    svg.append(el);
+  };
+  const addText=(x,y,t)=>{
+    const el=document.createElementNS("http://www.w3.org/2000/svg","text");
+    for(const [k,v] of Object.entries({x,y,fill:"#394d69","font-size":"10","font-weight":"700","text-anchor":"middle"}))el.setAttribute(k,v);
+    el.textContent=t;svg.append(el);
+  };
+  if(chart.kind==="Chest") {
+    path("M36 12 L23 16 L3 34 L18 49 L27 42 V99 H73 V42 L82 49 L97 34 L77 16 L64 12 Q50 30 36 12Z","#e8edf2","#394d69","1.5");
+    path("M27 49 H73 M27 44 V54 M73 44 V54 M80 18 V99 M76 18 H84 M76 99 H84","none","#657419","2");
+    addText(50,44,"A");addText(89,61,"B");
+  } else {
+    path("M20 18 H80 L94 94 L58 99 L50 62 L42 99 L6 94 Z","#e8edf2","#394d69","1.5");
+    path("M20 23 H80 M20 18 V28 M80 18 V28 M85 20 V94 M81 20 H89 M81 94 H89","none","#657419","2");
+    addText(50,15,"A");addText(94,58,"B");
+  }
+  help.append(svg,create("p",chart.kind==="Chest"?"A. Measure armpit to armpit and double for chest circumference. B. Measure shoulder to hem.":"A. Compare the catalog waist range with shorts you own. B. Compare garment length."));
+  details.append(help,create("p","Original Grand Sport sizing from Thailand; US, European and other sizing may differ. Compare with a garment you own before ordering.","cn-size-note"));
   section.append(details);
   article.append(section);
 }
+
 
 function renderProducts() {
   const container = document.getElementById("products");
