@@ -260,6 +260,17 @@ footer {
 .product-image {overflow:hidden;}
 .product select, #categoryFilter {padding:10px;border:1px solid #ccc;border-radius:8px;background:white;font-size:16px;max-width:100%;}
 .product label {display:block;margin:10px 0;}
+/* Manufacturer sizing only; scoped to product cards. */
+.product .cn-size-guide {margin:12px 0;padding:10px;border:1px solid #d5dce4;border-radius:8px;color:#24344b;background:#f4f6f9;font-size:13px;line-height:1.45;min-width:0;}
+.product .cn-size-guide p {margin:4px 0;overflow-wrap:anywhere;}
+.product .cn-size-guide > p:first-child {font-weight:700;}
+.product .cn-size-guide summary {cursor:pointer;font-weight:700;padding:8px 0;color:#394D69;text-decoration:underline;}
+.product .cn-size-guide summary:focus-visible {outline:2px solid #394D69;outline-offset:2px;}
+.product .cn-size-guide table {border-collapse:collapse;width:100%;table-layout:fixed;font-size:12px;}
+.product .cn-size-guide caption {text-align:left;font-weight:700;margin:4px 0;}
+.product .cn-size-guide th,.product .cn-size-guide td {text-align:left;vertical-align:top;padding:5px 3px;border-bottom:1px solid #d5dce4;overflow-wrap:anywhere;}
+.product .cn-size-guide th:first-child {width:22%;}
+.product .cn-size-guide .cn-size-current {background:#e1e8f1;}
 </style>
 <link rel="stylesheet" href="/customer-navigation.css">
 <style>
@@ -1488,6 +1499,88 @@ function cartSubtotal() {
   }, 0);
 }
 
+// Manufacturer measurements in inches; original Grand Sport catalog labels.
+// Only the children's numeric sizes are used for models 011-580 and 011-594.
+const manufacturerSizeCharts = Object.freeze({
+  "011586": {id:4, kind:"Chest", rows:{XS:[36,25],S:[38,26],M:[40,27],L:[42,28],XL:[44,29],"2XL":[46,30],"3XL":[48,31.5],"4XL":[50,32],"5XL":[52,32]}},
+  "011588": {id:5, kind:"Chest", rows:{S:[38,27],M:[40,28],L:[42,29],XL:[44,30],"2XL":[46,31],"3XL":[48,32]}},
+  "011599": {id:6, kind:"Chest", rows:{XS:[36,26],S:[38,27],M:[40,28],L:[42,29],XL:[44,30],"2XL":[46,31],"3XL":[48,32],"4XL":[50,32.5],"5XL":[52,33]}},
+  "072083": {id:7, kind:"Chest", rows:{XS:[36,25],S:[38,26],M:[40,27],L:[42,28],XL:[44,29],"2XL":[46,30],"3XL":[48,31],"4XL":[50,32],"5XL":[52,33],"6XL":[54,34]}},
+  "011580": {id:8, kind:"Chest", rows:{"28":[28,20],"30":[30,21],"32":[32,22],"34":[34,23]}},
+  "011594": {id:9, kind:"Chest", rows:{"28":[28,20],"30":[30,21],"32":[32,22],"34":[34,23]}},
+  "009036": {id:10, kind:"Waist", rows:{S:[[23,27],16.5],M:[[25,29],17],L:[[27,31],17.5],XL:[[29,33],18],"3XL":[[33,37],19]}}
+});
+function guideModel(product) {
+  const raw = String(product.model_number ?? "").trim();
+  // Full code preferred. A legacy short ID is accepted only for its matching database ID.
+  const full = raw.match(/^(\d{3})[- ]?(\d{3})$/);
+  let key = full ? full[1] + full[2] : null;
+  if (!key && /^\d{1,3}$/.test(raw)) {
+    key = Object.keys(manufacturerSizeCharts).find(k =>
+      k.slice(-3) === raw.padStart(3,"0") && String(manufacturerSizeCharts[k].id) === String(product.id));
+  }
+  return key && Object.hasOwn(manufacturerSizeCharts,key) ? manufacturerSizeCharts[key] : null;
+}
+function guideRow(chart, size) {
+  const key = String(size ?? "").trim().toUpperCase();
+  return chart && Object.hasOwn(chart.rows,key) ? chart.rows[key] : null;
+}
+function guideMeasure(value) {
+  const values = Array.isArray(value) ? value : [value];
+  return values.join("–") + " in / " + values.map(n => (n*2.54).toFixed(1)).join("–") + " cm";
+}
+function appendManufacturerGuide(article, product, selected) {
+  const chart = guideModel(product);
+  if (!chart) return;
+  const row = guideRow(chart, selected.size);
+  const create = (tag, content) => {
+    const node = document.createElement(tag);
+    if (content !== undefined) node.textContent = content;
+    return node;
+  };
+  const section = create("section");
+  section.className = "cn-size-guide";
+  section.append(create("p", "Manufacturer size: " + selected.size));
+  if (row) {
+    section.append(create("p", chart.kind + ": " + guideMeasure(row[0])));
+    section.append(create("p", "Length: " + guideMeasure(row[1])));
+  } else {
+    section.append(create("p", "Measurements not verified for this size. Please contact support before ordering."));
+  }
+  const details = create("details");
+  details.append(create("summary","Size guide · in / cm"));
+  const table = create("table");
+  const caption = create("caption","Grand Sport catalog measurements");
+  table.append(caption);
+  const head = create("thead"), header = create("tr");
+  for (const label of ["Size",chart.kind,"Length"]) {
+    const cell = create("th",label); cell.scope = "col"; header.append(cell);
+  }
+  head.append(header); table.append(head);
+  const body = create("tbody");
+  const sizes = [...new Set(product.variants.map(v => String(v.size)))];
+  // Manufacturer order, independent of color or stock; only exact listed size variants.
+  sizes.sort((a,b) => {
+    const keys=Object.keys(chart.rows);
+    const rank=s=>{const i=keys.indexOf(s.trim().toUpperCase()); return i<0?999:i;};
+    return rank(a)-rank(b);
+  });
+  for (const size of sizes) {
+    const measurements = guideRow(chart,size);
+    const tr = create("tr");
+    const label = create("th",size); label.scope="row"; tr.append(label);
+    tr.append(create("td",measurements ? guideMeasure(measurements[0]) : "Not verified"));
+    tr.append(create("td",measurements ? guideMeasure(measurements[1]) : "Not verified"));
+    if (size === String(selected.size)) tr.className = "cn-size-current";
+    body.append(tr);
+  }
+  table.append(body); details.append(table);
+  details.append(create("p","Original Grand Sport sizing from Thailand; US, European and other sizing may differ. Compare these manufacturer measurements with a garment you own before ordering."));
+  details.append(create("p",chart.kind === "Chest" ? "Lay a similar shirt flat, measure armpit to armpit and double for chest circumference. Measure length from shoulder to hem." : "Compare the catalog waist range and garment length with shorts you own."));
+  section.append(details);
+  article.append(section);
+}
+
 function renderProducts() {
   const container = document.getElementById("products");
   container.replaceChildren();
@@ -1526,6 +1619,7 @@ function renderProducts() {
     }
     selector("Color", colors.map(c => [c,c]), color, c => {selections.set(p.id,{color:c});renderProducts();});
     selector("Size", variants.map(x => [String(x.id), x.size + (purchasingEnabled && x.available_quantity <= (cart[String(x.id)] || 0) ? " — unavailable" : "")]), item.id, id => {selections.set(p.id,{color,id});renderProducts();});
+    appendManufacturerGuide(article, p, v);
     if (salePrice(item) < item.price) {const old = document.createElement("p");old.className="old-price";old.textContent=money(item.price);article.append(old);}
     const price = document.createElement("p");price.className="price";price.textContent=money(salePrice(item));article.append(price);
     if (purchasingEnabled) {
