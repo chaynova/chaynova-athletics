@@ -52,7 +52,7 @@ export function createStripeRequester({fetcher=actualFetch,allowLiveSimulation=f
         if(!allowed||(sessionMatch&&!validateStripeSessionId(sessionMatch[1],mode)))throw Error('Invalid Stripe request');
         let url=API+path;
         const headers={Authorization:'Bearer '+key,'Stripe-Version':VERSION};
-        const options={method,headers,redirect:'error',signal:AbortSignal.timeout(25000)};
+        const options={method,headers,redirect:'manual',signal:AbortSignal.timeout(25000)};
         if(method==='POST'){
             if(typeof idempotencyKey!=='string'||!/^[A-Za-z0-9:_-]{1,200}$/.test(idempotencyKey))throw Error('Idempotency key required');
             headers['Idempotency-Key']=idempotencyKey;
@@ -64,6 +64,8 @@ export function createStripeRequester({fetcher=actualFetch,allowLiveSimulation=f
             throw Error('Unexpected Stripe query');
         }
         const response=await fetcher(url,options);
+        // Workers compatibility: never follow redirects or forward the Stripe key.
+        if(response.status>=300&&response.status<400)throw Error('Stripe redirect rejected');
         const result=await response.json();
         if(!response.ok)throw Error('Stripe request failed: '+response.status);
         if(isList){
