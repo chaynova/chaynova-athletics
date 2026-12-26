@@ -1374,7 +1374,7 @@ async function applyDiscount() {
       mode: "same-origin",
       cache: "no-store",
       redirect: "error",
-      referrerPolicy: "no-referrer",
+      referrerPolicy: "strict-origin",
       headers: {"Content-Type":"application/json"},
       body: JSON.stringify({code}),
       signal: AbortSignal.timeout(15000)
@@ -1425,7 +1425,7 @@ async function removeDiscount() {
       mode: "same-origin",
       cache: "no-store",
       redirect: "error",
-      referrerPolicy: "no-referrer",
+      referrerPolicy: "strict-origin",
       signal: AbortSignal.timeout(15000)
     });
 

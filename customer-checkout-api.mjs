@@ -79,7 +79,7 @@ export function createCustomerCheckoutAPI({
                     mode:"same-origin",
                     cache:"no-store",
                     redirect:"error",
-                    referrerPolicy:"no-referrer",
+                    referrerPolicy:"strict-origin",
                     headers:{
                         "Content-Type":"application/json",
                         "Accept":"application/json"
