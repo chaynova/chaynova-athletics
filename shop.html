@@ -2394,6 +2394,9 @@ async function initializeShop() {
     isCheckoutReady: () => CHECKOUT_READY,
 
     onStatus(status) {
+      const previousState = vipSessionState;
+      const previousDiscount = appliedDiscount;
+      const wasPurchasing = purchasingEnabled;
       vipSessionState = status.state;
       appliedDiscount = status.allowed
         ? status.discount
@@ -2410,12 +2413,23 @@ async function initializeShop() {
         UNAVAILABLE: "VIP authorization is temporarily unavailable."
       };
 
-      document.getElementById("discountMessage").textContent =
-        status.allowed
-          ? `${status.discount.discount_percent}% off. FREE DELIVERY. ALL SALES FINAL.`
-          : messages[status.state] || "Shopping access locked.";
+      const message = status.allowed
+        ? `${status.discount.discount_percent}% off. FREE DELIVERY. ALL SALES FINAL.`
+        : messages[status.state] || "Shopping access locked.";
+      const messageNode = document.getElementById("discountMessage");
+      if (messageNode.textContent !== message) messageNode.textContent = message;
 
-      refreshDiscount();
+      const discountChanged = ["type", "discount_percent", "free_shipping",
+        "delivery_method", "final_sale"].some(
+        key => previousDiscount?.[key] !== appliedDiscount?.[key]
+      );
+      // Render/invalidate review only when effective authorization or price changes.
+      // Identical periodic VIP checks leave product cards and order review untouched.
+      if (wasPurchasing !== vipShoppingAllowed() || discountChanged) {
+        refreshDiscount();
+      } else if (previousState !== vipSessionState) {
+        syncPurchasingControls();
+      }
     }
   });
 

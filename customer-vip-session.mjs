@@ -99,6 +99,7 @@ export function createVipSessionController({
     let generation=0;
     let current=locked("GUEST");
     let pending=null;
+    let hasChecked=false;
 
     function publish(value){
         current=value;
@@ -120,6 +121,7 @@ export function createVipSessionController({
     function invalidate(){
         generation++;
         pending=null;
+        hasChecked=false;
         return publish(locked());
     }
 
@@ -130,7 +132,13 @@ export function createVipSessionController({
 
         const ticket=++generation;
 
-        publish(locked("CHECKING"));
+        // Keep an already verified, unexpired lease during routine polling.
+        // Near expiry, lock before the request can outlast the lease.
+        const before=snapshot();
+        if((before.authorized && before.expires<=clock()+Math.ceil(timeoutMs/1000)) ||
+           (!before.authorized && !hasChecked)){
+            publish(locked("CHECKING"));
+        }
 
         const operation=Promise.resolve().then(
             async()=>{
@@ -176,6 +184,7 @@ export function createVipSessionController({
                         return snapshot();
                     }
 
+                    hasChecked=true;
                     return publish(result);
 
                 }catch{
@@ -183,6 +192,7 @@ export function createVipSessionController({
                         return snapshot();
                     }
 
+                    hasChecked=true;
                     return publish(locked());
 
                 }finally{
