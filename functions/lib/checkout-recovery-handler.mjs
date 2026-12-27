@@ -1,3 +1,4 @@
+import {validateRecoveryResponse} from "./checkout-recovery-contract.mjs";
 import {takePhase1RateLimit} from "./phase1-rate-limit.mjs";
 import {paymentRuntimeAllowed} from "./payment-runtime.mjs";
 import {resolvePaymentMode} from "./payment-mode.mjs";
@@ -165,6 +166,26 @@ export function createCheckoutRecoveryHandler({
                 token,
                 body.request_key
             );
+
+            if(result?.state==="RESTART_AUTHORIZED"){
+                if(!validateRecoveryResponse(
+                    result,mode,body.request_key
+                )){
+                    return reply(locked(),503);
+                }
+
+                return reply({
+                    status:"success",
+                    mode,
+                    state:"RESTART_AUTHORIZED",
+                    request_key:body.request_key,
+                    checkout_locked:false,
+                    unlock_allowed:true,
+                    replacement_payment_allowed:false,
+                    capture_allowed:false,
+                    fulfillment_allowed:false
+                });
+            }
 
             if(
                 result?.status!=="success" ||

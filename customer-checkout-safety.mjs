@@ -1,3 +1,9 @@
+import {
+    createRestartMarker,
+    validRestartMarker,
+    freshRestartRequest
+} from "./customer-restart-marker.mjs";
+import {validateRecoveryResponse} from "./customer-recovery-contract.mjs";
 import {requireCustomerMode} from "./customer-payment-mode.mjs";
 const KEY="chaynova.checkout.pending.v1";
 const LOCK="chaynova.checkout.payment.v1";
@@ -10,9 +16,21 @@ export function createCheckoutSafety({
 }={}){
     requireCustomerMode(expectedMode);
 
+    let initialMarker;
+    let storageReady=false;
+
+    try{
+        initialMarker=storage.getItem(KEY);
+        storageReady=true;
+    }catch{}
+
     function snapshot(){
 
         try{
+            if(!storageReady){
+                throw Error("Checkout storage unavailable");
+            }
+
             const value=storage.getItem(KEY);
 
             if(value===null){
@@ -23,6 +41,17 @@ export function createCheckoutSafety({
             }
 
             const record=JSON.parse(value);
+
+            if(validRestartMarker(record,expectedMode)){
+                const freshPage=value===initialMarker;
+
+                return Object.freeze({
+                    state:freshPage?"CLEAR":"RELOAD_REQUIRED",
+                    blocked:!freshPage,
+                    recoverable:false,
+                    reload_required:!freshPage
+                });
+            }
 
             if(
                 record?.version!==1 ||
@@ -75,6 +104,18 @@ export function createCheckoutSafety({
                     throw Error(
                         "Existing checkout requires review"
                     );
+                }
+
+                const previous=storage.getItem(KEY);
+
+                if(previous!==null){
+                    const recovered=JSON.parse(previous);
+
+                    if(!freshRestartRequest(
+                        recovered,expectedMode,requestKey
+                    )){
+                        throw Error("Fresh checkout required");
+                    }
                 }
 
                 const now=clock();
@@ -133,6 +174,33 @@ export function createCheckoutSafety({
                 const result=await api.recovery({
                     request_key:record.request_key
                 });
+
+                if(storage.getItem(KEY)!==marker){
+                    throw Error("Checkout marker changed");
+                }
+
+                if(validateRecoveryResponse(
+                    result,expectedMode,record.request_key
+                )){
+                    const recovered=JSON.stringify(
+                        createRestartMarker(
+                            expectedMode,record.request_key
+                        )
+                    );
+
+                    storage.setItem(KEY,recovered);
+
+                    if(storage.getItem(KEY)!==recovered){
+                        throw Error("Recovery storage unavailable");
+                    }
+
+                    return Object.freeze({
+                        state:"RESTART_AUTHORIZED",
+                        blocked:true,
+                        unlock_allowed:false,
+                        reload_required:true
+                    });
+                }
 
                 const states=[
                     "UNRESOLVED",

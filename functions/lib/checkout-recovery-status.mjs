@@ -1,3 +1,6 @@
+import {verifyTerminalPayment} from "./stripe-terminal-verification.mjs";
+import {authorizeTravelCheckout} from "./travel-checkout-access.mjs";
+import {publicCheckoutState} from "./public-checkout-state.mjs";
 import {paymentRuntimeAllowed} from "./payment-runtime.mjs";
 import {resolvePaymentMode,validateDatabasePaymentMode,validateStripeSessionId} from "./payment-mode.mjs";
 import {verifyReservationRequestIdentity} from "./reservation-request-identity.mjs";
@@ -27,6 +30,10 @@ function result(state,mode){
 
 export function createCheckoutRecoveryStatus({
     readSession=getSession,
+    verifyIdentity=verifyReservationRequestIdentity,
+    verifyTerminal=verifyTerminalPayment,
+    readPurchasing=publicCheckoutState,
+    authorizeTravel=authorizeTravelCheckout,
     verifyDatabase=verifyPaymentDatabase,
     clock=()=>Math.floor(Date.now()/1000),
     allowLiveSimulation=false
@@ -73,6 +80,7 @@ export function createCheckoutRecoveryStatus({
             SELECT
                 o.id AS order_id,
                 o.owner,
+                o.quote_id,
                 o.request_key,
                 o.status AS order_status,
                 o.expires AS order_expires,
@@ -140,7 +148,7 @@ export function createCheckoutRecoveryStatus({
         }
 
         try{
-            await verifyReservationRequestIdentity(db,token,{orderId:row.order_id,owner:session.owner,requestKey,mode});
+            await verifyIdentity(db,token,{orderId:row.order_id,owner:session.owner,requestKey,mode});
         }catch{
             // Do not disclose that another session owns a known request key.
             return result("UNRESOLVED",mode);
@@ -171,9 +179,67 @@ export function createCheckoutRecoveryStatus({
             typeof row.stripe_session_id==="string" &&
             validateStripeSessionId(row.stripe_session_id,mode)
         ){
-            // Local terminal state is not sufficient
-            // to authorize browser unlocking yet.
-            return result("RELEASE_RECORDED",mode);
+            try {
+                const terminal=await verifyTerminal(env,row);
+
+                if(terminal.status!=="TERMINAL_PAYMENT_VERIFIED" ||
+                   terminal.mode!==mode ||
+                   terminal.order_id!==row.order_id ||
+                   terminal.session_id!==row.stripe_session_id){
+                    return result("RELEASE_RECORDED",mode);
+                }
+
+                const original=await db.prepare(`
+                    SELECT q.snapshot_json,c.delivery_address
+                    FROM local_quote_snapshots q
+                    JOIN orders o ON o.quote_id=q.quote_id
+                    JOIN local_order_customers c ON c.order_id=o.id
+                    WHERE o.id=? AND o.owner=? AND o.request_key=?
+                `).bind(row.order_id,session.owner,requestKey).first();
+
+                if(!original){
+                    return result("RELEASE_RECORDED",mode);
+                }
+
+                const quote=JSON.parse(original.snapshot_json);
+                const currentTime=clock();
+
+                const purchasing=await readPurchasing(env);
+                if(purchasing.purchasing_enabled!==true ||
+                   purchasing.payment_mode!==mode){
+                    return result("RELEASE_RECORDED",mode);
+                }
+
+                const auth=await authorizeTravel(db,env,{
+                    token,
+                    address:original.delivery_address,
+                    now:currentTime
+                });
+
+                if(auth.owner!==session.owner ||
+                   auth.code_id!==quote.code_id ||
+                   auth.discount_bp!==quote.discount_bp ||
+                   auth.session_expires<=currentTime){
+                    return result("RELEASE_RECORDED",mode);
+                }
+
+                await verifyIdentity(db,token,{
+                    orderId:row.order_id,
+                    owner:session.owner,
+                    requestKey,
+                    mode
+                });
+
+                return Object.freeze({
+                    ...result("RESTART_AUTHORIZED",mode),
+                    request_key:requestKey,
+                    checkout_locked:false,
+                    unlock_allowed:true
+                });
+
+            }catch{
+                return result("RELEASE_RECORDED",mode);
+            }
         }
 
         if(

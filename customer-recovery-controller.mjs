@@ -1,4 +1,6 @@
 const MESSAGES=Object.freeze({
+    RESTART_AUTHORIZED:
+        "Your previous payment was verified as unpaid. Reloading for a fresh checkout.",
     PAYMENT_PENDING:
         "Your payment is being processed. Do not submit another payment.",
 
@@ -50,6 +52,7 @@ export function createCustomerRecoveryController({
             busy,
             state,
             message,
+            reload_required:marker.reload_required===true,
             unlock_allowed:false
         });
     }
@@ -73,6 +76,9 @@ export function createCustomerRecoveryController({
             if(!marker.blocked){
                 state="IDLE";
                 message="";
+            }else if(marker.reload_required===true){
+                state="RESTART_AUTHORIZED";
+                message="Your previous checkout was resolved. Reload this page before starting a new checkout.";
             }else if(!marker.recoverable){
                 state="MANUAL_REVIEW";
                 message=

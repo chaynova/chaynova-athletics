@@ -780,7 +780,15 @@ function initializeCustomerRecovery(){
         if(button.disabled)return;
 
         try{
-            await customerRecoveryController.checkStatus();
+            const recoveryResult=await customerRecoveryController.checkStatus();
+
+        if(recoveryResult?.state==="RESTART_AUTHORIZED" &&
+           recoveryResult.reload_required===true &&
+           checkoutSafety.snapshot().reload_required===true){
+            invalidateOrderReview();
+            window.location.reload();
+            return;
+        }
         }catch{
             refreshCustomerRecovery();
         }
@@ -2384,7 +2392,7 @@ async function loadStoreStatus() {
   dates.textContent = active ? `${promo.start_date} – ${promo.end_date}` : "";
   document.getElementById("finalSaleNotice").hidden = !finalSale;
   // Secure payment remains disabled until the verified VIP review and acknowledgments are ready.
-  const checkout = document.querySelector(".checkout-button");
+  const checkout = document.getElementById("securePaymentButton");
   checkout.disabled = true;
   checkout.textContent = active ? "Continue to Secure Payment" : mode === "PREPARATION" ? "Checkout — Coming Soon" : "Checkout — Unavailable";
 }
