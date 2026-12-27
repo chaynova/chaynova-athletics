@@ -116,8 +116,7 @@ export function createResendTransport({
         const isTest=config.mode==="TEST";
 
         const payload={
-            from:"CHAYNOVA ATHLETICS <"+
-                config.from+">",
+            from:config.from,
 
             to:[
                 isTest
@@ -137,14 +136,15 @@ export function createResendTransport({
         };
 
         let response;
+        const started=Date.now();
 
         try{
             response=await request(
                 "https://api.resend.com/emails",
                 {
                     method:"POST",
-                    redirect:"error",
-                    signal:AbortSignal.timeout(10000),
+                    redirect:"manual",
+                    signal:AbortSignal.timeout(15000),
 
                     headers:{
                         "Authorization":
@@ -159,10 +159,15 @@ export function createResendTransport({
                     body:JSON.stringify(payload)
                 }
             );
-        }catch{
+        }catch(error){
             return {
                 status:"REVIEW_REQUIRED",
-                reason:"PROVIDER_OUTCOME_UNKNOWN"
+                reason:"PROVIDER_OUTCOME_UNKNOWN",
+                failure_stage:"REQUEST",
+                failure_class:error?.name==="TimeoutError"
+                    ? "TIMEOUT"
+                    : "TRANSPORT_ERROR",
+                elapsed_ms:Date.now()-started
             };
         }
 
@@ -180,7 +185,9 @@ export function createResendTransport({
             return {
                 status:"REVIEW_REQUIRED",
                 reason:"PROVIDER_REQUEST_UNCONFIRMED",
-                http_status:response.status
+                http_status:response.status,
+                failure_stage:"HTTP_RESPONSE",
+                elapsed_ms:Date.now()-started
             };
         }
 

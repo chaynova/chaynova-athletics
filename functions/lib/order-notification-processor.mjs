@@ -11,6 +11,60 @@ const TYPES=new Set([
     "ADMIN_NEW_ORDER"
 ]);
 
+function reportNotificationFailure(type,result){
+    try{
+        const reasons=new Set([
+            "PROVIDER_OUTCOME_UNKNOWN",
+            "INVALID_PROVIDER_RESPONSE",
+            "PROVIDER_REQUEST_UNCONFIRMED",
+            "PROVIDER_ID_UNAVAILABLE",
+            "TRANSPORT_EXCEPTION"
+        ]);
+
+        const stages=new Set([
+            "REQUEST",
+            "HTTP_RESPONSE"
+        ]);
+
+        const classes=new Set([
+            "TIMEOUT",
+            "TRANSPORT_ERROR"
+        ]);
+
+        const entry={
+            event:"CHAYNOVA_NOTIFICATION_FAILURE",
+            notification_type:TYPES.has(type)
+                ? type : "UNKNOWN",
+            reason:reasons.has(result?.reason)
+                ? result.reason : "UNCLASSIFIED"
+        };
+
+        if(stages.has(result?.failure_stage)){
+            entry.failure_stage=result.failure_stage;
+        }
+
+        if(classes.has(result?.failure_class)){
+            entry.failure_class=result.failure_class;
+        }
+
+        if(Number.isInteger(result?.http_status) &&
+           result.http_status>=100 &&
+           result.http_status<=599){
+            entry.http_status=result.http_status;
+        }
+
+        if(Number.isSafeInteger(result?.elapsed_ms) &&
+           result.elapsed_ms>=0 &&
+           result.elapsed_ms<=60000){
+            entry.elapsed_ms=result.elapsed_ms;
+        }
+
+        console.warn(JSON.stringify(entry));
+    }catch{
+        // Logging must never interrupt notification processing.
+    }
+}
+
 export function buildOrderEmail(order,type,mode){
 
     if(!order ||
@@ -159,7 +213,8 @@ export function createNotificationProcessor({
             result=await send(env,message);
         }catch{
             result={
-                status:"REVIEW_REQUIRED"
+                status:"REVIEW_REQUIRED",
+                reason:"TRANSPORT_EXCEPTION"
             };
         }
 
@@ -173,6 +228,10 @@ export function createNotificationProcessor({
         const finalStatus=accepted
             ? "SENT"
             : "REVIEW_REQUIRED";
+
+        if(!accepted){
+            reportNotificationFailure(type,result);
+        }
 
         const finished=await store.finish({
             orderId,type,claimToken,
