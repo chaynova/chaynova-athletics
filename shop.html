@@ -837,6 +837,62 @@ function paymentButtonEligible(){
     }
 }
 
+
+function paymentBlockReason(){
+    if(!checkoutSafety) return "Browser security is unavailable. Please contact CHAYNOVA Support.";
+    const safety=checkoutSafety.snapshot();
+    if(safety.blocked){
+        return safety.state==="PENDING_REVIEW"
+            ? "An earlier checkout requires verification. Use Check Payment Status or contact CHAYNOVA Support. Do not submit another order."
+            : "Secure browser storage is unavailable. Please contact CHAYNOVA Support.";
+    }
+    if(typeof navigator.locks?.request!=="function")
+        return "This browser does not provide the security feature required for checkout. Please contact CHAYNOVA Support.";
+    if(!paymentWorkflow)
+        return "Secure payment could not initialize. Please contact CHAYNOVA Support.";
+    if(paymentAttemptActive || deliveryCheckoutBusy ||
+       paymentWorkflow.snapshot().phase!=="IDLE")
+        return "Checkout is processing or requires verification. Please do not submit another order.";
+    if(navigator.onLine===false)
+        return "You are offline. Reconnect to the internet.";
+    if(document.visibilityState==="hidden")
+        return "Return to this page to continue checkout.";
+    if(!paymentContinuationAllowed())
+        return "Purchasing is currently unavailable. Please contact CHAYNOVA Support.";
+    if(!vipShoppingAllowed())
+        return "Your VIP invitation is not currently authorized. Please contact CHAYNOVA Support.";
+    if(!deliveryReady)
+        return "Delivery details require verification. Review your order again.";
+    const current=reviewController?.snapshot();
+    if(!current?.review || !current?.request)
+        return "Your order needs a new review. Select Review Order again.";
+    return "Secure payment is unavailable. Please contact CHAYNOVA Support.";
+}
+
+function renderPaymentBlockReason(button){
+    // Explanatory text only. Never modifies payment eligibility or a safety marker.
+    try{
+        const show=button.disabled && policyAcceptance.snapshot().complete===true;
+        let note=document.getElementById("paymentAvailabilityNote");
+        if(!show){
+            if(note){note.hidden=true;note.textContent="";}
+            return;
+        }
+        if(!note){
+            note=document.createElement("p");
+            note.id="paymentAvailabilityNote";
+            note.setAttribute("role","status");
+            note.setAttribute("aria-live","polite");
+            button.insertAdjacentElement("afterend",note);
+        }
+        const message=paymentBlockReason();
+        if(note.textContent!==message) note.textContent=message;
+        note.hidden=false;
+    }catch{
+        // Diagnostics must never affect checkout controls.
+    }
+}
+
 function syncSecurePaymentButton(){
     refreshCustomerRecovery();
     const button=document.getElementById(
@@ -865,6 +921,7 @@ function syncSecurePaymentButton(){
 
     button.dataset.paymentState=
         state?.phase || "IDLE";
+    renderPaymentBlockReason(button);
 }
 
 function initializeSecurePayment(){
