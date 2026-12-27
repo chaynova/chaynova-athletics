@@ -1,3 +1,4 @@
+import {runOneTimeEmailDiagnostic} from "../../lib/email-diagnostic-once.mjs";
 import {createAdminCheckoutRecoveryHandler} from "../../lib/admin-checkout-recovery-commands.mjs";
 import {createAdminNotificationHandler} from "../../lib/admin-notification-commands.mjs";
 import {reviewVipCost} from "../../lib/vip-cost-warning.mjs";
@@ -302,6 +303,15 @@ export async function onRequest(context) {
     }
 
     const command = body.command.trim();
+
+    if (command === "EMAIL/DIAGNOSTIC/06D") {
+        const result = await runOneTimeEmailDiagnostic(
+            env,
+            (url, options) => fetch(url, options)
+        );
+        return json(result);
+    }
+
 
     if(/^RECOVERY(?:\/|$)/.test(command)){
       const handler=createAdminCheckoutRecoveryHandler({
