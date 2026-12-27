@@ -237,6 +237,46 @@ export function createNotificationStore(db,mode){
             ]);
         },
 
+        async claimApprovedRecovery({
+            orderId,type,claimToken,
+            now,leaseExpiresAt
+        }){
+
+            identity(orderId,type);
+            claimIdentity(claimToken);
+            timestamp(now);
+            timestamp(leaseExpiresAt);
+
+            if(mode!=="LIVE" ||
+               orderId!=="1d1c02fc-db7a-4e94-9955-21d1b453079a"){
+                throw Error("Recovery scope rejected");
+            }
+
+            if(leaseExpiresAt!==now+60){
+                throw Error("Invalid recovery lease");
+            }
+
+            return changed(`
+                UPDATE order_notification_queue
+                SET status='SENDING',
+                    attempts=attempts+1,
+                    claim_token=?,
+                    lease_expires_at=?,
+                    updated_at=MAX(updated_at,?)
+                WHERE order_id=?
+                  AND notification_type=?
+                  AND status='REVIEW_REQUIRED'
+                  AND attempts=1
+                  AND provider_message_id IS NULL
+                  AND claim_token IS NULL
+                  AND lease_expires_at IS NULL
+                  AND sent_at IS NULL
+            `+guard,[
+                claimToken,leaseExpiresAt,now,
+                orderId,type,live,mode
+            ]);
+        },
+
         async finish({
             orderId,type,claimToken,
             status,providerMessageId,now

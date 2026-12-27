@@ -1,3 +1,4 @@
+import {recoverApprovedEmail} from "../../lib/approved-email-recovery.mjs";
 import {runOneTimeEmailDiagnostic} from "../../lib/email-diagnostic-once.mjs";
 import {createAdminCheckoutRecoveryHandler} from "../../lib/admin-checkout-recovery-commands.mjs";
 import {createAdminNotificationHandler} from "../../lib/admin-notification-commands.mjs";
@@ -303,6 +304,30 @@ export async function onRequest(context) {
     }
 
     const command = body.command.trim();
+
+    if(command==="EMAIL/RECOVER-APPROVED/CUSTOMER" ||
+       command==="EMAIL/RECOVER-APPROVED/ADMIN"){
+
+        const type=
+            command==="EMAIL/RECOVER-APPROVED/CUSTOMER"
+                ? "CUSTOMER_CONFIRMATION"
+                : "ADMIN_NEW_ORDER";
+
+        try{
+            return json(await recoverApprovedEmail(
+                env,type,{
+                    request:(url,options)=>
+                        fetch(url,options)
+                }
+            ));
+        }catch{
+            return json({
+                status:"REVIEW_REQUIRED",
+                reason:"RECOVERY_UNCONFIRMED"
+            });
+        }
+    }
+
 
     if (command === "EMAIL/DIAGNOSTIC/06D") {
         const result = await runOneTimeEmailDiagnostic(
