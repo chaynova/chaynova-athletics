@@ -273,6 +273,46 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
 #photoViewer {width:min(92vw,900px);max-height:90vh;overflow:auto;border:1px solid #aeb9b0;border-radius:12px;padding:20px;background:#f9f8f4;color:#26332f;}
 #photoViewer::backdrop {background:rgba(0,0,0,.65);}
 #photoViewerImage {display:block;width:100%;height:auto;max-height:65vh;object-fit:contain;margin:12px auto;}
+
+/* MCC VIP Command Guide */
+#vipCommandGuide {
+    margin: 12px 0;
+    padding: 12px;
+    border: 1px solid #c8d1c8;
+    border-radius: 8px;
+    background: #f0f2ed;
+}
+#vipCommandGuide details {
+    border-bottom: 1px solid #c8d1c8;
+}
+#vipCommandGuide summary {
+    font-weight: bold;
+    color: #365e50;
+}
+#vipCommandGuide .vip-guide-item {
+    padding: 10px;
+    margin: 8px 0;
+    background: #fffefa;
+    border-radius: 7px;
+}
+#vipCommandGuide .vip-guide-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+#vipCommandGuide code {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+}
+#vipCommandGuide small {
+    color: #53615b;
+}
+#vipGuideStatus:empty {
+    display: none;
+}
+
 </style>
 </head>
 
@@ -522,9 +562,115 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
             <button type="button" id="helpButton">
                 Command Help
             </button>
+            <button type="button" id="vipGuideButton"
+                aria-expanded="false"
+                aria-controls="vipCommandGuide">
+                VIP Command Guide
+            </button>
+
         </form>
 
-        <pre id="commandOutput">Ready.</pre>
+        <div id="vipCommandGuide" hidden>
+<p class="muted">Replace placeholders and sample details before executing. EXAMPLE01 is a fictional VIP code. Review merchandise costs before issuing custom discounts.</p>
+<p id="vipGuideStatus" role="status" aria-live="polite"></p>
+<details><summary>Create VIP</summary>
+<div class="vip-guide-item">
+<strong>Register a customer with a custom TRAVEL discount.</strong>
+<div class="vip-guide-row"><code>VIP/T/CUSTOM/percent/name/phone/email/address/city state zip</code><button type="button" data-vip-guide-copy="VIP/T/CUSTOM/percent/name/phone/email/address/city state zip">Copy</button></div>
+<small>Example</small>
+<div class="vip-guide-row"><code>VIP/T/CUSTOM/66.33/John Duo/5184959000/vip-001@chaynova.com/144 Sample st/Albany NY 12206</code><button type="button" data-vip-guide-copy="VIP/T/CUSTOM/66.33/John Duo/5184959000/vip-001@chaynova.com/144 Sample st/Albany NY 12206">Copy</button></div>
+</div>
+<div class="vip-guide-item">
+<strong>Create a new custom code for an existing customer.</strong>
+<div class="vip-guide-row"><code>VIP/CODE/T/CUSTOM/percent</code><button type="button" data-vip-guide-copy="VIP/CODE/T/CUSTOM/percent">Copy</button></div>
+<small>Example</small>
+<div class="vip-guide-row"><code>VIP/EXAMPLE01/T/CUSTOM/73.33</code><button type="button" data-vip-guide-copy="VIP/EXAMPLE01/T/CUSTOM/73.33">Copy</button></div>
+</div>
+<div class="vip-guide-item">
+<strong>Register a customer with the standard 66.33% discount.</strong>
+<div class="vip-guide-row"><code>VIP/T/name/phone/email/address/city state zip</code><button type="button" data-vip-guide-copy="VIP/T/name/phone/email/address/city state zip">Copy</button></div>
+<small>Example</small>
+<div class="vip-guide-row"><code>VIP/T/John Duo/5184959000/vip-001@chaynova.com/144 Sample st/Albany NY 12206</code><button type="button" data-vip-guide-copy="VIP/T/John Duo/5184959000/vip-001@chaynova.com/144 Sample st/Albany NY 12206">Copy</button></div>
+</div>
+<div class="vip-guide-item">
+<strong>Create a new standard code for an existing customer.</strong>
+<div class="vip-guide-row"><code>VIP/CODE/T</code><button type="button" data-vip-guide-copy="VIP/CODE/T">Copy</button></div>
+<small>Example</small>
+<div class="vip-guide-row"><code>VIP/EXAMPLE01/T</code><button type="button" data-vip-guide-copy="VIP/EXAMPLE01/T">Copy</button></div>
+</div>
+</details>
+<details><summary>Manage VIP</summary>
+<div class="vip-guide-item">
+<strong>View code details.</strong>
+<div class="vip-guide-row"><code>VIP/CODE/INFO</code><button type="button" data-vip-guide-copy="VIP/CODE/INFO">Copy</button></div>
+<small>Example</small>
+<div class="vip-guide-row"><code>VIP/EXAMPLE01/INFO</code><button type="button" data-vip-guide-copy="VIP/EXAMPLE01/INFO">Copy</button></div>
+</div>
+<div class="vip-guide-item">
+<strong>Prepare a manual invitation. SMS consent required. No automatic SMS.</strong>
+<div class="vip-guide-row"><code>VIP/CODE/SEND</code><button type="button" data-vip-guide-copy="VIP/CODE/SEND">Copy</button></div>
+<small>Example</small>
+<div class="vip-guide-row"><code>VIP/EXAMPLE01/SEND</code><button type="button" data-vip-guide-copy="VIP/EXAMPLE01/SEND">Copy</button></div>
+</div>
+<div class="vip-guide-item">
+<strong>Disable an existing code.</strong>
+<div class="vip-guide-row"><code>VIP/CODE/OFF</code><button type="button" data-vip-guide-copy="VIP/CODE/OFF">Copy</button></div>
+<small>Example</small>
+<div class="vip-guide-row"><code>VIP/EXAMPLE01/OFF</code><button type="button" data-vip-guide-copy="VIP/EXAMPLE01/OFF">Copy</button></div>
+</div>
+<div class="vip-guide-item">
+<strong>Enable an eligible unused code. Does not release checkout reservations.</strong>
+<div class="vip-guide-row"><code>VIP/CODE/ON</code><button type="button" data-vip-guide-copy="VIP/CODE/ON">Copy</button></div>
+<small>Example</small>
+<div class="vip-guide-row"><code>VIP/EXAMPLE01/ON</code><button type="button" data-vip-guide-copy="VIP/EXAMPLE01/ON">Copy</button></div>
+</div>
+</details>
+<details><summary>Find VIP</summary>
+<div class="vip-guide-item">
+<strong>Find by customer name.</strong>
+<div class="vip-guide-row"><code>VIP/FIND/name</code><button type="button" data-vip-guide-copy="VIP/FIND/name">Copy</button></div>
+<small>Example</small>
+<div class="vip-guide-row"><code>VIP/FIND/John Duo</code><button type="button" data-vip-guide-copy="VIP/FIND/John Duo">Copy</button></div>
+</div>
+<div class="vip-guide-item">
+<strong>Find by phone number.</strong>
+<div class="vip-guide-row"><code>VIP/FIND/phone</code><button type="button" data-vip-guide-copy="VIP/FIND/phone">Copy</button></div>
+<small>Example</small>
+<div class="vip-guide-row"><code>VIP/FIND/5184959000</code><button type="button" data-vip-guide-copy="VIP/FIND/5184959000">Copy</button></div>
+</div>
+<div class="vip-guide-item">
+<strong>Find by email address.</strong>
+<div class="vip-guide-row"><code>VIP/FIND/email</code><button type="button" data-vip-guide-copy="VIP/FIND/email">Copy</button></div>
+<small>Example</small>
+<div class="vip-guide-row"><code>VIP/FIND/vip-001@chaynova.com</code><button type="button" data-vip-guide-copy="VIP/FIND/vip-001@chaynova.com">Copy</button></div>
+</div>
+<div class="vip-guide-item">
+<strong>Find by VIP code.</strong>
+<div class="vip-guide-row"><code>VIP/FIND/code</code><button type="button" data-vip-guide-copy="VIP/FIND/code">Copy</button></div>
+<small>Example</small>
+<div class="vip-guide-row"><code>VIP/FIND/EXAMPLE01</code><button type="button" data-vip-guide-copy="VIP/FIND/EXAMPLE01">Copy</button></div>
+</div>
+</details>
+<details><summary>Lists &amp; Help</summary>
+<div class="vip-guide-item">
+<strong>List all VIP codes.</strong>
+<div class="vip-guide-row"><code>VIP/LIST</code><button type="button" data-vip-guide-copy="VIP/LIST">Copy</button></div>
+</div>
+<div class="vip-guide-item">
+<strong>List PRIVATE codes.</strong>
+<div class="vip-guide-row"><code>VIP/LIST/P</code><button type="button" data-vip-guide-copy="VIP/LIST/P">Copy</button></div>
+</div>
+<div class="vip-guide-item">
+<strong>List TRAVEL codes.</strong>
+<div class="vip-guide-row"><code>VIP/LIST/T</code><button type="button" data-vip-guide-copy="VIP/LIST/T">Copy</button></div>
+</div>
+<div class="vip-guide-item">
+<strong>Display available VIP commands.</strong>
+<div class="vip-guide-row"><code>VIP/HELP</code><button type="button" data-vip-guide-copy="VIP/HELP">Copy</button></div>
+</div>
+</details>
+</div>
+<pre id="commandOutput">Ready.</pre>
     </section>
 
 </div>
@@ -1407,6 +1553,37 @@ $("helpButton").insertAdjacentElement(
 deliveryHelpButton.addEventListener("click", () =>
     run(() => execute("DELIVERY/HELP", false))
 );
+
+// MCC VIP Command Guide — clipboard only
+{
+    const guide = document.getElementById("vipCommandGuide");
+    const toggle = document.getElementById("vipGuideButton");
+    const status = document.getElementById("vipGuideStatus");
+
+    document.getElementById("helpButton")
+        .insertAdjacentElement("afterend", toggle);
+
+    toggle.addEventListener("click", () => {
+        guide.hidden = !guide.hidden;
+        toggle.setAttribute("aria-expanded", String(!guide.hidden));
+        status.textContent = "";
+    });
+
+    guide.addEventListener("click", async event => {
+        const button = event.target.closest("[data-vip-guide-copy]");
+        if (!button) return;
+        try {
+            await navigator.clipboard.writeText(
+                button.dataset.vipGuideCopy
+            );
+            status.textContent = "Command copied.";
+        } catch {
+            status.textContent =
+                "Unable to copy. Select the command manually.";
+        }
+    });
+}
+
 
 
 $("copyInvitation").addEventListener("click", async () => {
