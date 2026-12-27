@@ -410,6 +410,19 @@ footer {
         Check Payment Status
     </button>
 
+    <details id="expiredCheckoutRecovery" hidden>
+        <summary>Need help after your invitation session expires?</summary>
+        <p>Give CHAYNOVA Support this checkout reference:</p>
+        <p><code id="checkoutRecoveryReference" style="overflow-wrap:anywhere;"></code></p>
+        <p>After Support independently verifies your checkout, re-apply your original TRAVEL invitation above. Then paste the one-time recovery code supplied privately by Support.</p>
+        <label for="checkoutRecoveryCode">One-time recovery code</label>
+        <input id="checkoutRecoveryCode" type="password" maxlength="64"
+               autocomplete="off" autocapitalize="none" spellcheck="false"
+               style="max-width:100%;box-sizing:border-box;" disabled>
+        <button type="button" id="redeemCheckoutRecoveryCode"
+                class="checkout-button" disabled>Verify Recovery Code</button>
+    </details>
+
     <p>
         <a href="support.html">
             Contact CHAYNOVA Support
@@ -731,8 +744,24 @@ function initializeCustomerRecovery(){
         "checkPaymentStatusButton"
     );
 
-    if(!panel || !message || !button){
+    const assistance=document.getElementById("expiredCheckoutRecovery");
+    const reference=document.getElementById("checkoutRecoveryReference");
+    const codeInput=document.getElementById("checkoutRecoveryCode");
+    const redeem=document.getElementById("redeemCheckoutRecoveryCode");
+
+    if(!panel || !message || !button || !assistance || !reference || !codeInput || !redeem){
         throw Error("Recovery interface unavailable");
+    }
+
+    let recoveryStatus=null;
+    function syncAssistance(){
+        const enabled=recoveryStatus?.visible===true &&
+            recoveryStatus.recoverable===true && typeof recoveryStatus.reference==="string";
+        assistance.hidden=!enabled;
+        reference.textContent=enabled?recoveryStatus.reference:"";
+        codeInput.disabled=!enabled || recoveryStatus.busy || navigator.onLine===false;
+        redeem.disabled=codeInput.disabled || !/^[a-f0-9]{64}$/.test(codeInput.value.trim().toLowerCase());
+        if(!enabled) codeInput.value="";
     }
 
     if(!checkoutSafety){
@@ -756,6 +785,8 @@ function initializeCustomerRecovery(){
                     status.state;
 
                 message.textContent=status.message;
+                recoveryStatus=status;
+                syncAssistance();
 
                 button.disabled=
                     !status.visible ||
@@ -775,26 +806,37 @@ function initializeCustomerRecovery(){
             }
         });
 
-    button.addEventListener("click",async()=>{
-
-        if(button.disabled)return;
-
+    async function checkRecovery(recoveryCode){
         try{
-            const recoveryResult=await customerRecoveryController.checkStatus();
+            const recoveryResult=await customerRecoveryController.checkStatus(recoveryCode);
 
-        if(recoveryResult?.state==="RESTART_AUTHORIZED" &&
-           recoveryResult.reload_required===true &&
-           checkoutSafety.snapshot().reload_required===true){
-            invalidateOrderReview();
-            window.location.reload();
-            return;
-        }
+            if(recoveryResult?.state==="RESTART_AUTHORIZED" &&
+               recoveryResult.reload_required===true &&
+               checkoutSafety.snapshot().reload_required===true){
+                invalidateOrderReview();
+                window.location.reload();
+                return;
+            }
         }catch{
             refreshCustomerRecovery();
         }
-
         syncSecurePaymentButton();
+    }
+
+    button.addEventListener("click",async()=>{
+        if(button.disabled)return;
+        await checkRecovery();
     });
+    codeInput.addEventListener("input",syncAssistance);
+    redeem.addEventListener("click",async()=>{
+        if(redeem.disabled)return;
+        const code=codeInput.value.trim().toLowerCase();
+        codeInput.value="";
+        syncAssistance();
+        await checkRecovery(code);
+    });
+    // Neither a recovery credential nor the admin's response is persisted.
+    window.addEventListener("pagehide",()=>{codeInput.value="";});
 
     for(const event of [
         "storage","pageshow","focus",

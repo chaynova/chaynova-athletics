@@ -49,6 +49,8 @@ export function createCustomerRecoveryController({
             visible:marker.blocked===true,
             blocked:marker.blocked===true,
             recoverable:marker.recoverable===true,
+            reference:marker.recoverable===true && typeof safety.recoveryReference==="function"
+                ? safety.recoveryReference():null,
             busy,
             state,
             message,
@@ -93,7 +95,7 @@ export function createCustomerRecoveryController({
         return publish();
     }
 
-    async function checkStatus(){
+    async function checkStatus(recoveryCode){
 
         const marker=safety.snapshot();
 
@@ -111,7 +113,7 @@ export function createCustomerRecoveryController({
         publish();
 
         try{
-            const result=await safety.recover(api);
+            const result=await safety.recover(api,recoveryCode);
 
             if(
                 result?.blocked!==true ||
@@ -122,12 +124,15 @@ export function createCustomerRecoveryController({
             }
 
             state=result.state;
-            message=MESSAGES[state];
+            message=recoveryCode!==undefined && state!=="RESTART_AUTHORIZED"
+                ? "Recovery code could not be verified. Re-apply your original TRAVEL invitation and contact CHAYNOVA Support if the code expired or was used. Your checkout remains protected."
+                : MESSAGES[state];
 
         }catch{
             state="UNAVAILABLE";
-            message=
-                "Payment verification is temporarily unavailable. Your checkout remains protected. Please try checking again or contact CHAYNOVA Support.";
+            message=recoveryCode!==undefined
+                ? "Recovery could not be confirmed. Your checkout remains protected. Contact CHAYNOVA Support if a new recovery code is needed."
+                : "Payment verification is temporarily unavailable. Your checkout remains protected. Please try checking again or contact CHAYNOVA Support.";
 
         }finally{
             busy=false;

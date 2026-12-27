@@ -44,6 +44,7 @@ function locked(state="UNAVAILABLE",mode="TEST"){
 export function createCheckoutRecoveryHandler({
     readToken,
     recoverStatus,
+    recoverExpired,
     allowLiveSimulation=false
 }={}){
 
@@ -153,19 +154,20 @@ export function createCheckoutRecoveryHandler({
                 !body ||
                 typeof body!=="object" ||
                 Array.isArray(body) ||
-                Object.keys(body).length!==1 ||
+                ![1,2].includes(Object.keys(body).length) ||
+                Object.keys(body).some(k=>k!=="request_key" && k!=="recovery_code") ||
+                (Object.hasOwn(body,"recovery_code") &&
+                    (typeof recoverExpired!=="function" || typeof body.recovery_code!=="string" ||
+                     !/^[a-f0-9]{64}$/.test(body.recovery_code))) ||
                 typeof body.request_key!=="string" ||
                 !UUID.test(body.request_key)
             ){
                 return reply(locked(),400);
             }
 
-            const result=await recoverStatus(
-                env.CHAYNOVA_DB,
-                env,
-                token,
-                body.request_key
-            );
+            const result=Object.hasOwn(body,"recovery_code")
+                ? await recoverExpired(env.CHAYNOVA_DB,env,token,body.request_key,body.recovery_code)
+                : await recoverStatus(env.CHAYNOVA_DB,env,token,body.request_key);
 
             if(result?.state==="RESTART_AUTHORIZED"){
                 if(!validateRecoveryResponse(

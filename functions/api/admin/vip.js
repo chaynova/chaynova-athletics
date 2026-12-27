@@ -1,3 +1,4 @@
+import {createAdminCheckoutRecoveryHandler} from "../../lib/admin-checkout-recovery-commands.mjs";
 import {createAdminNotificationHandler} from "../../lib/admin-notification-commands.mjs";
 import {reviewVipCost} from "../../lib/vip-cost-warning.mjs";
 import {VIP_OPENING} from "../../lib/vip-opening.mjs";
@@ -301,6 +302,17 @@ export async function onRequest(context) {
     }
 
     const command = body.command.trim();
+
+    if(/^RECOVERY(?:\/|$)/.test(command)){
+      const handler=createAdminCheckoutRecoveryHandler({
+        authorizeAdmin:ctx=>authenticate(ctx.request,ctx.env)
+      });
+      try{
+        return json(await handler(context,command));
+      }catch{
+        return fail("Checkout recovery command rejected or unavailable.");
+      }
+    }
 
     if(/^EMAIL(?:\/|$)/.test(command)){
 

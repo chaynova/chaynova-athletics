@@ -153,7 +153,22 @@ export function createCheckoutSafety({
         );
     }
 
-    async function recover(api){
+    // A reference identifies the blocked local attempt for Support; it is
+    // never a credential and is not sufficient to authorize recovery.
+    function recoveryReference(){
+        try{
+            if(snapshot().recoverable!==true) return null;
+            const r=JSON.parse(storage.getItem(KEY));
+            return r?.pending===true && (r.mode??"TEST")===expectedMode &&
+                typeof r.request_key==="string" && UUID.test(r.request_key) ? r.request_key : null;
+        }catch{return null;}
+    }
+
+    async function recover(api,recoveryCode){
+        if(recoveryCode!==undefined &&
+           (typeof recoveryCode!=="string" || !/^[a-f0-9]{64}$/.test(recoveryCode))){
+            throw Error("Invalid recovery code");
+        }
         if(typeof locks?.request!=="function" ||
            typeof api?.recovery!=="function"){
             throw Error("Recovery unavailable");
@@ -172,7 +187,8 @@ export function createCheckoutSafety({
                 const record=JSON.parse(marker);
 
                 const result=await api.recovery({
-                    request_key:record.request_key
+                    request_key:record.request_key,
+                    ...(recoveryCode===undefined?{}:{recovery_code:recoveryCode})
                 });
 
                 if(storage.getItem(KEY)!==marker){
@@ -235,6 +251,7 @@ export function createCheckoutSafety({
 
     return Object.freeze({
         snapshot,
+        recoveryReference,
         recover,
         begin
     });

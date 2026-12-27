@@ -1,3 +1,4 @@
+import {expiredSessionRecovery} from "../lib/expired-session-recovery.mjs";
 import {
     readSessionToken
 } from "../lib/customer-session.mjs";
@@ -12,5 +13,6 @@ import {
 
 export const onRequest=createCheckoutRecoveryHandler({
     readToken:readSessionToken,
-    recoverStatus:checkoutRecoveryStatus
+    recoverStatus:checkoutRecoveryStatus,
+    recoverExpired:expiredSessionRecovery.redeem
 });
