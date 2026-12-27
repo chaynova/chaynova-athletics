@@ -5,7 +5,10 @@ const MESSAGES=Object.freeze({
         "Your payment is being processed. Do not submit another payment.",
 
     EXISTING_CHECKOUT:
-        "Your original checkout still exists. Do not start another payment.",
+        "Your original checkout is still recorded as open. Leaving Stripe does not cancel it. Return to that same Stripe checkout, or check again after it expires. Do not start another payment.",
+
+    SESSION_REQUIRED:
+        "Your original browser session is no longer available. Your checkout remains protected. If you left Stripe, wait for the original checkout to expire, then contact CHAYNOVA Support using the reference below. Do not submit another payment.",
 
     PAYMENT_COMPLETED:
         "Your payment has been recorded. Do not pay again for this order.",
@@ -20,7 +23,7 @@ const MESSAGES=Object.freeze({
         "Your checkout requires review. Please contact CHAYNOVA Support.",
 
     UNRESOLVED:
-        "Your payment status could not be confirmed. Do not submit another payment."
+        "Your payment status could not be confirmed in this browser session. Contact CHAYNOVA Support using the checkout reference below. Do not submit another payment."
 });
 
 export function createCustomerRecoveryController({
@@ -125,7 +128,9 @@ export function createCustomerRecoveryController({
 
             state=result.state;
             message=recoveryCode!==undefined && state!=="RESTART_AUTHORIZED"
-                ? "Recovery code could not be verified. Re-apply your original TRAVEL invitation and contact CHAYNOVA Support if the code expired or was used. Your checkout remains protected."
+                ? state==="SESSION_REQUIRED"
+                    ? "Re-apply your original TRAVEL invitation in this browser before verifying the recovery code. Your checkout remains protected."
+                    : "Recovery code could not be verified. Re-apply your original TRAVEL invitation and contact CHAYNOVA Support if the code expired or was used. Your checkout remains protected."
                 : MESSAGES[state];
 
         }catch{

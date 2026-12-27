@@ -220,6 +220,7 @@ export function createCheckoutSafety({
 
                 const states=[
                     "UNRESOLVED",
+                    "SESSION_REQUIRED",
                     "MANUAL_REVIEW",
                     "PAYMENT_COMPLETED",
                     "RELEASE_RECORDED",

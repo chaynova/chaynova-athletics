@@ -42,35 +42,91 @@ const FROM=`
 `;
 // Checked initially and again inside the same SQL statement that issues or
 // consumes the grant. A stale read alone can never authorize recovery.
-const WHERE=`
-    o.request_key=? AND p.livemode=?
-    AND o.status='EXPIRED' AND p.status='EXPIRED'
-    AND p.currency='usd' AND p.paid_total_cents IS NULL
-    AND p.session_expires_at=o.expires AND o.expires>0 AND o.expires<=?
-    AND p.idempotency_key='checkout-'||o.id
-    AND p.expected_total_cents>0 AND r.total_cents=p.expected_total_cents
-    AND o.shipping=0 AND o.subtotal>0 AND r.tax_cents>=0
-    AND o.subtotal+r.tax_cents=r.total_cents
-    AND q.total_cents=r.total_cents
-    AND a.owner=o.owner AND a.fingerprint=o.fingerprint
-    AND a.discount_type='TRAVEL' AND q.discount_type='TRAVEL'
-    AND a.discount_bp=q.discount_bp AND q.final_sale_required=1
-    AND a.age=1 AND a.terms=1 AND a.privacy=1 AND a.final=1
-    AND d.type='TRAVEL' AND d.delivery_method='CHAYNOVA' AND d.free_shipping=1
-    AND d.discount_percent=?/100.0 AND d.active=1 AND v.active=1
-    AND d.max_uses=1 AND d.used_count=0
-    AND datetime(d.starts_at)<=datetime(?,'unixepoch')
-    AND datetime(d.expires_at)>datetime(?,'unixepoch')
-    AND NOT EXISTS(SELECT 1 FROM orders x WHERE x.request_key=o.request_key AND x.id<>o.id)
-    AND NOT EXISTS(SELECT 1 FROM local_sessions s WHERE s.owner=o.owner AND s.expires>?)
-    AND NOT EXISTS(SELECT 1 FROM completed_orders x WHERE x.order_id=o.id)
-    AND NOT EXISTS(SELECT 1 FROM inventory_reservations x WHERE x.order_id=o.id)
-    AND NOT EXISTS(SELECT 1 FROM discount_reservations x WHERE x.order_id=o.id OR x.code_id=d.id)
-    AND NOT EXISTS(SELECT 1 FROM local_package_reservations x WHERE x.order_id=o.id)
-`;
-// Initial read uses the original snapshot's rate; atomic write additionally
-// pins that exact rate supplied by the verified record.
-const READ_WHERE=WHERE.replace("d.discount_percent=?/100.0","d.discount_percent=q.discount_bp/100.0");
+const CANDIDATE_TERMS=Object.freeze([
+    `o.request_key=?`,
+    `p.livemode=?`,
+    `o.status='EXPIRED'`,
+    `p.status='EXPIRED'`,
+    `p.currency='usd'`,
+    `p.paid_total_cents IS NULL`,
+    `p.session_expires_at=o.expires`,
+    `o.expires>0`,
+    `o.expires<=?`,
+    `p.idempotency_key='checkout-'||o.id`,
+    `p.expected_total_cents>0`,
+    `r.total_cents=p.expected_total_cents`,
+    `o.shipping=0`,
+    `o.subtotal>0`,
+    `r.tax_cents>=0`,
+    `o.subtotal+r.tax_cents=r.total_cents`,
+    `q.total_cents=r.total_cents`,
+    `a.owner=o.owner`,
+    `a.fingerprint=o.fingerprint`,
+    `a.discount_type='TRAVEL'`,
+    `q.discount_type='TRAVEL'`,
+    `a.discount_bp=q.discount_bp`,
+    `q.final_sale_required=1`,
+    `a.age=1`,
+    `a.terms=1`,
+    `a.privacy=1`,
+    `a.final=1`,
+    `d.type='TRAVEL'`,
+    `d.delivery_method='CHAYNOVA'`,
+    `d.free_shipping=1`,
+    `d.discount_percent=?/100.0`,
+    `d.active=1`,
+    `v.active=1`,
+    `d.max_uses=1`,
+    `d.used_count=0`,
+    `datetime(d.starts_at)<=datetime(?,'unixepoch')`,
+    `datetime(d.expires_at)>datetime(?,'unixepoch')`,
+    `NOT EXISTS(SELECT 1 FROM orders x WHERE x.request_key=o.request_key AND x.id<>o.id)`,
+    `NOT EXISTS(SELECT 1 FROM local_sessions s WHERE s.owner=o.owner AND s.expires>?)`,
+    `NOT EXISTS(SELECT 1 FROM completed_orders x WHERE x.order_id=o.id)`,
+    `NOT EXISTS(SELECT 1 FROM inventory_reservations x WHERE x.order_id=o.id)`,
+    `NOT EXISTS(SELECT 1 FROM discount_reservations x WHERE x.order_id=o.id OR x.code_id=d.id)`,
+    `NOT EXISTS(SELECT 1 FROM local_package_reservations x WHERE x.order_id=o.id)`,
+]);
+// D1 imposes an expression-depth limit. Keep the exact terms and binding
+// order, but build a balanced binary conjunction instead of a long left-
+// associated chain. Every predicate remains in the same atomic statement.
+function balancedAnd(terms){
+    if(terms.length===1)return terms[0];
+    const mid=Math.floor(terms.length/2);
+    return "("+balancedAnd(terms.slice(0,mid))+" AND "+balancedAnd(terms.slice(mid))+")";
+}
+const READ_WHERE=balancedAnd(CANDIDATE_TERMS.map(term=>
+    term==="d.discount_percent=?/100.0"
+        ?"d.discount_percent=q.discount_bp/100.0":term
+));
+const PINNED_TERMS=Object.freeze([
+    `o.id=?`,
+    `o.owner=?`,
+    `o.quote_id=?`,
+    `o.fingerprint=?`,
+    `r.request_hash=?`,
+    `r.tax_cents=?`,
+    `q.snapshot_hash=?`,
+    `q.snapshot_json=?`,
+    `a.policy_id=?`,
+    `c.customer_name=?`,
+    `c.customer_email=?`,
+    `c.customer_phone=?`,
+    `c.delivery_address=?`,
+    `c.delivery_instructions IS ?`,
+    `c.delivery_arrangement IS ?`,
+    `p.stripe_session_id=?`,
+    `p.stripe_payment_intent_id IS ?`,
+    `p.session_expires_at=?`,
+    `p.expected_total_cents=?`,
+    `q.code_id=?`,
+    `d.customer_id=?`,
+    `q.discount_bp=?`,
+    `v.full_name=?`,
+    `v.phone=?`,
+    `v.email IS ?`,
+    `EXISTS(SELECT 1 FROM payment_environment WHERE id=1 AND mode=?)`,
+]);
 const SELECT=`
     SELECT o.id AS order_id,o.owner,o.quote_id,o.request_key,o.fingerprint,
         o.status AS order_status,o.expires AS order_expires,
@@ -151,16 +207,7 @@ async function loadCandidate(db,mode,requestKey,t){
 function atomicCandidate(candidate,mode,t){
     const r=candidate.row;
     return {
-        sql:`EXISTS(SELECT 1 ${FROM} WHERE ${WHERE}
-            AND o.id=? AND o.owner=? AND o.quote_id=? AND o.fingerprint=?
-            AND r.request_hash=? AND r.tax_cents=? AND q.snapshot_hash=? AND q.snapshot_json=?
-            AND a.policy_id=? AND c.customer_name=? AND c.customer_email=? AND c.customer_phone=?
-            AND c.delivery_address=? AND c.delivery_instructions IS ? AND c.delivery_arrangement IS ?
-            AND p.stripe_session_id=? AND p.stripe_payment_intent_id IS ?
-            AND p.session_expires_at=? AND p.expected_total_cents=?
-            AND q.code_id=? AND d.customer_id=? AND q.discount_bp=?
-            AND v.full_name=? AND v.phone=? AND v.email IS ?
-            AND EXISTS(SELECT 1 FROM payment_environment WHERE id=1 AND mode=?))`,
+        sql:`EXISTS(SELECT 1 ${FROM} WHERE ${balancedAnd([...CANDIDATE_TERMS,...PINNED_TERMS])})`,
         args:[r.request_key,expectedDatabaseLivemode(mode),t,r.discount_bp,t,t,t,
             r.order_id,r.owner,r.quote_id,r.fingerprint,r.request_hash,r.receipt_tax,
             r.snapshot_hash,r.snapshot_json,r.policy_id,r.customer_name,r.customer_email,

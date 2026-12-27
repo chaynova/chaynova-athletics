@@ -7,6 +7,7 @@ const UUID=
 
 const STATES=new Set([
     "UNRESOLVED",
+    "SESSION_REQUIRED",
     "MANUAL_REVIEW",
     "PAYMENT_COMPLETED",
     "RELEASE_RECORDED",
@@ -94,7 +95,7 @@ export function createCheckoutRecoveryHandler({
 
             if(typeof token!=="string" ||
                !/^[a-f0-9]{64}$/.test(token)){
-                return reply(locked(),401);
+                return reply(locked("SESSION_REQUIRED",mode),401);
             }
 
             const contentType=request.headers.get(

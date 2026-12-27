@@ -89,7 +89,10 @@ export function createCustomerCheckoutAPI({
                 }
             );
 
-            if(!response.ok){
+            // Only recovery accepts the explicit locked 401 contract. All
+            // other errors and other operations retain their fail-closed path.
+            const lockedSession=operation==="recovery" && response.status===401;
+            if(!response.ok && !lockedSession){
                 throw Error("Checkout unavailable");
             }
 
@@ -110,6 +113,19 @@ export function createCustomerCheckoutAPI({
                result.mode!==expectedMode ||
                result.status==="error"){
                 throw Error("Invalid checkout response");
+            }
+
+            if(lockedSession && !(
+                Object.keys(result).length===8 &&
+                result.status==="success" &&
+                result.state==="SESSION_REQUIRED" &&
+                result.checkout_locked===true &&
+                result.unlock_allowed===false &&
+                result.replacement_payment_allowed===false &&
+                result.capture_allowed===false &&
+                result.fulfillment_allowed===false
+            )){
+                throw Error("Invalid locked recovery response");
             }
 
             return result;

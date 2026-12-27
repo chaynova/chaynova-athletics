@@ -73,7 +73,9 @@ export function createCheckoutRecoveryStatus({
             !Number.isSafeInteger(session.expires) ||
             session.expires<=now
         ){
-            throw Error("Recovery unavailable");
+            // This response is independent of the supplied checkout reference.
+            // No order is looked up when the authenticated session has expired.
+            return result("SESSION_REQUIRED",mode);
         }
 
         const row=await db.prepare(`
