@@ -6,6 +6,7 @@ const HELP=Object.freeze([
     "ORDER/USPS/<ID>",
     "ORDER/PROCESS/<ID>",
     "ORDER/SHIP/<ID>/<TRACKING>",
+    "ORDER/TRACK/<ID>/<UPS|FEDEX>/<TRACKING>",
     "ORDER/DELIVERED/<ID>",
     "ORDER/HELP"
 ]);
@@ -133,6 +134,45 @@ export function createManualFulfillmentHandler({
                 customer_record_available:!!customer
             };
 
+        }
+
+        // Exceptional carrier supplied by the administrator only.
+        // Use the existing MANUAL_DIRECT workflow; never expose an alternate checkout method.
+        if(action==="TRACK" && parts.length===5){
+            const carrier=tracking;
+            const number=parts[4];
+            const valid=(carrier==="UPS" && /^1Z[A-Z0-9]{16}$/.test(number)) ||
+                        (carrier==="FEDEX" && /^[0-9]{12,22}$/.test(number));
+            if(!valid){
+                throw Error("Invalid emergency carrier or tracking number");
+            }
+            const reference=carrier+" "+number;
+            const now=Math.floor(Date.now()/1000);
+            const result=await db.prepare(`
+                UPDATE order_fulfillment
+                SET tracking_number=?,updated_at=MAX(updated_at,?)
+                WHERE order_id=?
+                  AND delivery_method='CHAYNOVA'
+                  AND service='MANUAL_DIRECT'
+                  AND status IN ('PENDING','PROCESSING')
+                  AND tracking_number IS NULL
+                  AND EXISTS(SELECT 1 FROM completed_orders WHERE order_id=?)
+                  AND NOT EXISTS(
+                      SELECT 1 FROM order_fulfillment
+                      WHERE order_id<>? AND tracking_number IN (?,?)
+                  )
+            `).bind(reference,now,id,id,id,reference,number).run();
+            if(result.success!==true || result.meta?.changes!==1){
+                throw Error("Tracking not recorded: order ineligible, already tracked, or duplicate tracking number");
+            }
+            return {
+                status:"success",order_id:id,action,
+                tracking_number:reference,
+                delivery_method_modified:false,
+                fulfillment_status_modified:false,
+                payment_modified:false,
+                customer_shipping_charge_modified:false
+            };
         }
 
         let set,where,values=[];
