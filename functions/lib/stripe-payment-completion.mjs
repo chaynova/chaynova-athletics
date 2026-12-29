@@ -13,6 +13,8 @@ import {
 } from "./payment-database-mode.mjs";
 
 import {stripeRequest} from './stripe-api.mjs';
+import {createApprovedOrderRecovery} from './stripe-approved-order-recovery.mjs';
+import {APPROVED_RECOVERY_PIN} from './stripe-approved-order-recovery-pin.mjs';
 import {createStripeCaptureWorkflow} from './stripe-capture-workflow.mjs';
 import {validateCapturedIntent} from './stripe-capture.mjs';
 import {validatePaidSession} from './stripe-paid-validation.mjs';
@@ -21,8 +23,9 @@ import {appendCompletionResourceGuards} from './payment-resource-completion.mjs'
 import {appendCompletionResourceMutations} from './payment-resource-mutations.mjs';
 
 // Injected transport is for synthetic offline regression tests only.
-export function createPaidEventProcessor({request=stripeRequest}={}){
+export function createPaidEventProcessor({request=stripeRequest,recoveryPin=APPROVED_RECOVERY_PIN,clock}={}){
     const processStripeCapture=createStripeCaptureWorkflow({request});
+    const approvedRecovery=createApprovedOrderRecovery({request,pin:recoveryPin,...(clock?{clock}:{})});
     return async function processPaidEvent(db,env,event,now){
         const mode=resolvePaymentMode(env);
 
@@ -124,12 +127,13 @@ export function createPaidEventProcessor({request=stripeRequest}={}){
         // Retrieve authoritative information directly from Stripe.
         // Network failures propagate so delivery can be retried.
 
+        const recoveryScope=await approvedRecovery.match(event,order,mode);
         let captureProof=null;
 
         if(order.status!=='PAID'){
-            captureProof=await processStripeCapture(
-                db,env,sessionId
-            );
+            captureProof=recoveryScope
+                ?await approvedRecovery.capture(db,env,order,recoveryScope)
+                :await processStripeCapture(db,env,sessionId);
 
             if(
                 captureProof?.status!=='CAPTURE_VERIFIED' ||
@@ -217,7 +221,7 @@ export function createPaidEventProcessor({request=stripeRequest}={}){
             },mode);
 
             payment=validatePaidSession(
-                session,current,mode
+                session,current,mode,recoveryScope?{addressMatcher:recoveryScope.addressMatcher}:{}
             );
 
             if(

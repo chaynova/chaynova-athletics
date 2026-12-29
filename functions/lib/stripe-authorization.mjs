@@ -21,7 +21,8 @@ export function verifyStripeAuthorization({
     session,
     intent,
     now=Math.floor(Date.now()/1000),
-    mode="TEST"
+    mode="TEST",
+    addressCheck=verifyPaymentAddress
 }){
     requirePaymentMode(mode);
 
@@ -91,11 +92,11 @@ export function verifyStripeAuthorization({
     );
 
     if(currentAddress){
-        verifyPaymentAddress(contract,currentAddress,mode);
+        addressCheck(contract,currentAddress,mode);
     }
 
     if(legacyAddress){
-        verifyPaymentAddress(contract,legacyAddress,mode);
+        addressCheck(contract,legacyAddress,mode);
     }
 
     const intentId=
@@ -133,7 +134,7 @@ export function verifyStripeAuthorization({
     );
 
     if(intent.shipping?.address){
-        verifyPaymentAddress(
+        addressCheck(
             contract,
             intent.shipping.address,mode
         );

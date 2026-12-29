@@ -16,7 +16,7 @@ function cents(value){
 }
 
 export function validatePaidSession(
-    session,order,mode="TEST"
+    session,order,mode="TEST",{addressMatcher=addressesMatch}={}
 ){
     requirePaymentMode(mode);
     if(!order ||
@@ -105,7 +105,7 @@ export function validatePaidSession(
 
     const address=stripeShippingAddress(session);
 
-    if(!addressesMatch(order.address,address)){
+    if(!addressMatcher(order.address,address)){
         throw Error('Shipping address mismatch');
     }
 
