@@ -767,8 +767,8 @@ function installPhase1OrderPanel(){
         <h2>Order Management</h2>
         <p>Phase 1 — Manual fulfillment</p>
         <p>Customer delivery is free.
-        Select personal delivery or manual USPS
-        after payment completion.</p>
+        Personal delivery is the default. Switch to USPS only when needed.
+        Emergency UPS/FedEx tracking preserves CHAYNOVA Direct.</p>
 
         <label for="phase1-order-id">Order ID</label>
         <input id="phase1-order-id"
@@ -801,8 +801,8 @@ function installPhase1OrderPanel(){
             </button>
 
             <button type="button"
-                    data-order-action="USPS">
-                Manual USPS
+                    data-order-action="SWITCH-USPS">
+                Switch to USPS
             </button>
 
             <button type="button"
@@ -813,6 +813,10 @@ function installPhase1OrderPanel(){
             <button type="button"
                     data-order-action="SHIP">
                 Record shipment
+            </button>
+
+            <button type="button" id="phase1-order-mail-load">
+                Emergency tracking
             </button>
 
             <button type="button"
@@ -826,6 +830,27 @@ function installPhase1OrderPanel(){
             </button>
         </div>
 
+        <p id="phase1-order-button-hint" class="muted" aria-live="polite" style="box-sizing:border-box; height:3.5em; min-height:3.5em; max-height:3.5em; overflow:auto; margin:8px 0; overflow-anchor:none;"></p>
+        <details id="phase1-order-button-guide">
+            <summary>Button guide</summary>
+            <dl id="phase1-order-button-guide-list"></dl>
+        </details>
+        <p id="phase1-order-mail-load-status" role="status"
+           aria-live="polite"></p>
+        <section id="phase1-order-track-form" hidden
+                 style="margin:12px 0;padding:12px;border:1px solid #c8d1c8;border-radius:8px;background:#f0f2ed;">
+            <h3>Emergency tracking</h3>
+            <label for="phase1-order-track-carrier">Carrier</label>
+            <select id="phase1-order-track-carrier">
+                <option value="UPS">UPS</option>
+                <option value="FEDEX">FedEx</option>
+            </select>
+            <label for="phase1-order-track-number">Tracking number</label>
+            <input id="phase1-order-track-number" type="text" maxlength="22" autocomplete="off">
+            <button type="button" id="phase1-order-track-save">Save tracking</button>
+            <p class="muted">The order retains CHAYNOVA Direct delivery. Confirm customer agreement before saving.</p>
+        </section>
+
         <button type="button" id="phase1-order-clear">
             Clear customer details
         </button>
@@ -833,6 +858,23 @@ function installPhase1OrderPanel(){
         <p id="phase1-order-status"
            role="status"
            aria-live="polite"></p>
+
+        <section id="phase1-order-mail" hidden
+                 style="margin:12px 0;padding:12px;border:1px solid #c8d1c8;border-radius:8px;background:#f0f2ed;">
+            <h3>Manual shipping email</h3>
+            <p id="phase1-order-mail-carrier" class="muted"></p>
+            <label for="phase1-order-mail-to">Customer email</label>
+            <input id="phase1-order-mail-to" type="text" readonly>
+            <button type="button" data-order-mail-copy="to">Copy email address</button>
+            <label for="phase1-order-mail-subject">Email subject</label>
+            <input id="phase1-order-mail-subject" type="text" readonly>
+            <button type="button" data-order-mail-copy="subject">Copy email subject</button>
+            <label for="phase1-order-mail-body">Email message</label>
+            <textarea id="phase1-order-mail-body" rows="10" readonly
+                      style="width:100%;resize:vertical;"></textarea>
+            <button type="button" data-order-mail-copy="body">Copy email message</button>
+            <p id="phase1-order-mail-status" role="status" aria-live="polite"></p>
+        </section>
 
         <pre id="phase1-order-result"
              style="white-space:pre-wrap;
@@ -848,6 +890,271 @@ function installPhase1OrderPanel(){
     const trackingInput=panel.querySelector("#phase1-tracking");
     const status=panel.querySelector("#phase1-order-status");
     const output=panel.querySelector("#phase1-order-result");
+
+    // Separate administrator-only carrier tracking and clipboard controls.
+    const mailLoad=panel.querySelector("#phase1-order-mail-load");
+    const mailLoadStatus=panel.querySelector("#phase1-order-mail-load-status");
+    const mailRoot=panel.querySelector("#phase1-order-mail");
+    const trackForm=panel.querySelector("#phase1-order-track-form");
+    const trackCarrier=panel.querySelector("#phase1-order-track-carrier");
+    const trackNumber=panel.querySelector("#phase1-order-track-number");
+    const trackSave=panel.querySelector("#phase1-order-track-save");
+    let trackOrderId="",trackSession=-1;
+
+    // Native hover tooltip plus keyboard-focus hint and touch-accessible guide.
+    const hints={
+        LIST:"Display recent customer orders.",
+        INFO:"View full customer information, items, total and delivery details.",
+        DIRECT:"Select CHAYNOVA personal delivery.",
+        "SWITCH-USPS":"Change an eligible CHAYNOVA Direct order to USPS.",
+        PROCESS:"Begin preparing and packing the order.",
+        SHIP:"Record shipment after handing the package to the carrier.",
+        DELIVERED:"Confirm the customer received the order.",
+        HELP:"View available administrator order commands."
+    };
+    const hint=panel.querySelector("#phase1-order-button-hint");
+    const guide=panel.querySelector("#phase1-order-button-guide-list");
+    for(const b of panel.querySelectorAll("button")){
+        const words=hints[b.dataset.orderAction] ||
+            ({
+                "phase1-order-mail-load":"Register UPS or FedEx tracking and prepare a manual customer email.",
+                "phase1-order-track-save":"Save the confirmed carrier tracking reference without changing delivery method.",
+                "phase1-order-clear":"Clear customer and order details."
+            })[b.id] ||
+            ({to:"Copy the customer email address.",subject:"Copy the email subject.",body:"Copy the email message."})[b.dataset.orderMailCopy];
+        if(!words)continue;
+        b.title=words;
+        b.setAttribute("aria-description",words);
+        b.addEventListener("mouseenter",()=>{hint.textContent=words;});
+        b.addEventListener("mouseleave",()=>{if(document.activeElement!==b)hint.textContent="";});
+        b.addEventListener("focus",()=>{hint.textContent=words;});
+        b.addEventListener("blur",()=>{hint.textContent="";});
+        const dt=document.createElement("dt"),dd=document.createElement("dd");
+        dt.textContent=b.textContent.trim();dd.textContent=words;guide.append(dt,dd);
+    }
+
+    function displayOrderResult(result){
+        // Presentation only — preserve every field and the raw database/API tracking value.
+        const show=order=>order && order.delivery_method==="CHAYNOVA" && order.tracking_number===null
+            ? {...order,tracking_number:"Personal delivery"}:order;
+        if(result && result.order)return {...result,order:show(result.order)};
+        if(result && Array.isArray(result.orders))return {...result,orders:result.orders.map(show)};
+        return result;
+    }
+
+    function validEmergencyTracking(carrier,number){
+        return (carrier==="UPS" && /^1Z[A-Z0-9]{16}$/.test(number)) ||
+               (carrier==="FEDEX" && /^[0-9]{12,22}$/.test(number));
+    }
+    const mailCarrier=panel.querySelector("#phase1-order-mail-carrier");
+    const mailStatus=panel.querySelector("#phase1-order-mail-status");
+    const mailFields={
+        to:panel.querySelector("#phase1-order-mail-to"),
+        subject:panel.querySelector("#phase1-order-mail-subject"),
+        body:panel.querySelector("#phase1-order-mail-body")
+    };
+    let mailDraft=null;
+    let mailOrderId="";
+    let mailSession=-1;
+    let mailSequence=0;
+
+    function buildEmergencyOrderMail(data, selectedId){
+        if(!data || data.status!=="success" ||
+           data.customer_record_available!==true ||
+           !data.order || !data.customer ||
+           typeof selectedId!=="string" ||
+           !/^[A-Za-z0-9_-]{1,128}$/.test(selectedId) ||
+           data.order.order_id!==selectedId ||
+           data.order.delivery_method!=="CHAYNOVA" ||
+           data.order.service!=="MANUAL_DIRECT" ||
+           !["PENDING","PROCESSING","SHIPPED"].includes(data.order.status)){
+            return null;
+        }
+        const value=data.order.tracking_number;
+        if(typeof value!=="string")return null;
+        const match=/^(UPS|FEDEX) ([A-Z0-9]+)$/.exec(value);
+        if(!match)return null;
+        const carrier=match[1],number=match[2];
+        if(carrier==="UPS" ? !/^1Z[A-Z0-9]{16}$/.test(number) :
+                            !/^[0-9]{12,22}$/.test(number))return null;
+        const to=data.customer.customer_email;
+        const name=data.customer.customer_name;
+        if(typeof to!=="string" || to.length>254 ||
+           !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(to) ||
+           typeof name!=="string" || !name.trim() || name.length>200 ||
+           /[\x00-\x1f\x7f]/.test(name))return null;
+        const label=carrier==="UPS"?"UPS":"FedEx";
+        const link=(carrier==="UPS"
+            ?"https://www.ups.com/track?tracknum="
+            :"https://www.fedex.com/fedextrack/?trknbr=")+encodeURIComponent(number);
+        const subject="CHAYNOVA ATHLETICS – Your "+label+" Tracking Information";
+        const body=[
+            "Hi "+name.trim()+",",
+            "",
+            "Thank you for shopping with CHAYNOVA ATHLETICS!",
+            "",
+            "Your order will be delivered through "+label+" at no additional cost to you.",
+            "",
+            "Order number: "+selectedId,
+            "Shipping carrier: "+label,
+            "Tracking number: "+number,
+            "",
+            "Track your package:",
+            link,
+            "",
+            "Please allow some time for "+label+" to update the tracking information.",
+            "",
+            "Thank you for supporting CHAYNOVA ATHLETICS!",
+            "",
+            "CHAYNOVA ATHLETICS",
+            "https://chaynova.com"
+        ].join("\n");
+        return {to,subject,body,label,number};
+    }
+
+    function clearEmergencyOrderMail(){
+        mailSequence++;
+        mailDraft=null;
+        mailOrderId="";
+        mailSession=-1;
+        mailRoot.hidden=true;
+        trackForm.hidden=true;
+        trackOrderId="";trackSession=-1;
+        trackCarrier.value="UPS";trackNumber.value="";
+        mailCarrier.textContent="";
+        mailStatus.textContent="";
+        mailLoadStatus.textContent="";
+        for(const field of Object.values(mailFields))field.value="";
+    }
+
+    function renderEmergencyOrderMail(data){
+        clearEmergencyOrderMail();
+        if(!adminSecret)return;
+        const selected=idInput.value.trim();
+        const draft=buildEmergencyOrderMail(data,selected);
+        if(!draft)return;
+        mailDraft=draft;
+        mailOrderId=selected;
+        mailSession=sessionVersion;
+        for(const key of Object.keys(mailFields))mailFields[key].value=draft[key];
+        mailCarrier.textContent=draft.label+" · "+draft.number;
+        mailRoot.hidden=false;
+    }
+
+    function renderTrackingSection(data){
+        renderEmergencyOrderMail(data);
+        const order=data?.order;
+        if(mailDraft){
+            mailLoadStatus.textContent="Tracking email ready. Copy the fields below.";
+        }else if(data?.status==="success" && order?.order_id===idInput.value.trim() &&
+                 order.delivery_method==="CHAYNOVA" && order.service==="MANUAL_DIRECT" &&
+                 ["PENDING","PROCESSING"].includes(order.status) && order.tracking_number===null){
+            trackOrderId=order.order_id;trackSession=sessionVersion;
+            trackForm.hidden=false;
+            mailLoadStatus.textContent="Enter UPS or FedEx tracking.";
+        }else{
+            mailLoadStatus.textContent="No eligible emergency tracking. For a new direct order, mark processing or select Personal delivery first.";
+        }
+    }
+
+    // Open the form with a read-only request. Order details output stays separate.
+    mailLoad.addEventListener("click",async()=>{
+        if(busy || mailLoad.disabled)return;
+        clearEmergencyOrderMail();
+        const id=idInput.value.trim();
+        if(!/^[A-Za-z0-9_-]{1,128}$/.test(id)){
+            mailLoadStatus.textContent="Enter a valid order ID.";
+            return;
+        }
+        if(!adminSecret){
+            mailLoadStatus.textContent="Administrator sign-in required.";
+            return;
+        }
+        const sequence=mailSequence;
+        const current=sessionVersion;
+        mailLoad.disabled=true;
+        mailLoadStatus.textContent="Loading emergency tracking email...";
+        try{
+            const data=await api("ORDER/INFO/"+id);
+            if(mailSequence!==sequence || sessionVersion!==current ||
+               !adminSecret || idInput.value.trim()!==id)return;
+            renderTrackingSection(data);
+        }catch{
+            if(mailSequence===sequence && sessionVersion===current &&
+               adminSecret && idInput.value.trim()===id){
+                mailLoadStatus.textContent="Unable to load this order. Check administrator access.";
+            }
+        }finally{
+            mailLoad.disabled=false;
+        }
+    });
+
+    trackSave.addEventListener("click",async()=>{
+        if(busy || trackSave.disabled || !adminSecret ||
+           trackSession!==sessionVersion || trackOrderId!==idInput.value.trim())return;
+        const id=trackOrderId,carrier=trackCarrier.value,number=trackNumber.value.trim().toUpperCase();
+        if(!validEmergencyTracking(carrier,number)){
+            mailLoadStatus.textContent="Enter a valid carrier tracking number.";
+            return;
+        }
+        if(!window.confirm("Confirm the customer agreed to "+carrier+" delivery and save this tracking reference for order "+id+"?"))return;
+        const sequence=mailSequence,current=sessionVersion;
+        let saved=false;
+        busy=true;trackSave.disabled=true;mailLoad.disabled=true;
+        buttons.forEach(b=>b.disabled=true);
+        mailLoadStatus.textContent="Saving tracking reference...";
+        const relevant=()=>mailSequence===sequence && sessionVersion===current &&
+            !!adminSecret && idInput.value.trim()===id;
+        try{
+            const result=await api("ORDER/TRACK/"+id+"/"+carrier+"/"+number);
+            if(result?.status!=="success")throw Error("Tracking rejected");
+            saved=true;
+            if(!relevant())return;
+            const data=await api("ORDER/INFO/"+id);
+            if(!relevant())return;
+            renderTrackingSection(data);
+            if(!mailDraft)mailLoadStatus.textContent="Tracking saved. Reopen Emergency tracking to prepare the email.";
+        }catch{
+            if(relevant())mailLoadStatus.textContent=saved?
+                "Tracking saved. Reopen to prepare the email.":
+                "Unable to confirm the save. Reopen the order and check before retrying.";
+        }finally{
+            busy=false;trackSave.disabled=false;mailLoad.disabled=false;
+            buttons.forEach(b=>b.disabled=false);
+        }
+    });
+
+    idInput.addEventListener("input",clearEmergencyOrderMail);
+    panel.addEventListener("phase1-clear",clearEmergencyOrderMail);
+    panel.addEventListener("click",event=>{
+        if(event.target.closest("[data-order-action]"))clearEmergencyOrderMail();
+    },true);
+    mailRoot.addEventListener("click",async event=>{
+        const button=event.target.closest("[data-order-mail-copy]");
+        if(!button)return;
+        const key=button.dataset.orderMailCopy;
+        if(!["to","subject","body"].includes(key) ||
+           !mailDraft || !adminSecret || mailSession!==sessionVersion ||
+           mailOrderId!==idInput.value.trim()){
+            clearEmergencyOrderMail();
+            return;
+        }
+        const sequence=mailSequence;
+        const current=sessionVersion;
+        try{
+            await navigator.clipboard.writeText(mailDraft[key]);
+            if(mailSequence===sequence && sessionVersion===current){
+                mailStatus.textContent="Copied. Paste into your email.";
+            }
+        }catch{
+            if(mailSequence===sequence && sessionVersion===current){
+                mailStatus.textContent="Unable to copy. Select the field and copy manually.";
+                mailFields[key].focus();
+                mailFields[key].select();
+            }
+        }
+    });
+
 
     const buttons=Array.from(
         panel.querySelectorAll("[data-order-action]")
@@ -878,7 +1185,7 @@ function installPhase1OrderPanel(){
             const action=button.dataset.orderAction;
 
             if(![
-                "LIST","INFO","DIRECT","USPS",
+                "LIST","INFO","DIRECT","SWITCH-USPS",
                 "PROCESS","SHIP","DELIVERED","HELP"
             ].includes(action)){
                 return;
@@ -898,23 +1205,14 @@ function installPhase1OrderPanel(){
                 command+="/"+id;
             }
 
-            if(action==="SHIP"){
-
-                const tracking=trackingInput.value
-                    .trim().toUpperCase();
-
-                if(!/^[A-Z0-9]{10,40}$/.test(tracking)){
-                    status.textContent="Enter a valid tracking number.";
-                    return;
-                }
-
-                command+="/"+tracking;
-            }
+            const inputTracking=trackingInput.value.trim().toUpperCase();
 
             if(!["LIST","INFO","HELP"].includes(action)){
 
                 if(!window.confirm(
-                    "Confirm "+action+" for order "+id+"?"
+                    action==="SHIP"
+                        ? "Confirm you handed this package to the carrier for order "+id+"?"
+                        : "Confirm "+action+" for order "+id+"?"
                 )){
                     return;
                 }
@@ -923,6 +1221,7 @@ function installPhase1OrderPanel(){
             busy=true;
 
             const requestGeneration=++generation;
+            const requestSession=sessionVersion;
 
             buttons.forEach(b=>b.disabled=true);
 
@@ -931,6 +1230,30 @@ function installPhase1OrderPanel(){
 
             try{
 
+                if(action==="SHIP"){
+                    // Resolve the carrier from the authenticated order, never from a guessed input.
+                    const info=await api("ORDER/INFO/"+id);
+                    if(requestGeneration!==generation || requestSession!==sessionVersion ||
+                       !adminSecret || idInput.value.trim()!==id)return;
+                    const order=info?.order;
+                    if(info?.status!=="success" || order?.order_id!==id || order.status!=="PROCESSING"){
+                        status.textContent="Select a processing order before recording shipment.";return;
+                    }
+                    if(order.delivery_method==="USPS" && order.service==="MANUAL_USPS"){
+                        if(!/^[A-Z0-9]{10,40}$/.test(inputTracking)){
+                            status.textContent="Enter a valid USPS tracking number.";return;
+                        }
+                        command+="/"+inputTracking;
+                    }else if(order.delivery_method==="CHAYNOVA" && order.service==="MANUAL_DIRECT"){
+                        const match=/^(UPS|FEDEX) ([A-Z0-9]+)$/.exec(order.tracking_number||"");
+                        if(!match || !validEmergencyTracking(match[1],match[2])){
+                            status.textContent="Personal delivery has no carrier shipment. Register emergency tracking first if needed.";return;
+                        }
+                        // ORDER/SHIP/<ID> uses the existing reference and preserves CHAYNOVA.
+                    }else{
+                        status.textContent="Select an eligible carrier shipment.";return;
+                    }
+                }
                 const result=await api(command);
 
                 if(requestGeneration===generation){
@@ -940,7 +1263,7 @@ function installPhase1OrderPanel(){
                     }
 
                     output.textContent=JSON.stringify(
-                        result,null,2
+                        displayOrderResult(result),null,2
                     );
 
                     status.textContent="Order command completed.";

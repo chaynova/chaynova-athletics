@@ -4,8 +4,10 @@ const HELP=Object.freeze([
     "ORDER/INFO/<ID>",
     "ORDER/DIRECT/<ID>",
     "ORDER/USPS/<ID>",
+    "ORDER/SWITCH-USPS/<ID>",
     "ORDER/PROCESS/<ID>",
     "ORDER/SHIP/<ID>/<TRACKING>",
+    "ORDER/SHIP/<ID>",
     "ORDER/TRACK/<ID>/<UPS|FEDEX>/<TRACKING>",
     "ORDER/DELIVERED/<ID>",
     "ORDER/HELP"
@@ -175,6 +177,13 @@ export function createManualFulfillmentHandler({
             };
         }
 
+        // Existing emergency references are stored carrier-prefixed; never change the carrier classification.
+        const emergencyReference=
+            "((substr(tracking_number,1,6)='UPS 1Z' AND length(tracking_number)=22 "+
+            "AND substr(tracking_number,7) NOT GLOB '*[^A-Z0-9]*') OR "+
+            "(substr(tracking_number,1,6)='FEDEX ' AND length(tracking_number) BETWEEN 18 AND 28 "+
+            "AND substr(tracking_number,7) NOT GLOB '*[^0-9]*'))";
+
         let set,where,values=[];
 
         if(action==="DIRECT" && parts.length===3){
@@ -183,17 +192,25 @@ export function createManualFulfillmentHandler({
         }else if(action==="USPS" && parts.length===3){
             set="delivery_method='USPS',service='MANUAL_USPS'";
             where="status IN ('PENDING','PROCESSING') AND tracking_number IS NULL";
+        }else if(action==="SWITCH-USPS" && parts.length===3){
+            set="delivery_method='USPS',service='MANUAL_USPS'";
+            where="status IN ('PENDING','PROCESSING') AND delivery_method='CHAYNOVA' AND service IN ('DIRECT','MANUAL_DIRECT') AND tracking_number IS NULL";
         }else if(action==="PROCESS" && parts.length===3){
-            set="status='PROCESSING'";
-            where="status='PENDING' AND ((delivery_method='CHAYNOVA' AND service='MANUAL_DIRECT') OR (delivery_method='USPS' AND service='MANUAL_USPS'))";
+            // Default CHAYNOVA direct orders stay personal; normalize the internal service while starting work.
+            set="status='PROCESSING',service=CASE WHEN delivery_method='CHAYNOVA' AND service='DIRECT' THEN 'MANUAL_DIRECT' ELSE service END";
+            where="status='PENDING' AND ((delivery_method='CHAYNOVA' AND service IN ('DIRECT','MANUAL_DIRECT')) OR (delivery_method='USPS' AND service='MANUAL_USPS'))";
         }else if(action==="SHIP" && parts.length===4 &&
                  validTracking(tracking)){
             set="status='SHIPPED',tracking_number=?";
             values.push(tracking);
             where="status='PROCESSING' AND delivery_method='USPS' AND service='MANUAL_USPS' AND tracking_number IS NULL";
+        }else if(action==="SHIP" && parts.length===3){
+            // A previously saved UPS/FedEx tracking reference is required. No new tracking or charge.
+            set="status='SHIPPED'";
+            where="status='PROCESSING' AND delivery_method='CHAYNOVA' AND service='MANUAL_DIRECT' AND "+emergencyReference;
         }else if(action==="DELIVERED" && parts.length===3){
             set="status='DELIVERED'";
-            where="((status='PROCESSING' AND delivery_method='CHAYNOVA' AND service='MANUAL_DIRECT') OR (status='SHIPPED' AND delivery_method='USPS' AND service='MANUAL_USPS'))";
+            where="((status='PROCESSING' AND delivery_method='CHAYNOVA' AND service='MANUAL_DIRECT') OR (status='SHIPPED' AND delivery_method='USPS' AND service='MANUAL_USPS') OR (status='SHIPPED' AND delivery_method='CHAYNOVA' AND service='MANUAL_DIRECT' AND "+emergencyReference+"))";
         }else{
             throw Error("Invalid fulfillment command");
         }
