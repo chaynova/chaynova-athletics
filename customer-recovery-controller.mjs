@@ -4,6 +4,9 @@ const MESSAGES=Object.freeze({
     PAYMENT_PENDING:
         "Your payment is being processed. Do not submit another payment.",
 
+    EXISTING_CHECKOUT_RESUMABLE:
+        "Your original Stripe checkout is still available. If your card was declined, use another eligible payment method in that same checkout. Do not start a new order.",
+
     EXISTING_CHECKOUT:
         "Your original checkout is still recorded as open. Leaving Stripe does not cancel it. Return to that same Stripe checkout, or check again after it expires. Do not start another payment.",
 
@@ -29,7 +32,8 @@ const MESSAGES=Object.freeze({
 export function createCustomerRecoveryController({
     safety,
     api,
-    onStatus=()=>{}
+    onStatus=()=>{},
+    navigate=()=>{throw Error("Payment navigation unavailable")}
 }={}){
 
     if(
@@ -98,12 +102,13 @@ export function createCustomerRecoveryController({
         return publish();
     }
 
-    async function checkStatus(recoveryCode){
+    async function checkStatus(recoveryCode,{resume=false}={}){
 
         const marker=safety.snapshot();
 
         if(
             busy ||
+            (resume && (recoveryCode!==undefined || state!=="EXISTING_CHECKOUT_RESUMABLE")) ||
             marker.blocked!==true ||
             marker.recoverable!==true
         ){
@@ -127,6 +132,15 @@ export function createCustomerRecoveryController({
             }
 
             state=result.state;
+            if(resume && state==="EXISTING_CHECKOUT_RESUMABLE"){
+                if(typeof result.checkout_url!=="string" ||
+                   result.expires_at<=Math.floor(Date.now()/1000) ||
+                   safety.snapshot().recoverable!==true){
+                    throw Error("Checkout no longer available");
+                }
+                // Use only the freshly verified destination; never persist it.
+                navigate(result.checkout_url);
+            }
             message=recoveryCode!==undefined && state!=="RESTART_AUTHORIZED"
                 ? state==="SESSION_REQUIRED"
                     ? "Re-apply your original TRAVEL invitation in this browser before verifying the recovery code. Your checkout remains protected."

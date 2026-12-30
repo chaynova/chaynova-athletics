@@ -1,4 +1,4 @@
-import {validateRecoveryResponse} from "./checkout-recovery-contract.mjs";
+import {validateRecoveryResponse,validateResumeResponse} from "./checkout-recovery-contract.mjs";
 import {takePhase1RateLimit} from "./phase1-rate-limit.mjs";
 import {paymentRuntimeAllowed} from "./payment-runtime.mjs";
 import {resolvePaymentMode} from "./payment-mode.mjs";
@@ -169,6 +169,19 @@ export function createCheckoutRecoveryHandler({
             const result=Object.hasOwn(body,"recovery_code")
                 ? await recoverExpired(env.CHAYNOVA_DB,env,token,body.request_key,body.recovery_code)
                 : await recoverStatus(env.CHAYNOVA_DB,env,token,body.request_key);
+
+            if(result?.state==="EXISTING_CHECKOUT_RESUMABLE"){
+                if(Object.hasOwn(body,"recovery_code") ||
+                   !validateResumeResponse(result,mode,body.request_key)){
+                    return reply(locked(),503);
+                }
+                return reply({
+                    ...locked(result.state,mode),
+                    request_key:body.request_key,
+                    checkout_url:result.checkout_url,
+                    expires_at:result.expires_at
+                });
+            }
 
             if(result?.state==="RESTART_AUTHORIZED"){
                 if(!validateRecoveryResponse(

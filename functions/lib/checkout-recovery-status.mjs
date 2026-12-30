@@ -1,3 +1,4 @@
+import {verifyOpenCheckoutResume} from "./stripe-resume-verification.mjs";
 import {verifyTerminalPayment} from "./stripe-terminal-verification.mjs";
 import {authorizeTravelCheckout} from "./travel-checkout-access.mjs";
 import {publicCheckoutState} from "./public-checkout-state.mjs";
@@ -32,6 +33,7 @@ export function createCheckoutRecoveryStatus({
     readSession=getSession,
     verifyIdentity=verifyReservationRequestIdentity,
     verifyTerminal=verifyTerminalPayment,
+    verifyResume=verifyOpenCheckoutResume,
     readPurchasing=publicCheckoutState,
     authorizeTravel=authorizeTravelCheckout,
     verifyDatabase=verifyPaymentDatabase,
@@ -78,7 +80,7 @@ export function createCheckoutRecoveryStatus({
             return result("SESSION_REQUIRED",mode);
         }
 
-        const row=await db.prepare(`
+        const readRow=()=>db.prepare(`
             SELECT
                 o.id AS order_id,
                 o.owner,
@@ -114,7 +116,21 @@ export function createCheckoutRecoveryStatus({
                     SELECT 1
                     FROM local_package_reservations r
                     WHERE r.order_id=o.id
-                ) AS package_held
+                ) AS package_held,
+                EXISTS(
+                    SELECT 1
+                    FROM discount_reservations r
+                    JOIN discount_codes d ON d.id=r.code_id
+                    JOIN vip_customers v ON v.id=d.customer_id
+                    JOIN policy_acceptances a ON a.order_id=r.order_id
+                    WHERE r.order_id=o.id AND d.type='TRAVEL'
+                    AND d.active=1 AND v.active=1
+                    AND d.max_uses=1 AND d.used_count=0
+                    AND d.delivery_method='CHAYNOVA' AND d.free_shipping=1
+                    AND datetime(d.starts_at)<=datetime('now')
+                    AND datetime(d.expires_at)>datetime('now')
+                    AND a.legal_hold=0 AND a.completed_at IS NULL
+                ) AS resume_policy_ok
             FROM orders o
             LEFT JOIN checkout_payments p
                 ON p.order_id=o.id
@@ -124,6 +140,8 @@ export function createCheckoutRecoveryStatus({
             session.owner,
             requestKey
         ).first();
+
+        const row=await readRow();
 
         // Missing records do not prove that an
         // interrupted request cannot still commit.
@@ -276,7 +294,36 @@ export function createCheckoutRecoveryStatus({
             row.session_expires_at===
                 row.order_expires
         ){
-            return result("EXISTING_CHECKOUT",mode);
+            // The existing checkout remains locked unless the exact original
+            // hosted session is verified as open and without funds authorized.
+            // No session creation, expiry, cancellation, capture or release.
+            try{
+                if(row.resume_policy_ok!==1) return result("MANUAL_REVIEW",mode);
+                const purchasing=await readPurchasing(env);
+                if(purchasing.purchasing_enabled!==true || purchasing.payment_mode!==mode)
+                    return result("EXISTING_CHECKOUT",mode);
+                const verified=await verifyResume(env,row);
+                const current=await readRow();
+                const currentTime=clock();
+                const ownerSession=await readSession(db,token,currentTime);
+                if(!current || Object.keys(row).some(k=>current[k]!==row[k]) ||
+                   !ownerSession || ownerSession.owner!==session.owner ||
+                   !Number.isSafeInteger(ownerSession.expires) ||
+                   ownerSession.expires<=currentTime ||
+                   row.session_expires_at<=currentTime ||
+                   verified.expires_at!==row.session_expires_at){
+                    return result("PAYMENT_PROTECTED",mode);
+                }
+                await verifyIdentity(db,token,{orderId:row.order_id,owner:session.owner,requestKey,mode});
+                return Object.freeze({
+                    ...result("EXISTING_CHECKOUT_RESUMABLE",mode),
+                    request_key:requestKey,
+                    checkout_url:verified.checkout_url,
+                    expires_at:verified.expires_at
+                });
+            }catch{
+                return result("PAYMENT_PROTECTED",mode);
+            }
         }
 
         return result("MANUAL_REVIEW",mode);

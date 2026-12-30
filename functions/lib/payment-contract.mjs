@@ -6,7 +6,8 @@ import {
 import { validVipDiscountBp } from "./vip-discount.mjs";
 import {
     parseStoredAddress,
-    canonicalAddress
+    canonicalAddress,
+    addressesMatch
 } from "./checkout-address.mjs";
 
 import {
@@ -220,8 +221,7 @@ export function verifyPaymentAddress(
     if(
         contract?.status!=="verified" ||
         contract.mode!==mode ||
-        canonicalAddress(actualAddress)!==
-            contract.address
+        !addressesMatch(contract.address,actualAddress)
     ){
         throw Error("Payment delivery address mismatch");
     }

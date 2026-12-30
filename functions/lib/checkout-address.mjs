@@ -89,11 +89,35 @@ export function parseStoredAddress(value){
     return normalized;
 }
 
+// Deliberately limited to common USPS Publication 28 terminal
+// suffix pairs. Do not rewrite stored addresses or their snapshot hashes.
+const STREET_SUFFIXES = new Map([
+    ['STREET','ST'],['ROAD','RD'],['AVENUE','AVE'],
+    ['BOULEVARD','BLVD'],['DRIVE','DR'],['LANE','LN'],
+    ['COURT','CT'],['PLACE','PL'],['TERRACE','TER'],
+    ['CIRCLE','CIR'],['PARKWAY','PKWY'],['TRAIL','TRL'],
+    ['HIGHWAY','HWY']
+].flatMap(([full,short])=>[[full,short],[short,short]]));
+
+function streetSuffixKey(line){
+    // Require a numbered street, a nonempty name, and a known final
+    // suffix. Do not expand directions, units, PO boxes or street names.
+    const match=/^(\d+[A-Z]?(?:-\d+[A-Z]?)? .+) ([A-Z]+)\.?$/.exec(line);
+    if(!match || !STREET_SUFFIXES.has(match[2])) return null;
+    if(/(?:^| )(?:APT|APARTMENT|UNIT|SUITE|STE|FLOOR|FL|ROOM|RM|BOX|PO|PMB|LOT|BLDG|BUILDING)(?: |$)|#/.test(match[1])) return null;
+    return match[1]+' '+STREET_SUFFIXES.get(match[2]);
+}
+
 export function addressesMatch(expected,actual){
     try{
-        return canonicalAddress(
-            parseStoredAddress(expected)
-        )===canonicalAddress(actual);
+        const a=parseStoredAddress(expected);
+        const b=parseStoredAddress(canonicalAddress(actual));
+        for(const field of ['line2','city','state','postal_code','country']){
+            if(a[field]!==b[field]) return false;
+        }
+        if(a.line1===b.line1) return true;
+        const key=streetSuffixKey(a.line1);
+        return key!==null && key===streetSuffixKey(b.line1);
     }catch{
         return false;
     }
@@ -108,8 +132,7 @@ export function stripeShippingAddress(session){
         session?.shipping_details?.address;
 
     if(current && legacy &&
-       canonicalAddress(current)!==
-       canonicalAddress(legacy)){
+       !addressesMatch(canonicalAddress(current),legacy)){
         throw Error('Conflicting shipping addresses');
     }
 

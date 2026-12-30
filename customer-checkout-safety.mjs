@@ -3,7 +3,7 @@ import {
     validRestartMarker,
     freshRestartRequest
 } from "./customer-restart-marker.mjs";
-import {validateRecoveryResponse} from "./customer-recovery-contract.mjs";
+import {validateRecoveryResponse,validateResumeResponse} from "./customer-recovery-contract.mjs";
 import {requireCustomerMode} from "./customer-payment-mode.mjs";
 const KEY="chaynova.checkout.pending.v1";
 const LOCK="chaynova.checkout.payment.v1";
@@ -215,6 +215,17 @@ export function createCheckoutSafety({
                         blocked:true,
                         unlock_allowed:false,
                         reload_required:true
+                    });
+                }
+
+                if(recoveryCode===undefined &&
+                   validateResumeResponse(result,expectedMode,record.request_key,clock())){
+                    return Object.freeze({
+                        state:result.state,
+                        blocked:true,
+                        unlock_allowed:false,
+                        checkout_url:result.checkout_url,
+                        expires_at:result.expires_at
                     });
                 }
 

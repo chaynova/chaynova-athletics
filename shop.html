@@ -410,6 +410,9 @@ footer {
         Check Payment Status
     </button>
 
+    <button type="button" id="resumeExistingCheckout"
+            class="checkout-button" hidden disabled>Return to Stripe Checkout</button>
+
     <details id="expiredCheckoutRecovery" hidden>
         <summary>Need help after your invitation session expires?</summary>
         <p>Give CHAYNOVA Support this checkout reference:</p>
@@ -744,12 +747,13 @@ function initializeCustomerRecovery(){
         "checkPaymentStatusButton"
     );
 
+    const resumeButton=document.getElementById("resumeExistingCheckout");
     const assistance=document.getElementById("expiredCheckoutRecovery");
     const reference=document.getElementById("checkoutRecoveryReference");
     const codeInput=document.getElementById("checkoutRecoveryCode");
     const redeem=document.getElementById("redeemCheckoutRecoveryCode");
 
-    if(!panel || !message || !button || !assistance || !reference || !codeInput || !redeem){
+    if(!panel || !message || !button || !resumeButton || !assistance || !reference || !codeInput || !redeem){
         throw Error("Recovery interface unavailable");
     }
 
@@ -776,6 +780,7 @@ function initializeCustomerRecovery(){
         createCustomerRecoveryController({
             safety:checkoutSafety,
             api:createRecoveryAPI({expectedMode:CHECKOUT_PAYMENT_MODE}),
+            navigate:url=>window.location.assign(url),
 
             onStatus:status=>{
 
@@ -794,6 +799,10 @@ function initializeCustomerRecovery(){
                     status.busy ||
                     navigator.onLine===false;
 
+                resumeButton.hidden=!(status.visible && status.recoverable &&
+                    status.state==="EXISTING_CHECKOUT_RESUMABLE");
+                resumeButton.disabled=resumeButton.hidden || status.busy || navigator.onLine===false;
+
                 button.textContent=status.busy
                     ? "Checking Payment Status..."
                     : "Check Payment Status";
@@ -806,9 +815,9 @@ function initializeCustomerRecovery(){
             }
         });
 
-    async function checkRecovery(recoveryCode){
+    async function checkRecovery(recoveryCode,options){
         try{
-            const recoveryResult=await customerRecoveryController.checkStatus(recoveryCode);
+            const recoveryResult=await customerRecoveryController.checkStatus(recoveryCode,options);
 
             if(recoveryResult?.state==="RESTART_AUTHORIZED" &&
                recoveryResult.reload_required===true &&
@@ -826,6 +835,10 @@ function initializeCustomerRecovery(){
     button.addEventListener("click",async()=>{
         if(button.disabled)return;
         await checkRecovery();
+    });
+    resumeButton.addEventListener("click",async()=>{
+        if(resumeButton.disabled)return;
+        await checkRecovery(undefined,{resume:true});
     });
     codeInput.addEventListener("input",syncAssistance);
     redeem.addEventListener("click",async()=>{
@@ -2511,7 +2524,7 @@ async function initializeShop() {
 
       const messages = {
         CHECKING: "Checking VIP authorization...",
-        RESERVED: "Checkout already in progress. Your invitation is reserved.",
+        RESERVED: "Your original checkout is reserved. If your card was declined, use Check Payment Status in Secure Checkout Recovery before trying again.",
         EXPIRED: "Your VIP invitation has expired.",
         DISABLED: "Your VIP invitation is unavailable.",
         CONSUMED: "Your VIP invitation has already been used.",
