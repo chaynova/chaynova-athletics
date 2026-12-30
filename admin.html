@@ -274,6 +274,55 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
 #photoViewer::backdrop {background:rgba(0,0,0,.65);}
 #photoViewerImage {display:block;width:100%;height:auto;max-height:65vh;object-fit:contain;margin:12px auto;}
 
+/* VIP customer list: compact disclosures, presentation only. */
+#customerList .customer {padding:14px;margin-top:10px;}
+#customerList .customer > h3 {margin:0 0 6px;overflow-wrap:anywhere;}
+#customerList .vip-customer-details {margin:0 0 8px;border-bottom:1px solid #d3d7d0;}
+#customerList .vip-customer-details > summary {
+    font-size:13px;font-weight:600;color:#46544d;
+    min-height:44px;padding:9px 0;
+}
+#customerList .vip-customer-details > p {margin:6px 0;overflow-wrap:anywhere;}
+#customerList .vip-code-card {margin:6px 0 0;padding:0;background:#f0f2ed;}
+#customerList .vip-code-summary {
+    display:grid;grid-template-columns:minmax(0,1fr) auto;
+    align-items:center;gap:8px;padding:12px;list-style:none;
+    border:1px solid #d3d7d0;border-radius:8px;min-height:44px;
+}
+#customerList .vip-code-summary::-webkit-details-marker {display:none;}
+#customerList .vip-code-summary::marker {content:"";}
+#customerList .vip-code-summary:hover {background:#e5eae3;}
+#customerList .vip-code-summary:focus-visible,
+#customerList .vip-customer-details > summary:focus-visible {
+    outline:2px solid #365e50;outline-offset:2px;
+}
+#customerList .vip-code-fields {
+    display:flex;flex-wrap:wrap;align-items:baseline;gap:5px 11px;
+    min-width:0;
+}
+#customerList .vip-code-fields > * {max-width:100%;overflow-wrap:anywhere;}
+#customerList .vip-code-fields .code-text {margin:0;font-size:14px;}
+#customerList .vip-code-fields .muted {white-space:normal;}
+#customerList .vip-disclosure-action {
+    font-size:12px;font-weight:700;border:1px solid #aeb9b0;
+    background:#e2e8e1;border-radius:6px;padding:6px 8px;
+    color:#26332f;white-space:nowrap;
+}
+#customerList .vip-disclosure-close,
+#customerList .vip-code-card[open] .vip-disclosure-open {display:none;}
+#customerList .vip-code-card[open] .vip-disclosure-close {display:inline;}
+#customerList .vip-code-card[open] .vip-code-summary {
+    border-bottom-left-radius:0;border-bottom-right-radius:0;
+    background:#e7ece5;
+}
+#customerList .vip-code-expanded {padding:7px 12px 10px;}
+#customerList .vip-code-expanded > p {margin:5px 0;}
+@media(max-width:480px){
+    #customerList .customer {padding:10px;}
+    #customerList .vip-code-summary {padding:10px;gap:6px;}
+    #customerList .vip-code-fields {gap:4px 9px;}
+}
+
 /* MCC VIP Command Guide */
 #vipCommandGuide {
     margin: 12px 0;
@@ -1703,13 +1752,18 @@ function renderCustomers(rows) {
 
         const card = makeElement("div", undefined, "customer");
 
-        card.append(
-            makeElement("h3", customer.full_name),
+        card.append(makeElement("h3", customer.full_name));
+
+        // Contact information and creation controls stay available, collapsed
+        // by default. No API request is triggered by opening/closing details.
+        const customerDetails = makeElement("details", undefined, "vip-customer-details");
+        customerDetails.append(
+            makeElement("summary", "Customer details & code management"),
             makeElement("p", customer.phone, "muted")
         );
 
         if (customer.email) {
-            card.append(makeElement("p", customer.email, "muted"));
+            customerDetails.append(makeElement("p", customer.email, "muted"));
         }
 
         const address = [
@@ -1720,10 +1774,10 @@ function renderCustomers(rows) {
         ].filter(Boolean).join(" ");
 
         if (address) {
-            card.append(makeElement("p", address, "muted"));
+            customerDetails.append(makeElement("p", address, "muted"));
         }
 
-        card.append(
+        customerDetails.append(
             makeButton("PRIVATE disabled", () =>
                 notify("PRIVATE creation is disabled during Phase 1.", true)
             ),
@@ -1731,9 +1785,10 @@ function renderCustomers(rows) {
                 run(() => execute("VIP/" + customer.code + "/T"))
             )
         );
+        card.append(customerDetails);
 
         for (const row of codes) {
-            const codeCard = makeElement("div", undefined, "code-card");
+            const codeCard = makeElement("details", undefined, "code-card vip-code-card");
             const enabled = Number(row.active) === 1;
             const customerEnabled = Number(row.customer_active) === 1;
 
@@ -1749,27 +1804,39 @@ function renderCustomers(rows) {
                 status = "Scheduled";
             }
 
-            codeCard.append(
+            const summary = makeElement("summary", undefined, "vip-code-summary");
+            const fields = makeElement("span", undefined, "vip-code-fields");
+            fields.append(
                 makeElement("strong",
                     row.type + " — " + row.discount_percent + "% OFF"),
-
-                makeElement("p", status,
-                    enabled && customerEnabled ? "green" : "danger"),
-
-                makeElement("div", row.code, "code-text"),
-
-                makeElement("p",
+                makeElement("span", row.code, "code-text"),
+                makeElement("span",
                     row.type === "TRAVEL"
                         ? "Free CHAYNOVA delivery"
                         : "Paid USPS shipping",
-                    "muted"),
+                    "muted")
+            );
+            const disclosure = makeElement("span", undefined, "vip-disclosure-action");
+            disclosure.setAttribute("aria-hidden", "true");
+            disclosure.append(
+                makeElement("span", "Expand", "vip-disclosure-open"),
+                makeElement("span", "Collapse", "vip-disclosure-close")
+            );
+            summary.append(fields, disclosure);
+            codeCard.append(summary);
 
+            // Existing status, usage and all existing button handlers are
+            // preserved inside each independently expandable code.
+            const expanded = makeElement("div", undefined, "vip-code-expanded");
+            expanded.append(
+                makeElement("p", status,
+                    enabled && customerEnabled ? "green" : "danger"),
                 makeElement("p",
                     "Used: " + row.used_count + " / " + row.max_uses,
                     "muted")
             );
 
-            codeCard.append(
+            expanded.append(
                 makeButton("Copy Code", async () => {
                     try {
                         await navigator.clipboard.writeText(row.code);
@@ -1822,6 +1889,7 @@ function renderCustomers(rows) {
                 )
             );
 
+            codeCard.append(expanded);
             card.append(codeCard);
         }
 
