@@ -2980,7 +2980,7 @@ if(document.readyState==="loading"){
 
 <script type="module">
 import {
-    buildOrderDocument
+    buildOrderDocument, loadPickPhotos, renderFormattedOrder, waitForPrintImages
 } from "./order-print-documents.mjs";
 
 function installOrderPrinting(){
@@ -3016,9 +3016,15 @@ function installOrderPrinting(){
     status.setAttribute("role","status");
 
     let generation=0;
+    let pendingPopup=null;
+    let pendingCleanup=null;
 
     const clear=()=>{
         generation++;
+        if(pendingCleanup)pendingCleanup();
+        if(pendingPopup && !pendingPopup.closed)pendingPopup.close();
+        pendingPopup=null;
+        pendingCleanup=null;
         input.value="";
         status.textContent="";
     };
@@ -3037,6 +3043,10 @@ function installOrderPrinting(){
 
         button.addEventListener("click",async()=>{
 
+            if(!adminSecret){
+                status.textContent="Please sign in.";
+                return;
+            }
             const id=input.value.trim();
 
             if(!/^[A-Za-z0-9_-]{1,128}$/.test(id)){
@@ -3056,8 +3066,21 @@ function installOrderPrinting(){
 
             popup.opener=null;
 
-            const requestGeneration=++generation;
+            if(pendingCleanup)pendingCleanup();
+            if(pendingPopup && !pendingPopup.closed)pendingPopup.close();
+            pendingPopup=popup;
+            const requestGeneration=++generation, requestSession=sessionVersion;
+            const current=()=>requestGeneration===generation &&
+                requestSession===sessionVersion && !!adminSecret && !popup.closed;
+            const urls=[];
+            let keepPreview=false;
+            const releaseURLs=()=>{
+                for(const url of urls.splice(0))URL.revokeObjectURL(url);
+            };
+            pendingCleanup=releaseURLs;
             button.disabled=true;
+            status.textContent="Preparing order document...";
+
 
             try{
 
@@ -3067,39 +3090,91 @@ function installOrderPrinting(){
 
                 const data=await api("ORDER/INFO/"+id);
 
-                if(requestGeneration!==generation){
+                if(!current()){popup.close();return;}
+                if(String(data.order?.order_id||"").toLowerCase()!==id.toLowerCase())
+                    throw Error("Order ID mismatch");
+
+                // The legacy delivery sheet keeps its original content and style.
+                const doc=popup.document;
+                if(kind==="DELIVERY"){
+                    doc.title="CHAYNOVA Order Document";
+                    const pre=doc.createElement("pre");
+                    pre.style.cssText=
+                        "font:14px Arial,sans-serif;"+
+                        "white-space:pre-wrap;"+
+                        "overflow-wrap:anywhere;padding:24px";
+                    pre.textContent=buildOrderDocument(data,kind);
+                    doc.body.replaceChildren(pre);
+                }else{
+                    buildOrderDocument(data,kind);
+                    let photos=new Map();
+                    if(kind==="PICK"){
+                        status.textContent="Loading matching product photos...";
+                        // Reuse the authenticated read-only API helpers. Limit waiting
+                        // for unavailable photos without changing order or photo data.
+                        let timer,expired=false;
+                        try{
+                            photos=await Promise.race([
+                                loadPickPhotos(data.items,{
+                                    getProducts:async()=>(await inventoryGet()).products,
+                                    getImages:async id=>(await photoRequest("?product_id="+encodeURIComponent(id))).images,
+                                    getPreview:id=>photoRequest("?id="+encodeURIComponent(id)+"&preview=1",null,true),
+                                    isCurrent:()=>!expired && current(),
+                                    photos
+                                }),
+                                new Promise(resolve=>{
+                                    timer=setTimeout(()=>{expired=true;resolve(photos);},15000);
+                                })
+                            ]);
+                        }finally{
+                            expired=true;
+                            clearTimeout(timer);
+                        }
+                    }
+                    if(!current()){popup.close();return;}
+                    renderFormattedOrder(doc,data,kind,photos,blob=>{
+                        const url=URL.createObjectURL(blob);
+                        urls.push(url);
+                        return url;
+                    });
+                    await waitForPrintImages(doc);
+                }
+                if(!current()){popup.close();return;}
+                popup.focus();
+                if(kind==="DELIVERY"){
+                    popup.print();
                     popup.close();
-                    return;
+                }else{
+                    // Some browsers return from print() before the dialog closes.
+                    // Keep photos alive until afterprint or preview closure.
+                    const finish=()=>{
+                        releaseURLs();
+                        if(pendingPopup===popup){pendingPopup=null;pendingCleanup=null;}
+                    };
+                    popup.addEventListener("pagehide",finish,{once:true});
+                    popup.addEventListener("afterprint",()=>{
+                        finish();
+                        if(!popup.closed)popup.close();
+                    },{once:true});
+                    keepPreview=true;
+                    popup.print();
+                }
+                if(requestGeneration===generation && requestSession===sessionVersion){
+                    status.textContent="Print dialog opened.";
                 }
 
-                const documentText=buildOrderDocument(
-                    data,kind
-                );
-
-                const doc=popup.document;
-                doc.title="CHAYNOVA Order Document";
-
-                const pre=doc.createElement("pre");
-                pre.style.cssText=
-                    "font:14px Arial,sans-serif;"+
-                    "white-space:pre-wrap;"+
-                    "overflow-wrap:anywhere;padding:24px";
-
-                pre.textContent=documentText;
-
-                doc.body.replaceChildren(pre);
-
-                popup.focus();
-                popup.print();
-                popup.close();
-
-                status.textContent="Print dialog opened.";
-
             }catch(error){
+                keepPreview=false;
                 popup.close();
-                status.textContent=
-                    "Unable to prepare order document.";
+                if(requestGeneration===generation && requestSession===sessionVersion){
+                    status.textContent=
+                        "Unable to prepare order document.";
+                }
             }finally{
+                if(!keepPreview){
+                    releaseURLs();
+                    if(pendingPopup===popup){pendingPopup=null;pendingCleanup=null;}
+                }
                 button.disabled=false;
             }
         });
