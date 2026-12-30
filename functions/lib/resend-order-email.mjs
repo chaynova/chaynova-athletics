@@ -3,7 +3,8 @@ export const EMAIL_LIVE_READY=true;
 
 const TYPES=new Set([
     "CUSTOMER_CONFIRMATION",
-    "ADMIN_NEW_ORDER"
+    "ADMIN_NEW_ORDER",
+    "CUSTOMER_TRACKING"
 ]);
 
 function validEmail(value){

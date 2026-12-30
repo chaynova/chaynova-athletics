@@ -2,6 +2,7 @@ import {recoverApprovedEmail} from "../../lib/approved-email-recovery.mjs";
 import {runOneTimeEmailDiagnostic} from "../../lib/email-diagnostic-once.mjs";
 import {createAdminCheckoutRecoveryHandler} from "../../lib/admin-checkout-recovery-commands.mjs";
 import {createAdminNotificationHandler} from "../../lib/admin-notification-commands.mjs";
+import {createTrackingEmailHandler} from "../../lib/admin-tracking-email.mjs";
 import {reviewVipCost} from "../../lib/vip-cost-warning.mjs";
 import {VIP_OPENING} from "../../lib/vip-opening.mjs";
 import {createManualFulfillmentHandler} from "../../lib/admin-manual-fulfillment.mjs";
@@ -348,6 +349,20 @@ export async function onRequest(context) {
         return fail("Checkout recovery command rejected or unavailable.");
       }
     }
+
+    // Independent manual tracking notification; existing email and order routes are unchanged.
+    if(/^TRACKING-MAIL(?:\/|$)/.test(command)){
+        const handler=createTrackingEmailHandler({
+            authorizeAdmin:ctx=>authenticate(ctx.request,ctx.env),
+            request:(url,options)=>fetch(url,options)
+        });
+        try{
+            return json(await handler(context,command));
+        }catch{
+            return fail("Tracking email unavailable. Check notification history before retrying.");
+        }
+    }
+
 
     if(/^EMAIL(?:\/|$)/.test(command)){
 

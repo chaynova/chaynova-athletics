@@ -819,6 +819,10 @@ function installPhase1OrderPanel(){
                 Emergency tracking
             </button>
 
+            <button type="button" id="phase1-tracking-email-open">
+                Send Tracking Email
+            </button>
+
             <button type="button"
                     data-order-action="DELIVERED">
                 Mark delivered
@@ -876,6 +880,18 @@ function installPhase1OrderPanel(){
             <p id="phase1-order-mail-status" role="status" aria-live="polite"></p>
         </section>
 
+        <section id="phase1-tracking-email" hidden
+                 style="margin:12px 0;padding:12px;border:1px solid #c8d1c8;border-radius:8px;">
+            <h3>Tracking notification</h3>
+            <p id="phase1-tracking-email-status" role="status" aria-live="polite"></p>
+            <div id="phase1-tracking-email-preview" hidden>
+                <p><strong>To:</strong> <span id="phase1-tracking-email-to"></span></p>
+                <p><strong>Subject:</strong> <span id="phase1-tracking-email-subject"></span></p>
+                <pre id="phase1-tracking-email-body" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+                <button type="button" id="phase1-tracking-email-send" disabled>Confirm &amp; Send</button>
+            </div>
+        </section>
+
         <pre id="phase1-order-result"
              style="white-space:pre-wrap;
                     overflow-wrap:anywhere"></pre>
@@ -919,6 +935,8 @@ function installPhase1OrderPanel(){
             ({
                 "phase1-order-mail-load":"Register UPS or FedEx tracking and prepare a manual customer email.",
                 "phase1-order-track-save":"Save the confirmed carrier tracking reference without changing delivery method.",
+                "phase1-tracking-email-open":"Review the stored carrier tracking, customer email and notification history before sending.",
+                "phase1-tracking-email-send":"Confirm and send this tracking email through Resend once. Does not change the order.",
                 "phase1-order-clear":"Clear customer and order details."
             })[b.id] ||
             ({to:"Copy the customer email address.",subject:"Copy the email subject.",body:"Copy the email message."})[b.dataset.orderMailCopy];
@@ -1162,6 +1180,133 @@ function installPhase1OrderPanel(){
 
     let busy=false;
     let generation=0;
+
+    // Manual, preview-first, administrator-only tracking notifications.
+    // Kept separate from both the copy-only emergency mail and order controls.
+    const trackingEmailOpen=panel.querySelector("#phase1-tracking-email-open");
+    const trackingEmailRoot=panel.querySelector("#phase1-tracking-email");
+    const trackingEmailStatus=panel.querySelector("#phase1-tracking-email-status");
+    const trackingEmailPreview=panel.querySelector("#phase1-tracking-email-preview");
+    const trackingEmailTo=panel.querySelector("#phase1-tracking-email-to");
+    const trackingEmailSubject=panel.querySelector("#phase1-tracking-email-subject");
+    const trackingEmailBody=panel.querySelector("#phase1-tracking-email-body");
+    const trackingEmailSend=panel.querySelector("#phase1-tracking-email-send");
+    let trackingEmailGeneration=0,trackingEmailDraft=null;
+    function clearTrackingEmail(){
+        trackingEmailGeneration++;
+        trackingEmailDraft=null;
+        trackingEmailRoot.hidden=true;
+        trackingEmailPreview.hidden=true;
+        trackingEmailSend.disabled=true;
+        trackingEmailStatus.textContent="";
+        trackingEmailTo.textContent="";
+        trackingEmailSubject.textContent="";
+        trackingEmailBody.textContent="";
+    }
+    function showTrackingEmail(data,id){
+        trackingEmailDraft=null;
+        trackingEmailPreview.hidden=true;
+        trackingEmailSend.disabled=true;
+        trackingEmailTo.textContent="";
+        trackingEmailSubject.textContent="";
+        trackingEmailBody.textContent="";
+        if(data?.status!=="success" || data.order_id!==id)throw Error("Order mismatch");
+        const state=data.notification_status;
+        const messages={
+            NOT_FOUND:"Completed order not found.",
+            NO_TRACKING:"No eligible saved carrier tracking for this order.",
+            NO_CUSTOMER_EMAIL:"No valid customer email on file.",
+            ENVIRONMENT_BLOCKED:"Live order and matching live email/payment environment required.",
+            EMAIL_DISABLED:"Email transport is not enabled or configured.",
+            PREVIEW_CHANGED:"The order or email changed. Open Send Tracking Email again to review.",
+            SENDING:"A send attempt is already in progress. Check again later.",
+            REVIEW_REQUIRED:"Send outcome requires review in Resend. Do not send again until reviewed."
+        };
+        if(state==="SENT"){
+            const date=Number.isSafeInteger(data.sent_at)
+                ? new Date(data.sent_at*1000).toLocaleString("en-US",{timeZone:"America/New_York"})+" ET" : "";
+            trackingEmailStatus.textContent="Already sent — accepted by Resend"+(date?" on "+date:"")+
+                ". No duplicate email will be sent. Delivery to inbox is not yet verified.";
+        }else if(state==="READY"){
+            if(typeof data.recipient!=="string" || typeof data.subject!=="string" ||
+               typeof data.text!=="string" || !/^[0-9a-f]{64}$/.test(data.preview_hash||"")){
+                throw Error("Invalid tracking email preview");
+            }
+            trackingEmailDraft={id,hash:data.preview_hash,recipient:data.recipient,session:sessionVersion};
+            trackingEmailTo.textContent=data.recipient;
+            trackingEmailSubject.textContent=data.subject;
+            trackingEmailBody.textContent=data.text;
+            trackingEmailStatus.textContent="Review the email and confirm the recipient before sending.";
+            trackingEmailPreview.hidden=false;
+            trackingEmailSend.disabled=false;
+        }else{
+            trackingEmailStatus.textContent=messages[state]||"Notification status unavailable. Check again before sending.";
+        }
+    }
+    idInput.addEventListener("input",clearTrackingEmail);
+    panel.addEventListener("phase1-clear",clearTrackingEmail);
+    panel.addEventListener("click",event=>{
+        if(event.target.closest("[data-order-action],#phase1-order-track-save"))clearTrackingEmail();
+    },true);
+
+    async function runTrackingEmail(action,draft){
+        if(busy || !adminSecret)return;
+        const id=idInput.value.trim();
+        if(action==="INFO")clearTrackingEmail();
+        trackingEmailRoot.hidden=false;
+        if(!/^[A-Za-z0-9_-]{1,128}$/.test(id)){
+            trackingEmailStatus.textContent="Enter a valid completed order ID.";
+            return;
+        }
+        if(action==="SEND" && (!draft || draft.id!==id || draft.session!==sessionVersion))return;
+        const current=++trackingEmailGeneration,currentSession=sessionVersion;
+        const relevant=()=>current===trackingEmailGeneration &&
+            currentSession===sessionVersion && !!adminSecret && idInput.value.trim()===id;
+        busy=true;
+        trackingEmailOpen.disabled=true;
+        trackingEmailSend.disabled=true;
+        buttons.forEach(b=>b.disabled=true);
+        mailLoad.disabled=true;
+        trackSave.disabled=true;
+        trackingEmailStatus.textContent=action==="SEND"?"Sending tracking notification...":"Checking tracking notification...";
+        try{
+            const data=await api("TRACKING-MAIL/"+action+"/"+id+(action==="SEND"?"/"+draft.hash:""));
+            if(relevant())showTrackingEmail(data,id);
+        }catch{
+            if(relevant()){
+                trackingEmailDraft=null;
+                trackingEmailPreview.hidden=true;
+                trackingEmailSend.disabled=true;
+                trackingEmailTo.textContent="";
+                trackingEmailSubject.textContent="";
+                trackingEmailBody.textContent="";
+                trackingEmailStatus.textContent=action==="SEND"?
+                    "Send outcome not confirmed. Reopen Send Tracking Email to check history before doing anything else.":
+                    "Unable to check the notification. Check administrator access and try again.";
+            }
+        }finally{
+            busy=false;
+            trackingEmailOpen.disabled=false;
+            buttons.forEach(b=>b.disabled=false);
+            mailLoad.disabled=false;
+            trackSave.disabled=false;
+        }
+    }
+    trackingEmailOpen.addEventListener("click",()=>{
+        if(!adminSecret){
+            trackingEmailRoot.hidden=false;
+            trackingEmailStatus.textContent="Administrator sign-in required.";
+            return;
+        }
+        runTrackingEmail("INFO",null);
+    });
+    trackingEmailSend.addEventListener("click",()=>{
+        const draft=trackingEmailDraft;
+        if(busy || trackingEmailSend.disabled || !adminSecret || !draft ||
+           draft.session!==sessionVersion || draft.id!==idInput.value.trim())return;
+        if(!window.confirm("Send this tracking email to "+draft.recipient+" for order "+draft.id+"?"))return;
+        runTrackingEmail("SEND",draft);
+    });
 
     panel.addEventListener("phase1-clear",()=>{
             generation++;
