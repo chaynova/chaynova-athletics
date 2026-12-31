@@ -112,6 +112,16 @@ button:disabled {
   cursor: not-allowed;
 }
 
+/* A verified order's former review button is an informational status. */
+#reviewOrderButton[data-review-state="VERIFIED"]:disabled {
+  background: #e7f4ea;
+  color: #205d34;
+  border: 1px solid #94c4a1;
+  opacity: 1;
+  cursor: default;
+  font-weight: 600;
+}
+
 .cart {
   margin-top: 30px;
 }
@@ -629,7 +639,7 @@ footer {
         Delivery dates are not guaranteed.
       </p>
 
-      <p id="reviewOrderInstructions">Complete your customer and delivery information, then select Review Order to verify your total and sales tax. The four acknowledgments below become available after your order is verified.</p>
+      <p id="reviewOrderInstructions">Complete your customer and delivery information, then review your order to verify your total and sales tax. The four acknowledgments below become available after your order is verified.</p>
       <button id="reviewOrderButton" type="button" hidden disabled style="width:100%;min-height:44px;margin:8px 0">Review Order</button>
       <p id="checkoutReviewStatus" role="status" aria-live="polite"></p>
       <fieldset id="policyAcknowledgments" disabled style="margin:16px 0;padding:16px;border:1px solid #ccc;border-radius:8px;text-align:left;min-width:0">
@@ -1156,6 +1166,12 @@ function initializeSecurePayment(){
 let reviewController=null;
 let reviewExpiryTimer=null;
 let reviewGeneration=0;
+// In-memory intent only: never retain a prior verified price or consent.
+let reviewResumeIntent=null;
+let automaticReviewTicket=null;
+// Remember only whether this cart was reviewed/requested, never its old total.
+let reviewRequestedForCart=false;
+let cartChangedAfterReview=false;
 
 const policyAcceptance=createPolicyAcceptance({expectedMode:CHECKOUT_PAYMENT_MODE});
 
@@ -1166,8 +1182,24 @@ const policyFields=Object.freeze({
     final:"ackFinal"
 });
 
+function verifiedReviewButtonText(state){
+    return state.complete
+        ? "Verified — All 4 Accepted"
+        : state.eligible
+            ? "Verified — Accept All 4 Below to Pay"
+            : "Order Verified";
+}
+
 function renderPolicyAcceptance(state){
     queueMicrotask(syncSecurePaymentButton);
+
+    // Consent changes update the verified status, not the review itself.
+    if(state.eligible){
+        const review=document.getElementById("reviewOrderButton");
+        review.textContent=verifiedReviewButtonText(state);
+        review.dataset.reviewState="VERIFIED";
+        review.disabled=true;
+    }
 
     const group=document.getElementById(
         "policyAcknowledgments"
@@ -1185,10 +1217,12 @@ function renderPolicyAcceptance(state){
     const status=document.getElementById("ackStatus");
 
     status.textContent=!state.eligible
-        ? "Select Review Order above first. You can accept the policies after your order is verified."
+        ? (cartChangedAfterReview
+            ? "Review your updated order above before completing the acknowledgments."
+            : "Review your order above before completing the acknowledgments.")
         : state.complete
             ? "All four required acknowledgments accepted. Continue to secure payment when available."
-            : `${state.count} of 4 required acknowledgments completed.`;
+            : `Read each statement and check the box if you agree. ${state.count} of 4 accepted. All four are required to continue to payment.`;
 
     group.dataset.acceptanceComplete=
         String(state.complete);
@@ -1373,7 +1407,7 @@ function initializeDeliveryForm(){
                     !allowed ||
                     !status.ready ||
                     !reviewController ||
-                    reviewController.getPhase()==="QUOTING";
+                    reviewController.getPhase()!=="CART";
 
                 review.setAttribute(
                     "data-delivery-ready",
@@ -1441,8 +1475,8 @@ let discountRequest = 0;
 function travelDelivery() {
   return appliedDiscount?.type === "TRAVEL";
 }
-function refreshDiscount() {
-  invalidateOrderReview();
+function refreshDiscount(preserveReviewResume=false) {
+  invalidateOrderReview({preserveReviewResume});
   purchasingEnabled = vipShoppingAllowed();
 
   // Temporary authorization loss locks the cart
@@ -1553,6 +1587,8 @@ async function removeDiscount() {
 
     removed = true;
 
+    reviewRequestedForCart=false;
+    cartChangedAfterReview=false;
     for (const id of Object.keys(cart)) delete cart[id];
 
     for (const id of [
@@ -1833,6 +1869,7 @@ function addItem(id) {
   const p = products.find(p => p.id === id);
   if (!p || (cart[id] || 0) >= p.stock) return;
 
+  if (reviewRequestedForCart) cartChangedAfterReview=true;
   cart[id] = (cart[id] || 0) + 1;
   invalidateOrderReview();
 
@@ -1843,8 +1880,14 @@ function addItem(id) {
 
 function removeItem(id) {
   if (!purchasingEnabled || !vipShoppingAllowed() || deliveryCheckoutBusy) return;
-  if (cart[id]) cart[id]--;
+  if (!cart[id]) return;
+  if (reviewRequestedForCart) cartChangedAfterReview=true;
+  cart[id]--;
   if (!cart[id]) delete cart[id];
+  if (cartQuantity()===0) {
+    reviewRequestedForCart=false;
+    cartChangedAfterReview=false;
+  }
   invalidateOrderReview();
 
   resetShipping();
@@ -2126,7 +2169,8 @@ function clearReviewError(){
     error.textContent="";
 }
 
-function invalidateOrderReview(){
+function invalidateOrderReview({preserveReviewResume=false}={}){
+    if(!preserveReviewResume) reviewResumeIntent=null;
     reviewGeneration++;
     clearTimeout(reviewExpiryTimer);
     reviewExpiryTimer=null;
@@ -2169,6 +2213,8 @@ function renderVerifiedSummary(review){
             verified=null;
         }
     }
+
+    if(verified) cartChangedAfterReview=false;
 
     const net=verified
         ? verified.merchandise_cents
@@ -2243,11 +2289,13 @@ function renderVerifiedSummary(review){
             : phase==="QUOTING"
                 ? "Verifying your order..."
                 : eligible
-                    ? "Review your order to verify prices and sales tax."
+                    ? (cartChangedAfterReview
+                        ? "Your cart changed. Review your updated order before payment."
+                        : "Review your order to verify prices and sales tax.")
                     : ""
     );
 
-    syncPolicyAcceptance(
+    const acceptance=syncPolicyAcceptance(
         verified ? review : null,
         Boolean(
             verified &&
@@ -2272,13 +2320,17 @@ function renderVerifiedSummary(review){
         !deliveryReady ||
         !reviewController ||
         deliveryCheckoutBusy ||
-        phase==="QUOTING";
+        phase==="QUOTING" ||
+        Boolean(verified);
 
+    button.dataset.reviewState=verified
+        ? "VERIFIED"
+        : phase==="QUOTING" ? "QUOTING" : "CART";
     button.textContent=phase==="QUOTING"
         ? "Verifying..."
         : verified
-            ? "Review Again"
-            : "Review Order";
+            ? verifiedReviewButtonText(acceptance)
+            : cartChangedAfterReview ? "Review Updated Order" : "Review Order";
 }
 
 function updateSummary(){
@@ -2291,10 +2343,94 @@ function updateSummary(){
     );
 }
 
+// The automatic path is permitted only before any payment attempt or recovery lock.
+function automaticReviewSafetyClear(){
+    return !checkoutSafetyBlocked() &&
+        !!paymentWorkflow &&
+        !paymentAttemptActive &&
+        !deliveryCheckoutBusy &&
+        paymentWorkflow.snapshot().phase==="IDLE" &&
+        navigator.onLine!==false;
+}
+
+function reviewResumeFingerprint(){
+    // This is held only in page memory until consumed or invalidated.
+    return JSON.stringify({
+        customer:readCustomer(document),
+        cart:Object.entries(cart).sort(([a],[b])=>a.localeCompare(b))
+    });
+}
+
+function rememberReviewForReturn(){
+    const phase=reviewController?.getPhase();
+    if(phase!=="REVIEW" && phase!=="QUOTING"){
+        return;
+    }
+    reviewResumeIntent=null;
+    if(!automaticReviewSafetyClear() || !vipShoppingAllowed() ||
+       !deliveryReady || vipMutation) return;
+    try{
+        reviewResumeIntent=reviewResumeFingerprint();
+    }catch{
+        // Invalid delivery details must require an explicit review again.
+    }
+}
+
+async function requestOrderReview(automatic=false){
+    if(!vipShoppingAllowed() ||
+       !deliveryReady ||
+       deliveryCheckoutBusy ||
+       reviewController.getPhase()==="QUOTING" ||
+       (automatic && (!automaticReviewSafetyClear() || !paymentContinuationAllowed()))){
+        return;
+    }
+
+    reviewResumeIntent=null;
+    reviewRequestedForCart=true;
+    clearReviewError();
+    const ticket=++reviewGeneration;
+    if(automatic) automaticReviewTicket=ticket;
+
+    try{
+        await reviewController.review();
+        if(ticket!==reviewGeneration) return;
+        updateSummary();
+    }catch{
+        if(ticket!==reviewGeneration) return;
+        updateSummary();
+
+        const error=document.getElementById("checkoutError");
+        error.textContent="Unable to verify your order. Please review again.";
+        error.hidden=false;
+    }finally{
+        if(automaticReviewTicket===ticket) automaticReviewTicket=null;
+    }
+}
+
+function resumeReviewAfterAuthorization(){
+    const intent=reviewResumeIntent;
+    if(intent===null || document.visibilityState==="hidden") return;
+
+    // Consume once, even on error; no automatic retry loop.
+    reviewResumeIntent=null;
+    if(!automaticReviewSafetyClear() || !paymentContinuationAllowed() ||
+       !vipShoppingAllowed() || !deliveryReady || vipMutation ||
+       reviewController?.getPhase()!=="CART") return;
+    try{
+        if(reviewResumeFingerprint()!==intent) return;
+    }catch{
+        return;
+    }
+    void requestOrderReview(true);
+}
+
 function initializeOrderReview(){
     reviewController=createCustomerReviewController({
         expectedMode:CHECKOUT_PAYMENT_MODE,
-        canShop:()=>vipShoppingAllowed(),
+        // Re-check automatic eligibility between quote and preview as well.
+        canShop:()=>vipShoppingAllowed() &&
+            (automaticReviewTicket!==reviewGeneration ||
+                (automaticReviewSafetyClear() && paymentContinuationAllowed())),
         getCart:()=>cart,
         getCustomer:()=>readCustomer(document),
         getDiscount:()=>appliedDiscount?.discount_percent,
@@ -2321,38 +2457,15 @@ function initializeOrderReview(){
 
     document.getElementById(
         "reviewOrderButton"
-    ).addEventListener("click",async()=>{
-        if(!vipShoppingAllowed() ||
-           !deliveryReady ||
-           deliveryCheckoutBusy ||
-           reviewController.getPhase()==="QUOTING"){
-            return;
-        }
+    ).addEventListener("click",event=>{
+        if(event.currentTarget.disabled) return;
+        void requestOrderReview();
+    });
 
-        clearReviewError();
-        const ticket=++reviewGeneration;
-
-        try{
-            await reviewController.review();
-
-            if(ticket!==reviewGeneration) return;
-
-            updateSummary();
-
-        }catch{
-            if(ticket!==reviewGeneration) return;
-
-            updateSummary();
-
-            const error=document.getElementById(
-                "checkoutError"
-            );
-
-            error.textContent=
-                "Unable to verify your order. Please review again.";
-
-            error.hidden=false;
-        }
+    // Registered before the VIP visibility handler, which still invalidates
+    // the review while hidden. Initial visits and unreviewed carts do not arm.
+    document.addEventListener("visibilitychange",()=>{
+        if(document.visibilityState==="hidden") rememberReviewForReturn();
     });
 }
 
@@ -2480,6 +2593,8 @@ function syncPurchasingControls() {
     : "Orders are temporarily unavailable.";
 }
 function lockCatalog() {
+  reviewRequestedForCart=false;
+  cartChangedAfterReview=false;
   invalidateOrderReview();
   vipActivationEnabled = false;
   purchasingEnabled = false; catalogMode = "HIDDEN"; catalogReady = false;
@@ -2543,12 +2658,24 @@ async function initializeShop() {
         "delivery_method", "final_sale"].some(
         key => previousDiscount?.[key] !== appliedDiscount?.[key]
       );
+      // Only the temporary authorization loss caused by hiding the page,
+      // its CHECKING state and a successful return may carry the one-use intent.
+      // Terminal/failing authorization and explicit invitation changes cancel it.
+      const preserveReviewResume = reviewResumeIntent!==null && !vipMutation &&
+        (status.allowed || status.state==="CHECKING" ||
+          (status.state==="UNAVAILABLE" && document.visibilityState==="hidden"));
+      if (!preserveReviewResume) reviewResumeIntent=null;
+
       // Render/invalidate review only when effective authorization or price changes.
       // Identical periodic VIP checks leave product cards and order review untouched.
       if (wasPurchasing !== vipShoppingAllowed() || discountChanged) {
-        refreshDiscount();
+        refreshDiscount(preserveReviewResume);
       } else if (previousState !== vipSessionState) {
         syncPurchasingControls();
+      }
+
+      if (status.allowed && preserveReviewResume) {
+        queueMicrotask(resumeReviewAfterAuthorization);
       }
     }
   });
