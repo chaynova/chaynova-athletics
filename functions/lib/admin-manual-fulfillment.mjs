@@ -1,3 +1,4 @@
+import {projectApprovedDelivery} from "./approved-correction-view.mjs";
 
 const HELP=Object.freeze([
     "ORDER/LIST",
@@ -100,7 +101,7 @@ export function createManualFulfillmentHandler({
             }
 
             
-            const customer=await db.prepare(`
+            const originalCustomer=await db.prepare(`
                 
     SELECT customer_name,customer_email,
            customer_phone,delivery_address,
@@ -109,6 +110,8 @@ export function createManualFulfillmentHandler({
     WHERE order_id=?
 
             `).bind(id).first();
+
+            const customer=await projectApprovedDelivery(db,order,originalCustomer);
 
             const items=await db.prepare(`
                 

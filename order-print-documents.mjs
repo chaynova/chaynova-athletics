@@ -37,16 +37,17 @@ export function buildOrderDocument(data,kind){
 
     if(kind!=="PICK"){
         const c=data.customer;
-
+        if(c.delivery_corrected===true && (!c.recipient_name || c.delivery_address!==data.order.shipping_address))
+            throw Error("Corrected delivery data unavailable.");
         lines.push(
-            "Customer: "+String(c.customer_name||""),
+            (c.delivery_corrected===true ? "Recipient: " : "Customer: ")+String(c.delivery_corrected===true ? c.recipient_name : c.customer_name||""),
             "Address: "+String(c.delivery_address||"")
         );
 
         if(kind==="DELIVERY"){
             lines.push(
                 "Phone: "+String(c.customer_phone||""),
-                "Instructions: "+String(c.delivery_instructions||""),
+                (c.delivery_corrected===true ? "Special delivery note (not shipping address): " : "Instructions: ")+String(c.delivery_instructions||""),
                 "Arrangement: "+String(c.delivery_arrangement||"")
             );
         }
@@ -306,7 +307,7 @@ export function renderFormattedOrder(doc,data,kind,photos=new Map(),createURL=bl
         const info=el("div",null,"pack-info");
         info.append(meta);
         const ship=el("section",null,"address");
-        ship.append(el("h2","Deliver to"),el("p",data.customer.customer_name||""));
+        ship.append(el("h2","Deliver to"),el("p",data.customer.delivery_corrected===true ? data.customer.recipient_name : data.customer.customer_name||""));
         for(const line of addressLines(order.shipping_address || data.customer.delivery_address))ship.append(el("p",line));
         info.append(ship);main.append(info);
         const table=el("table"), cg=el("colgroup");
