@@ -3258,7 +3258,7 @@ function installOrderPrinting(){
     panel.id="phase1-print-controls";
 
     const title=document.createElement("h3");
-    title.textContent="Printable Order Documents";
+    title.textContent="Order Documents";
     panel.append(title);
 
     const input=document.createElement("input");
@@ -3287,9 +3287,9 @@ function installOrderPrinting(){
     host.addEventListener("phase1-clear",clear);
 
     for(const [kind,label] of [
-        ["PICK","Print Pick List"],
-        ["PACK","Print Packing Slip"],
-        ["DELIVERY","Print Delivery Sheet"]
+        ["PICK","View Pick List"],
+        ["PACK","View Packing Slip"],
+        ["DELIVERY","View Delivery Sheet"]
     ]){
 
         const button=document.createElement("button");
@@ -3315,7 +3315,7 @@ function installOrderPrinting(){
             );
 
             if(!popup){
-                status.textContent="Allow popups to print.";
+                status.textContent="Allow popups to view order documents.";
                 return;
             }
 
@@ -3334,7 +3334,7 @@ function installOrderPrinting(){
             };
             pendingCleanup=releaseURLs;
             button.disabled=true;
-            status.textContent="Preparing order document...";
+            status.textContent="Preparing document preview...";
 
 
             try{
@@ -3352,7 +3352,7 @@ function installOrderPrinting(){
                 // The legacy delivery sheet keeps its original content and style.
                 const doc=popup.document;
                 if(kind==="DELIVERY"){
-                    doc.title="CHAYNOVA Order Document";
+                    doc.title="CHAYNOVA Delivery Sheet";
                     const pre=doc.createElement("pre");
                     pre.style.cssText=
                         "font:14px Arial,sans-serif;"+
@@ -3395,27 +3395,72 @@ function installOrderPrinting(){
                     await waitForPrintImages(doc);
                 }
                 if(!current()){popup.close();return;}
+                // Only the on-screen controls change; every printed document
+                // retains its existing layout and page margins.
+                const style=doc.createElement("style");
+                style.textContent=`
+@media screen {
+    #phase1-document-preview-toolbar {
+        display:flex;align-items:center;justify-content:space-between;
+        flex-wrap:wrap;gap:8px;padding:10px 12px;margin:0 auto 18px;
+        max-width:7.54in;border:1px solid #b7c5ba;border-radius:8px;
+        background:#f1f5f0;color:#20342a;font:600 14px/1.4 Arial,sans-serif;
+    }
+    #phase1-document-preview-toolbar .preview-actions{display:flex;gap:8px;flex-wrap:wrap}
+    #phase1-document-preview-toolbar button {
+        appearance:none;min-height:44px;border:1px solid #355346;border-radius:6px;
+        background:#fff;color:#20342a;padding:8px 14px;font:600 14px Arial,sans-serif;cursor:pointer;
+    }
+    #phase1-document-preview-toolbar .preview-print {background:#355346;color:white}
+    #phase1-document-preview-toolbar button:focus-visible{outline:2px solid #20342a;outline-offset:2px}
+}
+@media print {#phase1-document-preview-toolbar{display:none!important}}
+`;
+                doc.head.append(style);
+                const toolbar=doc.createElement("div");
+                toolbar.id="phase1-document-preview-toolbar";
+                toolbar.setAttribute("role","toolbar");
+                toolbar.setAttribute("aria-label","Document preview controls");
+                const previewLabel=doc.createElement("span");
+                previewLabel.textContent=label.replace("View ","")+" Preview";
+                const actions=doc.createElement("div");
+                actions.className="preview-actions";
+                const printButton=doc.createElement("button");
+                printButton.type="button";
+                printButton.className="preview-print";
+                printButton.textContent="Print";
+                const closeButton=doc.createElement("button");
+                closeButton.type="button";
+                closeButton.textContent="Close Preview";
+
+                const finish=()=>{
+                    releaseURLs();
+                    if(pendingPopup===popup){pendingPopup=null;pendingCleanup=null;}
+                };
+                const closePreview=()=>{
+                    finish();
+                    if(!popup.closed)popup.close();
+                };
+                printButton.addEventListener("click",()=>{
+                    if(!current()){closePreview();return;}
+                    // Do not discard photos or close the preview after printing.
+                    // A canceled print or a second print remains possible.
+                    try{
+                        popup.focus();
+                        popup.print();
+                    }catch{
+                        if(current())status.textContent="Unable to open print dialog. Try Print again.";
+                    }
+                });
+                closeButton.addEventListener("click",closePreview);
+                popup.addEventListener("pagehide",finish,{once:true});
+                actions.append(printButton,closeButton);
+                toolbar.append(previewLabel,actions);
+                doc.body.prepend(toolbar);
+                keepPreview=true;
                 popup.focus();
-                if(kind==="DELIVERY"){
-                    popup.print();
-                    popup.close();
-                }else{
-                    // Some browsers return from print() before the dialog closes.
-                    // Keep photos alive until afterprint or preview closure.
-                    const finish=()=>{
-                        releaseURLs();
-                        if(pendingPopup===popup){pendingPopup=null;pendingCleanup=null;}
-                    };
-                    popup.addEventListener("pagehide",finish,{once:true});
-                    popup.addEventListener("afterprint",()=>{
-                        finish();
-                        if(!popup.closed)popup.close();
-                    },{once:true});
-                    keepPreview=true;
-                    popup.print();
-                }
                 if(requestGeneration===generation && requestSession===sessionVersion){
-                    status.textContent="Print dialog opened.";
+                    status.textContent="Document preview opened.";
                 }
 
             }catch(error){
