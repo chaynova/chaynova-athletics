@@ -3235,7 +3235,7 @@ if(document.readyState==="loading"){
 
 <script type="module">
 import {
-    buildOrderDocument, loadPickPhotos, renderFormattedOrder, waitForPrintImages
+    buildOrderDocument, loadPickPhotos, renderFormattedOrder, waitForPrintImages, installOrderPdfActions
 } from "./order-print-documents.mjs";
 
 function installOrderPrinting(){
@@ -3329,7 +3329,9 @@ function installOrderPrinting(){
                 requestSession===sessionVersion && !!adminSecret && !popup.closed;
             const urls=[];
             let keepPreview=false;
+            let disposePdf=()=>{};
             const releaseURLs=()=>{
+                disposePdf();
                 for(const url of urls.splice(0))URL.revokeObjectURL(url);
             };
             pendingCleanup=releaseURLs;
@@ -3412,9 +3414,11 @@ function installOrderPrinting(){
         background:#fff;color:#20342a;padding:8px 14px;font:600 14px Arial,sans-serif;cursor:pointer;
     }
     #phase1-document-preview-toolbar .preview-print {background:#355346;color:white}
+    #phase1-document-preview-toolbar button:disabled{opacity:.55;cursor:wait}
+    #phase1-document-preview-toolbar .preview-feedback{flex-basis:100%;font:12px/1.4 Arial,sans-serif;color:#355346;margin:0}
     #phase1-document-preview-toolbar button:focus-visible{outline:2px solid #20342a;outline-offset:2px}
 }
-@media print {#phase1-document-preview-toolbar{display:none!important}}
+@media print {#phase1-document-preview-toolbar,.phase1-pdf-workspace{display:none!important}}
 `;
                 doc.head.append(style);
                 const toolbar=doc.createElement("div");
@@ -3429,6 +3433,19 @@ function installOrderPrinting(){
                 printButton.type="button";
                 printButton.className="preview-print";
                 printButton.textContent="Print";
+                const shareButton=doc.createElement("button");
+                shareButton.type="button";
+                shareButton.textContent="Share";
+                shareButton.title="Share the PDF using your device's share options";
+                shareButton.disabled=true;
+                const saveButton=doc.createElement("button");
+                saveButton.type="button";
+                saveButton.textContent="Save PDF";
+                saveButton.title="Save a PDF copy to your device";
+                saveButton.disabled=true;
+                const feedback=doc.createElement("p");
+                feedback.className="preview-feedback";
+                feedback.setAttribute("role","status");
                 const closeButton=doc.createElement("button");
                 closeButton.type="button";
                 closeButton.textContent="Close Preview";
@@ -3454,9 +3471,12 @@ function installOrderPrinting(){
                 });
                 closeButton.addEventListener("click",closePreview);
                 popup.addEventListener("pagehide",finish,{once:true});
-                actions.append(printButton,closeButton);
-                toolbar.append(previewLabel,actions);
+                actions.append(printButton,shareButton,saveButton,closeButton);
+                toolbar.append(previewLabel,actions,feedback);
                 doc.body.prepend(toolbar);
+                disposePdf=installOrderPdfActions({
+                    popup,kind,id,isCurrent:current,shareButton,saveButton,feedback
+                });
                 keepPreview=true;
                 popup.focus();
                 if(requestGeneration===generation && requestSession===sessionVersion){
