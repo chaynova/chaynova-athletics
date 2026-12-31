@@ -275,14 +275,22 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
 #photoViewerImage {display:block;width:100%;height:auto;max-height:65vh;object-fit:contain;margin:12px auto;}
 
 /* VIP customer list: compact disclosures, presentation only. */
-#customerList .customer {padding:14px;margin-top:10px;}
-#customerList .customer > h3 {margin:0 0 6px;overflow-wrap:anywhere;}
-#customerList .vip-customer-details {margin:0 0 8px;border-bottom:1px solid #d3d7d0;}
-#customerList .vip-customer-details > summary {
-    font-size:13px;font-weight:600;color:#46544d;
-    min-height:44px;padding:9px 0;
+#customerList .customer {padding:0;margin-top:8px;}
+#customerList .vip-customer-summary {
+    display:flex;align-items:center;justify-content:space-between;
+    gap:12px;min-height:44px;padding:11px 14px;
+    list-style:none;border-radius:8px;
 }
-#customerList .vip-customer-details > p {margin:6px 0;overflow-wrap:anywhere;}
+#customerList .vip-customer-summary::-webkit-details-marker {display:none;}
+#customerList .vip-customer-summary::marker {content:"";}
+#customerList .vip-customer-summary > strong {min-width:0;font-size:16px;overflow-wrap:anywhere;}
+#customerList .vip-customer-summary:hover {background:#e5eae3;}
+#customerList .vip-customer-card[open] > .vip-customer-summary {
+    border-bottom:1px solid #d3d7d0;border-bottom-left-radius:0;border-bottom-right-radius:0;
+}
+#customerList .vip-customer-content {padding:10px 14px 14px;}
+#customerList .vip-customer-contact {margin:0 0 8px;padding:0 0 8px;border-bottom:1px solid #d3d7d0;}
+#customerList .vip-customer-contact > p {margin:6px 0;overflow-wrap:anywhere;}
 #customerList .vip-code-card {margin:6px 0 0;padding:0;background:#f0f2ed;}
 #customerList .vip-code-summary {
     display:grid;grid-template-columns:minmax(0,1fr) auto;
@@ -293,7 +301,7 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
 #customerList .vip-code-summary::marker {content:"";}
 #customerList .vip-code-summary:hover {background:#e5eae3;}
 #customerList .vip-code-summary:focus-visible,
-#customerList .vip-customer-details > summary:focus-visible {
+#customerList .vip-customer-summary:focus-visible {
     outline:2px solid #365e50;outline-offset:2px;
 }
 #customerList .vip-code-fields {
@@ -302,6 +310,12 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
 }
 #customerList .vip-code-fields > * {max-width:100%;overflow-wrap:anywhere;}
 #customerList .vip-code-fields .code-text {margin:0;font-size:14px;}
+#customerList .vip-code-identity {display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:5px;min-width:0;}
+#customerList .vip-code-status {font-size:13px;font-weight:800;}
+#customerList .vip-code-status-enabled,
+#customerList .vip-code-status-used {color:#205d34;}
+#customerList .vip-code-status-disabled {color:#a12222;}
+#customerList .vip-code-status-other {color:#525b53;font-weight:600;}
 #customerList .vip-code-fields .muted {white-space:normal;}
 #customerList .vip-disclosure-action {
     font-size:12px;font-weight:700;border:1px solid #aeb9b0;
@@ -309,8 +323,10 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
     color:#26332f;white-space:nowrap;
 }
 #customerList .vip-disclosure-close,
-#customerList .vip-code-card[open] .vip-disclosure-open {display:none;}
-#customerList .vip-code-card[open] .vip-disclosure-close {display:inline;}
+#customerList .vip-code-card[open] > .vip-code-summary .vip-disclosure-open,
+#customerList .vip-customer-card[open] > .vip-customer-summary .vip-disclosure-open {display:none;}
+#customerList .vip-code-card[open] > .vip-code-summary .vip-disclosure-close,
+#customerList .vip-customer-card[open] > .vip-customer-summary .vip-disclosure-close {display:inline;}
 #customerList .vip-code-card[open] .vip-code-summary {
     border-bottom-left-radius:0;border-bottom-right-radius:0;
     background:#e7ece5;
@@ -318,7 +334,8 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
 #customerList .vip-code-expanded {padding:7px 12px 10px;}
 #customerList .vip-code-expanded > p {margin:5px 0;}
 @media(max-width:480px){
-    #customerList .customer {padding:10px;}
+    #customerList .vip-customer-summary {padding:10px;}
+    #customerList .vip-customer-content {padding:8px 10px 10px;}
     #customerList .vip-code-summary {padding:10px;gap:6px;}
     #customerList .vip-code-fields {gap:4px 9px;}
 }
@@ -1750,17 +1767,20 @@ function renderCustomers(rows) {
     for (const codes of groups.values()) {
         const customer = codes[0];
 
-        const card = makeElement("div", undefined, "customer");
-
-        card.append(makeElement("h3", customer.full_name));
-
-        // Contact information and creation controls stay available, collapsed
-        // by default. No API request is triggered by opening/closing details.
-        const customerDetails = makeElement("details", undefined, "vip-customer-details");
-        customerDetails.append(
-            makeElement("summary", "Customer details & code management"),
-            makeElement("p", customer.phone, "muted")
+        // The customer name is the only customer data shown initially.
+        // Native disclosures never trigger API calls.
+        const card = makeElement("details", undefined, "customer vip-customer-card");
+        const customerSummary = makeElement("summary", undefined, "vip-customer-summary");
+        const customerDisclosure = makeElement("span", undefined, "vip-disclosure-action");
+        customerDisclosure.setAttribute("aria-hidden", "true");
+        customerDisclosure.append(
+            makeElement("span", "Expand", "vip-disclosure-open"),
+            makeElement("span", "Collapse", "vip-disclosure-close")
         );
+        customerSummary.append(makeElement("strong", customer.full_name), customerDisclosure);
+        const customerContent = makeElement("div", undefined, "vip-customer-content");
+        const customerDetails = makeElement("div", undefined, "vip-customer-contact");
+        customerDetails.append(makeElement("p", customer.phone, "muted"));
 
         if (customer.email) {
             customerDetails.append(makeElement("p", customer.email, "muted"));
@@ -1785,7 +1805,7 @@ function renderCustomers(rows) {
                 run(() => execute("VIP/" + customer.code + "/T"))
             )
         );
-        card.append(customerDetails);
+        customerContent.append(customerDetails);
 
         for (const row of codes) {
             const codeCard = makeElement("details", undefined, "code-card vip-code-card");
@@ -1806,10 +1826,31 @@ function renderCustomers(rows) {
 
             const summary = makeElement("summary", undefined, "vip-code-summary");
             const fields = makeElement("span", undefined, "vip-code-fields");
+            const identity = makeElement("span", undefined, "vip-code-identity");
+            identity.append(makeElement("span", row.code, "code-text"));
+            const addStatus = (letter, label, kind) => {
+                const mark = makeElement("span", letter, "vip-code-status vip-code-status-" + kind);
+                mark.setAttribute("title", label);
+                mark.setAttribute("aria-label", label);
+                identity.append(mark);
+            };
+            // Use the existing status decision. If a used code was later
+            // disabled, keep both facts visible instead of losing its history.
+            const exhausted = Number(row.used_count) >= Number(row.max_uses);
+            if (status === "Disabled") {
+                if (exhausted) addStatus("U", "Used", "used");
+                addStatus("D", "Disabled", "disabled");
+            } else if (status === "Used") {
+                addStatus("U", "Used", "used");
+            } else if (status === "Enabled") {
+                addStatus("E", "Enabled", "enabled");
+            } else {
+                addStatus(status, status, "other");
+            }
             fields.append(
                 makeElement("strong",
                     row.type + " — " + row.discount_percent + "% OFF"),
-                makeElement("span", row.code, "code-text"),
+                identity,
                 makeElement("span",
                     row.type === "TRAVEL"
                         ? "Free CHAYNOVA delivery"
@@ -1890,9 +1931,10 @@ function renderCustomers(rows) {
             );
 
             codeCard.append(expanded);
-            card.append(codeCard);
+            customerContent.append(codeCard);
         }
 
+        card.append(customerSummary, customerContent);
         list.append(card);
     }
 }
