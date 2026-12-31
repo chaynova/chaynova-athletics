@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Shop | CHAYNOVA ATHLETICS</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/chaynova-shop-favicon.png">
 
 <style>
 * { box-sizing: border-box; }
@@ -30,6 +31,32 @@ header h1 {
   font-size: 25px;
   letter-spacing: 2px;
   margin: 0 0 12px;
+}
+
+/* Brand presentation only. Keep the original accessible heading and navigation. */
+header h1.cn-shop-brand {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+.cn-shop-brand-logo {
+  width: clamp(48px, 13vw, 70px);
+  height: auto;
+  flex: 0 0 auto;
+  display: block;
+  filter: invert(1);
+}
+.cn-shop-brand-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  header h1.cn-shop-brand {
+    gap: 8px;
+    font-size: clamp(17px, 4.5vw, 23px);
+    letter-spacing: 1px;
+  }
 }
 
 header a {
@@ -354,7 +381,7 @@ footer {
 <body>
 
 <header>
-  <h1>CHAYNOVA ATHLETICS</h1>
+  <h1 class="cn-shop-brand"><img class="cn-shop-brand-logo" src="/chaynova-three-birds.png" width="200" height="113" alt=""><span class="cn-shop-brand-name">CHAYNOVA ATHLETICS</span></h1>
   <a href="/">Home</a>
   <span id="cartNav" hidden> &nbsp; | &nbsp; <a href="#cart">Cart (<span id="cartCount">0</span>)</a></span>
 <nav class="cn-customer-nav" aria-label="Customer navigation"><a href="/index.html">Home</a> <a href="/shop.html" aria-current="page">Shop</a> <a href="/about.html">About</a> <a href="/faq.html">FAQ</a> <a href="/support.html">Support</a></nav></header>
