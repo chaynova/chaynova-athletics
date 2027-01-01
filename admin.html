@@ -390,6 +390,75 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
     #commandCenter .cc-summary { max-width:90%; }
 }
 
+/* CHAYNOVA dashboard layout: independent, native, accessible disclosures. */
+#dashboard > .dashboard-section {
+    background:#f9f8f4;
+    border:1px solid #c8d1c8;
+    border-radius:10px;
+    margin:0 0 10px;
+    min-width:0;
+}
+#dashboard > .dashboard-section > summary {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    min-height:50px;
+    padding:10px 16px;
+    color:#26332f;
+    font-size:16px;
+    font-weight:700;
+    list-style:none;
+    border-radius:10px;
+}
+#dashboard > .dashboard-section > summary::-webkit-details-marker {display:none;}
+#dashboard > .dashboard-section > summary::marker {content:"";}
+#dashboard > .dashboard-section > summary::after {
+    content:"+";
+    flex:0 0 24px;
+    text-align:center;
+    font-size:23px;
+    font-weight:400;
+    line-height:1;
+    color:#365e50;
+}
+#dashboard > .dashboard-section > summary:hover {background:#e5eae3;}
+#dashboard > .dashboard-section[open] > summary {
+    background:#35443e;
+    color:#fff;
+    border-radius:9px 9px 0 0;
+}
+#dashboard > .dashboard-section[open] > summary::after {content:"−";color:#fff;}
+#dashboard > .dashboard-section > section {
+    margin:0 !important;
+    padding:18px 20px !important;
+    border:0 !important;
+    border-radius:0 0 10px 10px !important;
+    background:transparent;
+    min-width:0;
+}
+/* The disclosure header supplies the main section title; original heading
+   nodes remain present and all original toolbar buttons remain available. */
+#dashboard > .dashboard-section > section > h2:first-child,
+#dashboard > .dashboard-section > section > .toolbar:first-child > h2:first-child {display:none;}
+#dashboard > .dashboard-section > section > .toolbar:first-child {
+    justify-content:flex-end;
+    margin:0 0 8px;
+}
+#dashboard > .dashboard-section > section > .columns > .panel > h2:first-child {
+    background:#35443e;
+    color:#fff;
+    border-radius:8px;
+    padding:14px 16px;
+    margin:0 0 16px;
+    font-size:20px;
+}
+#dashboard > .dashboard-section > section > .columns > .panel {margin-bottom:0;}
+@media(max-width:480px){
+    #dashboard > .dashboard-section > summary {padding:10px 12px;gap:8px;}
+    #dashboard > .dashboard-section > section {padding:12px !important;}
+}
+
 </style>
 </head>
 
@@ -440,6 +509,8 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
     </div>
     <div id="notice" class="notice" role="status" hidden></div>
 
+    <details id="dashboard-business" class="dashboard-section" data-dashboard-section data-default-open open>
+        <summary>Business Settings</summary>
     <section class="panel" id="settingsPanel">
         <div class="toolbar"><h2>Business Settings</h2><button id="settingsRefresh" type="button">Refresh Settings</button></div>
         <p id="settingsStatus" role="status" class="muted">Settings not loaded.</p>
@@ -471,6 +542,12 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
           </form>
         </div>
     </section>
+    </details>
+    <details id="dashboard-phase1" class="dashboard-section" data-dashboard-section>
+        <summary>Phase 1 — TRAVEL VIP</summary>
+    </details>
+    <details id="dashboard-public-preview" class="dashboard-section" data-dashboard-section>
+        <summary>Public Catalog Preview Manager</summary>
     <section class="panel" id="publicPreviewPanel">
       <div class="toolbar"><h2>Public Catalog Preview Manager</h2><button type="button" id="pvRefresh">Refresh Preview</button></div>
       <p id="pvStatus" role="status">Preview settings not loaded.</p>
@@ -481,6 +558,9 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
       <p><a href="/shop.html" target="_blank" rel="noopener noreferrer">Open public shop</a></p>
       <div id="pvList"></div>
     </section>
+    </details>
+    <details id="dashboard-inventory" class="dashboard-section" data-dashboard-section>
+        <summary>Products &amp; Inventory</summary>
     <section class="panel" id="inventoryPanel">
         <div class="toolbar"><h2>Products &amp; Inventory</h2><button type="button" id="inventoryRefresh">Refresh Products</button></div>
         <p id="inventoryStatus" class="muted" role="status">Select Refresh Products to load inventory.</p>
@@ -514,12 +594,22 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
         <form id="variantForm" hidden style="margin-top:16px;border:1px solid #aeb9b0;border-radius:8px;padding:16px"><h3 id="variantTitle">Add Variant</h3><p id="variantModel"></p><label for="variantCopy">Copy pricing and weight from existing SKU (optional)</label><select id="variantCopy"></select><label for="variantSku">SKU</label><input id="variantSku" type="text" required maxlength="100"><label for="variantColor">Color</label><input id="variantColor" type="text" required maxlength="80" autocomplete="off" placeholder="Search or type a new color"><div id="colorChoices" style="max-height:180px;overflow:auto;border:1px solid #aeb9b0;padding:6px;border-radius:6px"></div><p class="muted" id="colorHint"></p><label for="variantSize">Size</label><input id="variantSize" type="text" required maxlength="80"><label for="variantPurchase">Purchase cost ($)</label><input id="variantPurchase" type="number" required min="0" max="1000000" step="0.01"><div id="suggestPurchase" class="toolbar" style="justify-content:flex-start;flex-wrap:wrap"></div><label for="variantLanded">Landed cost ($)</label><input id="variantLanded" type="number" required min="0" max="1000000" step="0.01"><div id="suggestLanded" class="toolbar" style="justify-content:flex-start;flex-wrap:wrap"></div><label for="variantPrice">Regular price ($)</label><input id="variantPrice" type="number" required min="0" max="1000000" step="0.01"><div id="suggestPrice" class="toolbar" style="justify-content:flex-start;flex-wrap:wrap"></div><label for="variantWeight">Shipping weight (grams, optional)</label><input id="variantWeight" type="number" min="1" max="100000" step="1"><div id="suggestWeight" class="toolbar" style="justify-content:flex-start;flex-wrap:wrap"></div><p class="muted">New variants are inactive with zero stock. Editing preserves stock and publication status.</p><p id="variantStatus" role="status"></p><button class="primary" type="submit">Save Variant</button> <button type="button" id="variantCancel">Cancel</button></form><p class="muted">Product and variant editing are available. Photo management is available. Pricing previews are available. Stock adjustments and transaction history are available. Inactive test records are included.</p>
 <div id="inventoryDetails"></div><section id="photoPanel" hidden style="margin-top:20px;border-top:1px solid #aeb9b0;padding-top:16px"><div class="toolbar"><h3>Product Photos</h3><button type="button" id="photoRefresh">Refresh Photos</button></div><p id="photoStatus" role="status"></p><form id="photoForm"><label for="photoFile">Image (JPEG, PNG or WebP, up to 5 MB)</label><input type="file" id="photoFile" accept="image/jpeg,image/png,image/webp" required><label for="photoColor">Color</label><select id="photoColor"><option value="">All colors</option></select><label for="photoAlt">Image description (alt text)</label><input id="photoAlt" maxlength="500"><p class="muted">New photos are inactive. Enable only when ready.</p><button type="submit" class="primary">Upload Photo</button></form><div id="photoList"></div></section>
     </section>
+    </details>
+    <details id="dashboard-packaging" class="dashboard-section" data-dashboard-section>
+        <summary>Packaging Management</summary>
     <section class="panel" id="packagingPanel">
 <div class="toolbar"><h2>Packaging Management</h2><button type="button" id="packageRefresh">Refresh Packages</button></div>
 <p id="packageStatus" role="status" class="muted">Select Refresh Packages to load packaging.</p>
 <div class="grid"><div class="stat">Packages<strong id="pkgCount">—</strong></div><div class="stat">Total stock<strong id="pkgStock">—</strong></div><div class="stat">Auto-selection ready<strong id="pkgReady">—</strong></div></div>
 <button type="button" class="primary" id="packageAdd">Add Package</button><button type="button" id="packageExpand">Expand All</button><button type="button" id="packageCollapse">Collapse All</button><div id="packageNew"></div><div id="packageList"></div>
 </section>
+    </details>
+    <details id="dashboard-fit" class="dashboard-section" data-dashboard-section>
+        <summary>Package Fit Certification</summary>
+    </details>
+    <details id="dashboard-vip" class="dashboard-section" data-dashboard-section>
+        <summary>VIP Command Center</summary>
+    <section class="panel" id="dashboard-vip-content">
     <h2>VIP Command Center</h2>
     <div class="grid">
         <div class="stat">
@@ -608,6 +698,8 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
         </section>
 
     </div>
+    </section>
+    </details>
 
     <section id="invitationPanel" class="panel" hidden>
         <h2>Invitation Preview</h2>
@@ -626,7 +718,9 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
         <button id="closeInvitation">Close</button>
     </section>
 
-    <section class="panel">
+    <details id="dashboard-manual" class="dashboard-section" data-dashboard-section>
+        <summary>Manual Command Center</summary>
+    <section class="panel" id="dashboard-manual-content">
         <h2>Manual Command Center</h2>
 
         <form id="commandForm">
@@ -642,6 +736,9 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
             <button type="button" id="commandCenterButton" aria-expanded="false" aria-controls="commandCenter">Administrator Command Center / ศูนย์คำสั่ง</button>
 
         </form>
+
+        <div id="commandNotice" class="notice" role="status" aria-live="polite" hidden></div>
+        <pre id="commandOutput" aria-label="Command result">Ready.</pre>
 
         <section id="commandCenter" hidden aria-labelledby="ccTitle">
     <div class="cc-head">
@@ -672,8 +769,11 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
         <p class="muted" id="ccToolsText"></p>
     </div>
 </section>
-<pre id="commandOutput">Ready.</pre>
     </section>
+    </details>
+    <details id="dashboard-orders" class="dashboard-section" data-dashboard-section>
+        <summary>Order Management</summary>
+    </details>
 
 </div>
 
@@ -719,9 +819,9 @@ function installPhase1VIPControls(){
         Automated shipping and packaging are postponed to Phase 2.</p>
     `;
 
-    const host=document.getElementById("dashboard");
+    const host=document.getElementById("dashboard-phase1");
     if(!host)return;
-    host.prepend(panel);
+    host.appendChild(panel);
 }
 
 if(document.readyState==="loading"){
@@ -914,7 +1014,7 @@ function installPhase1OrderPanel(){
                     overflow-wrap:anywhere"></pre>
     `;
 
-    const host=document.getElementById("dashboard");
+    const host=document.getElementById("dashboard-orders");
     if(!host)return;
 
     host.appendChild(panel);
@@ -1762,6 +1862,14 @@ function notify(message, error = false) {
     $("notice").style.color = error ? "#a32d32" : "#246342";
 }
 
+function notifyCommand(message, error = false) {
+    notify(message, error);
+    const notice = $("commandNotice");
+    notice.hidden = false;
+    notice.textContent = message;
+    notice.style.color = error ? "#a32d32" : "#246342";
+}
+
 function logout() {
     document.getElementById("phase1-order-panel")
         ?.dispatchEvent(new Event("phase1-clear"));
@@ -1791,6 +1899,8 @@ function logout() {
     $("loginMessage").textContent = "";
     $("customerList").replaceChildren();
     $("commandOutput").textContent = "Ready.";
+    $("commandNotice").textContent = "";
+    $("commandNotice").hidden = true;
     $("invitationText").value = "";
     $("invitationPanel").hidden = true;
     $("notice").textContent = "";
@@ -1804,7 +1914,7 @@ function logout() {
         .forEach(id => $(id).textContent = "0");
 }
 
-async function run(task) {
+async function run(task, reportError = notify) {
     if (busy) return;
 
     busy = true;
@@ -1819,7 +1929,7 @@ async function run(task) {
         await task();
     } catch (error) {
         if (version === sessionVersion) {
-            notify(error.message, true);
+            reportError(error.message, true);
         }
     } finally {
         busy = false;
@@ -1828,6 +1938,19 @@ async function run(task) {
         $("launchStoreButton").disabled = !(settingsLoaded && pricingSettings?.launch_available===true && adminSecret);
         document.querySelectorAll("#inventoryDetails input[type=number]").forEach(input=>{if(input.closest("form"))input.dispatchEvent(new Event("input"));});
     }
+}
+
+function runManualCommand(task) {
+    return run(async () => {
+        notifyCommand("Running command…");
+        $("commandOutput").textContent = "Running command…";
+        await task();
+    }, (message, error) => {
+        if ($("commandOutput").textContent === "Running command…") {
+            $("commandOutput").textContent = "No command result returned.";
+        }
+        notifyCommand(message, error);
+    });
 }
 
 function makeElement(tag, text, className) {
@@ -2117,6 +2240,7 @@ async function execute(command, reload = true) {
     $("commandOutput").textContent =
         JSON.stringify(data, null, 2);
 
+    const report = notifyCommand;
     const costReview=data.cost_review;
 
     if(costReview && costReview.warning_required===true){
@@ -2127,7 +2251,7 @@ async function execute(command, reload = true) {
         const unknown=Array.isArray(costReview.unknown_cost)
             ? costReview.unknown_cost.length : 0;
 
-        notify(
+        report(
             "VIP code created. COST WARNING: "+
             below+" variant(s) below landed cost; "+
             unknown+" variant(s) with unknown cost. "+
@@ -2140,7 +2264,7 @@ async function execute(command, reload = true) {
         );
 
     }else{
-        notify(data.message || "Command completed successfully.");
+        report(data.message || "Command completed successfully.");
     }
 
     if (data.invitation_preview) {
@@ -2184,6 +2308,10 @@ $("loginForm").addEventListener("submit", async event => {
         await api("VIP/HELP");
         await refresh();
 
+        // Restore only the presentation defaults after each successful sign-in.
+        for(const section of document.querySelectorAll("#dashboard > details[data-dashboard-section]")){
+            section.open=section.hasAttribute("data-default-open");
+        }
         $("loginPanel").hidden = true;
         $("dashboard").hidden = false;
 
@@ -2262,7 +2390,7 @@ $("commandForm").addEventListener("submit", event => {
 
     const command = $("commandInput").value.trim();
 
-    run(async () => {
+    runManualCommand(async () => {
         const data = await execute(command, false);
 
         if (Array.isArray(data.codes)) {
@@ -2274,7 +2402,7 @@ $("commandForm").addEventListener("submit", event => {
 });
 
 $("helpButton").addEventListener("click", () =>
-    run(() => execute("VIP/HELP", false))
+    runManualCommand(() => execute("VIP/HELP", false))
 );
 
 const deliveryHelpButton = document.createElement("button");
@@ -2288,7 +2416,7 @@ $("helpButton").insertAdjacentElement(
 );
 
 deliveryHelpButton.addEventListener("click", () =>
-    run(() => execute("DELIVERY/HELP", false))
+    runManualCommand(() => execute("DELIVERY/HELP", false))
 );
 
 // CHAYNOVA Administrator Command Center — static reference, no API calls.
@@ -4022,20 +4150,9 @@ function installFitPanel(){
         );
     }
 
-    const existingButton=[...document.querySelectorAll(
-        "button"
-    )].find(b=>b.textContent.trim()==="Delivery Help");
-
-    const anchor=existingButton?.parentElement;
-
-    if(anchor&&anchor.parentElement){
-        anchor.insertAdjacentElement("afterend",panel);
-    }else{
-        const container=document.querySelector("main")
-            ||document.body;
-
-        container.appendChild(panel);
-    }
+    const host=document.getElementById("dashboard-fit");
+    if(!host)return;
+    host.appendChild(panel);
 
     refreshButtons();
 }
