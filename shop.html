@@ -330,6 +330,25 @@ footer {
 .product .cn-size-guide .cn-size-measure-help {display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;line-height:1.4;}
 .product .cn-size-guide .cn-size-diagram {width:70px;height:auto;flex:0 0 70px;}
 @media (max-width:360px) {.product .cn-size-guide {padding:6px;} .product .cn-size-metric {padding:5px;} .product .cn-size-guide .cn-size-diagram {width:55px;flex-basis:55px;}}
+
+/* PHOTO-10C: original photo frame height and overall product card retained */
+.cn-photo-frame{display:flex;flex-direction:column;align-items:stretch;justify-content:center}
+.cn-photo-stage{display:grid;place-items:center;flex:1;min-height:0;overflow:hidden}
+.cn-photo-main{width:100%;height:100%;min-height:0;display:block;background:transparent;border:0;padding:0;cursor:pointer;border-radius:0;color:inherit}
+.cn-photo-main img{width:100%;height:100%;object-fit:contain;display:block}
+.cn-photo-links{flex:none;display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:3px 12px;padding:0 6px 5px}
+.cn-photo-links button{border:0;background:transparent;color:#555;padding:3px 0;font:inherit;font-size:11px;text-decoration:underline;cursor:pointer;width:auto;min-width:0}
+.cn-photo-dialog{box-sizing:border-box;border:0;border-radius:12px;padding:15px;width:min(480px,85vw);max-height:85dvh;overflow:auto;color:#222;background:#fff;box-shadow:0 12px 50px #0004}
+.cn-photo-dialog::backdrop{background:#0009}
+.cn-photo-head,.cn-photo-nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cn-photo-head{margin-bottom:12px}.cn-photo-dialog .cn-photo-close{background:transparent;color:#333;border:0;font-size:24px;padding:0 5px;min-width:0}
+.cn-photo-viewer{display:block;width:100%;max-height:45vh;object-fit:contain;margin:6px auto}
+.cn-photo-caption{font-size:12px;color:#555;text-align:center;margin:8px 0}.cn-photo-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cn-photo-dialog .cn-photo-tile{display:grid;place-items:center;border:1px solid #ddd;background:#eee;border-radius:6px;padding:3px;min-width:0;aspect-ratio:1}
+.cn-photo-thumb{display:block;width:100%;height:100%;object-fit:contain}
+.cn-photo-dialog .cn-photo-control{background:white;color:#333;border:1px solid #ccc;border-radius:6px;font-size:12px;padding:7px;min-width:0}
+.cn-photo-unavailable{font-size:12px;color:#555}.cn-photo-nav{margin-top:10px;font-size:12px}
+@media(max-width:520px){.cn-photo-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <link rel="stylesheet" href="/customer-navigation.css">
 <style>
@@ -1842,6 +1861,85 @@ function appendManufacturerGuide(article, product, selected) {
 }
 
 
+function cnPhotoURL(photo) {
+  return photo && /^\/api\/product-image\?id=\d+$/.test(photo.url) ? photo.url : null;
+}
+function cnPhotoElement(tag, text, cls) {
+  const el=document.createElement(tag);
+  if(text!==undefined)el.textContent=text;
+  if(cls)el.className=cls;
+  return el;
+}
+function cnPhotoPopup(product, title, photos, gallery=false, reference=null) {
+  const items=photos.filter(cnPhotoURL);
+  if(!items.length)return;
+  const prior=document.activeElement;
+  const dialog=cnPhotoElement("dialog",undefined,"cn-photo-dialog");
+  const head=cnPhotoElement("div",undefined,"cn-photo-head");
+  const heading=cnPhotoElement("strong",title);
+  const close=cnPhotoElement("button","×","cn-photo-close");close.type="button";close.setAttribute("aria-label","Close photo");
+  close.onclick=()=>dialog.close();head.append(heading,close);
+  const content=cnPhotoElement("div",undefined,"cn-photo-content");
+  function button(label,fn,cls="cn-photo-control"){const b=cnPhotoElement("button",label,cls);b.type="button";b.onclick=fn;return b;}
+  function picture(photo,cls){
+    const img=cnPhotoElement("img",undefined,cls);
+    img.alt=photo.alt_text||product.name;img.src=cnPhotoURL(photo);
+    img.onerror=()=>{const replacement=cnPhotoElement("span","Photo unavailable","cn-photo-unavailable");img.replaceWith(replacement);};
+    return img;
+  }
+  function all(){
+    heading.textContent="Additional photos";
+    const grid=cnPhotoElement("div",undefined,"cn-photo-gallery");
+    items.forEach((photo,index)=>{const tile=button("",()=>single(index),"cn-photo-tile");tile.setAttribute("aria-label","View photo "+(index+1));tile.append(picture(photo,"cn-photo-thumb"));grid.append(tile);});
+    content.replaceChildren(grid);
+  }
+  function single(index){
+    const photo=items[index];heading.textContent=gallery?"Additional photo":title;
+    content.replaceChildren();
+    if(gallery)content.append(button("‹ All photos",all));
+    content.append(picture(photo,"cn-photo-viewer"));
+    if(reference)content.append(cnPhotoElement("p","Product reference shown in "+reference,"cn-photo-caption"));
+    if(gallery){
+      const nav=cnPhotoElement("div",undefined,"cn-photo-nav");
+      nav.append(button("‹ Previous",()=>single((index+items.length-1)%items.length)),cnPhotoElement("span",(index+1)+" / "+items.length),button("Next ›",()=>single((index+1)%items.length)));
+      content.append(nav);
+    }
+  }
+  dialog.append(head,content);document.body.append(dialog);
+  if(gallery)all();else single(0);
+  dialog.addEventListener("close",()=>{dialog.remove();if(prior?.isConnected)prior.focus();},{once:true});
+  dialog.addEventListener("click",e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();});
+  dialog.showModal();
+}
+function cnProductPhoto(product,color) {
+  const images=Array.isArray(product.images)?product.images:[];
+  const byId=new Map(images.map(i=>[String(i.id),i]));
+  const views=product.photo_views;
+  const chosen=views?.main?.find(m=>String(m.color)===String(color));
+  // Compatibility with a pre-PHOTO-10 API, but never substitute a different color.
+  const main=views?byId.get(String(chosen?.id)):images.find(i=>String(i.color||"").trim().toLowerCase()===String(color).trim().toLowerCase());
+  const host=cnPhotoElement("div",undefined,"product-image cn-photo-frame");
+  const stage=cnPhotoElement("div",undefined,"cn-photo-stage");
+  stage.textContent="Photo Coming Soon";
+  if(cnPhotoURL(main)){
+    const btn=cnPhotoElement("button",undefined,"cn-photo-main");
+    btn.type="button";btn.setAttribute("aria-label","Open main photo — "+color);
+    const img=cnPhotoElement("img");img.src=cnPhotoURL(main);img.alt=main.alt_text||product.name+" — "+color;img.loading="lazy";
+    img.onerror=()=>{stage.textContent="Photo unavailable";};
+    btn.append(img);btn.onclick=()=>cnPhotoPopup(product,"Main photo",[main]);stage.replaceChildren(btn);
+  }
+  const links=cnPhotoElement("div",undefined,"cn-photo-links");
+  const link=(name,fn)=>{const b=cnPhotoElement("button",name);b.type="button";b.onclick=fn;links.append(b);};
+  for(const role of ["Front","Side","Rear"]){
+    const photo=byId.get(String(views?.angles?.[role.toLowerCase()]));
+    if(cnPhotoURL(photo))link(role,()=>cnPhotoPopup(product,role+" photo",[photo],false,views.reference_color));
+  }
+  const other=(views?.other||[]).map(i=>byId.get(String(i))).filter(cnPhotoURL);
+  if(other.length)link("Other",()=>cnPhotoPopup(product,"Additional photos",other,true));
+  host.append(stage);if(links.children.length)host.append(links);
+  return host;
+}
+
 function renderProducts() {
   const container = document.getElementById("products");
   container.replaceChildren();
@@ -1858,15 +1956,7 @@ function renderProducts() {
     selections.set(p.id, {color, id:item.id});
     const article = document.createElement("article");
     article.className = "product";
-    const image = p.images.find(i => String(i.color || "").toLowerCase() === String(color).toLowerCase()) || p.images.find(i => !String(i.color || "").trim());
-    const imageBox = document.createElement("div");
-    imageBox.className = "product-image";
-    imageBox.textContent = "Photo Coming Soon";
-    if (image && /^\/api\/product-image\?id=\d+$/.test(image.url)) {
-      const img = document.createElement("img"); img.src = image.url; img.alt = image.alt_text || `${p.name} — ${color}`; img.loading = "lazy";
-      img.onerror = () => {imageBox.textContent = "Photo unavailable";}; imageBox.replaceChildren(img);
-    }
-    article.append(imageBox);
+    article.append(cnProductPhoto(p,color));
     const title = document.createElement("h3"); title.textContent = p.name; article.append(title);
     const model = document.createElement("p"); model.textContent = p.model_number; article.append(model);
     const meta = document.createElement("p"); meta.className = "product-meta";

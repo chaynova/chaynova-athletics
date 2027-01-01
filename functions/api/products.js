@@ -1,3 +1,4 @@
+import {hasPhotoSlots,photoViews} from "../lib/photo-slots.mjs";
 
 import {publicCheckoutState} from "../lib/public-checkout-state.mjs";
 import {
@@ -119,7 +120,8 @@ export function createProductsHandler({checkoutState=publicCheckoutState}={}){
             `
             : "";
 
-        const [products, variants, images] = await db.batch([
+        const slotsReady = await hasPhotoSlots(db);
+        const [products, variants, images, referenceRows, slotRows] = await db.batch([
             db.prepare(`
                 SELECT
                     p.id,
@@ -161,6 +163,7 @@ export function createProductsHandler({checkoutState=publicCheckoutState}={}){
                     i.product_id,
                     i.color,
                     i.alt_text,
+                    i.object_key,
                     i.is_primary,
                     i.display_order
                 FROM product_images i
@@ -174,7 +177,16 @@ export function createProductsHandler({checkoutState=publicCheckoutState}={}){
                     i.is_primary DESC,
                     i.display_order,
                     i.id
-            `)
+            `),
+            db.prepare(`
+                SELECT i.product_id,i.color FROM product_images i
+                JOIN products p ON p.id=i.product_id
+                WHERE i.is_primary=1 AND i.active=1 AND i.deletion_pending=0
+                  AND (${conditions.product}) AND (${settingsGuard})
+                ORDER BY i.id
+            `),
+            slotsReady ? db.prepare("SELECT product_id,role,color_key,photo_id FROM chaynova_photo_slots")
+                : db.prepare("SELECT NULL AS product_id,NULL AS role,NULL AS color_key,NULL AS photo_id WHERE 0")
         ]);
 
         const latestVisibility =
@@ -199,6 +211,13 @@ export function createProductsHandler({checkoutState=publicCheckoutState}={}){
 
             return {
                 ...product,
+                photo_views: photoViews({
+                    productId:product.id,
+                    colors:[...new Set(productVariants.map(v=>v.color))],
+                    visibleImages:productImages,
+                    assignments:slotRows.results,
+                    referenceColor:referenceRows.results.find(r=>r.product_id===product.id)?.color
+                }),
 
                 variants: productVariants.map(v => {
                     const variant = {

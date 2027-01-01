@@ -1,3 +1,4 @@
+import {hasPhotoSlots,photoViews} from "../../lib/photo-slots.mjs";
 const MAX = 5 * 1024 * 1024;
 const json = (data, status = 200) => Response.json(data, {status, headers: {'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const fail = (message, status = 400) => json({status:'error',message},status);
@@ -68,7 +69,12 @@ export async function onRequest(context) {
       const product = positive(url.searchParams.get('product_id'));
       if(!product) return fail('Valid product_id required.');
       const result = await db.prepare('SELECT * FROM product_images WHERE product_id=? ORDER BY is_primary DESC, display_order, id').bind(product).all();
-      return json({status:'success',images:result.results});
+      const slotsReady=await hasPhotoSlots(db);
+      const assignments=slotsReady?(await db.prepare('SELECT product_id,role,color_key,photo_id FROM chaynova_photo_slots WHERE product_id=?').bind(product).all()).results:[];
+      const colors=(await db.prepare('SELECT DISTINCT color FROM product_variants WHERE product_id=? ORDER BY color').bind(product).all()).results.map(v=>v.color);
+      const referenceColor=result.results.find(i=>i.is_primary===1&&i.active===1&&!i.deletion_pending)?.color||null;
+      const view=(flag)=>photoViews({productId:product,colors,visibleImages:result.results.filter(i=>i[flag]===1),assignments,referenceColor});
+      return json({status:'success',images:result.results,slots_ready:slotsReady,assignments,colors,reference_color:referenceColor,live_views:view('active'),preview_views:view('preview_enabled')});
     }
     if(request.method!=='POST') return Response.json({status:'error',message:'Method not allowed.'},{status:405,headers:{'Allow':'GET, POST','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
     const type = request.headers.get('Content-Type') || '';
@@ -109,6 +115,40 @@ export async function onRequest(context) {
     if(!id) return fail('Valid photo id required.');
     const row = await db.prepare('SELECT * FROM product_images WHERE id=?').bind(id).first();
     if(!row) return fail('Photo not found.',404);
+    if(body.action==='ASSIGN_ROLE'||body.action==='CLEAR_ROLE'){
+      if(!await hasPhotoSlots(db)) return fail('Photo assignment schema is not installed.',503);
+      if(body.action==='CLEAR_ROLE'){
+        const cleared=await db.prepare('DELETE FROM chaynova_photo_slots WHERE photo_id=? AND product_id=?').bind(id,row.product_id).run();
+        return json({status:'success',cleared:cleared.meta.changes});
+      }
+      if(row.deletion_pending) return fail('Photo deletion is pending.',409);
+      const role=body.role;
+      if(!['MAIN','FRONT','SIDE','REAR'].includes(role))return fail('Invalid photo role.');
+      const color=String(row.color||'').trim().toLowerCase();
+      if(!color)return fail('Choose a color-specific photograph.');
+      if(!await db.prepare('SELECT id FROM product_variants WHERE product_id=? AND lower(trim(color))=?').bind(row.product_id,color).first())return fail('Photo color does not belong to this model.');
+      if(role!=='MAIN'){
+        const reference=await db.prepare('SELECT color FROM product_images WHERE product_id=? AND is_primary=1 AND active=1 AND deletion_pending=0').bind(row.product_id).first();
+        if(row.is_primary||!reference||String(reference.color||'').trim().toLowerCase()!==color)return fail('Angles require a non-primary photograph in the default reference color.',409);
+      }
+      const colorKey=role==='MAIN'?color:'';
+      const previous=await db.prepare('SELECT role,color_key FROM chaynova_photo_slots WHERE photo_id=?').bind(id).first();
+      if(previous&&(previous.role!==role||previous.color_key!==colorKey))return fail('Clear this photo’s existing assignment first.',409);
+      if(role!=='MAIN'){
+        const images=(await db.prepare('SELECT * FROM product_images WHERE product_id=?').bind(row.product_id).all()).results;
+        const slots=(await db.prepare('SELECT product_id,role,color_key,photo_id FROM chaynova_photo_slots WHERE product_id=?').bind(row.product_id).all()).results;
+        const reference=images.find(i=>i.is_primary===1&&i.active===1&&!i.deletion_pending)?.color;
+        const proposed=[...slots.filter(s=>!(s.role===role&&s.color_key===colorKey)),{product_id:row.product_id,role,color_key:colorKey,photo_id:id}];
+        for(const flag of ['active','preview_enabled']){
+          const args={productId:row.product_id,colors:[row.color],visibleImages:images.filter(i=>i[flag]===1),referenceColor:reference};
+          const before=photoViews({...args,assignments:slots}).main[0]?.id;
+          const after=photoViews({...args,assignments:proposed}).main[0]?.id;
+          if(before!=null&&after==null)return fail('This angle assignment would remove the only main photograph in one catalog. Assign another main first.',409);
+        }
+      }
+      await db.prepare('INSERT INTO chaynova_photo_slots(product_id,role,color_key,photo_id) VALUES (?,?,?,?) ON CONFLICT(product_id,role,color_key) DO UPDATE SET photo_id=excluded.photo_id').bind(row.product_id,role,colorKey,id).run();
+      return json({status:'success',image:row});
+    }
     if(row.deletion_pending && body.action !== 'DELETE') return json({status:'error',code:'PHOTO_DELETION_PENDING',message:'Photo deletion is pending.'},409);
     switch(body.action) {
       case 'ENABLE':
@@ -146,5 +186,5 @@ export async function onRequest(context) {
     if(!latest || latest.deletion_pending) return fail('Photo changed or no longer exists.',409);
     if((body.action==='PRIMARY' && (!latest.active || !latest.is_primary)) || (body.action==='ENABLE' && (!latest.active || !latest.preview_enabled)) || (body.action==='DISABLE' && (latest.active || latest.is_primary || latest.preview_enabled)) || (body.action==='PREVIEW_ENABLE' && !latest.preview_enabled) || (body.action==='PREVIEW_DISABLE' && latest.preview_enabled) || (body.action==='REORDER' && latest.display_order!==body.display_order)) return fail('Photo state changed concurrently.',409);
     return json({status:'success',image:latest});
-  } catch(error) { const conflict=String(error.message).match(/\b(PRODUCT_NOT_READY|VARIANT_NOT_READY|PHOTO_DELETION_PENDING|INVALID_PRIMARY_PHOTO|INVALID_DELETION_STATE)\b/); if(conflict) return json({status:'error',code:conflict[1],message:'Photo change blocked by database protection.'},409); console.error('Product photo API failed',error); return fail('Unable to process photo request.',500); }
+  } catch(error) { if(/INVALID_PHOTO_SLOT|UNIQUE constraint failed: chaynova_photo_slots/.test(String(error.message)))return fail('Photo assignment is no longer valid or is already in use.',409); const conflict=String(error.message).match(/\b(PRODUCT_NOT_READY|VARIANT_NOT_READY|PHOTO_DELETION_PENDING|INVALID_PRIMARY_PHOTO|INVALID_DELETION_STATE)\b/); if(conflict) return json({status:'error',code:conflict[1],message:'Photo change blocked by database protection.'},409); console.error('Product photo API failed',error); return fail('Unable to process photo request.',500); }
 }

@@ -577,6 +577,62 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
 #inventoryPanel #rowFilterScope {font-weight:600;}
 
 #inventoryPanel #inventoryHoverNested .compact-photo img{width:46px;height:46px;object-fit:contain;border-radius:4px;}
+
+
+/* PHOTO-10C05: scoped compact photo management layout */
+#photoPanel{margin-top:10px!important;padding-top:10px!important}
+#photoPanel>.toolbar{margin-bottom:4px}
+#photoPanel>.toolbar h3{margin:0;font-size:18px}
+#photoPanel #photoStatus{margin:4px 0 10px;font-size:13px;color:#53615b}
+#photoPanel .cn-photo-upload{border:1px solid #d3d7d0;border-radius:9px;padding:0 12px;margin:8px 0 15px;background:#fdfdf9}
+#photoPanel .cn-photo-upload>summary{font-size:13px;font-weight:700;color:#365e50;min-height:0;padding:10px 0}
+#photoPanel .cn-photo-upload form{padding-bottom:12px}
+#photoPanel .cn-photo-section{margin-top:16px}
+#photoPanel .cn-photo-section-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 0 8px}
+#photoPanel .cn-photo-section-head h4{margin:0;font-size:16px;color:#26332f}
+#photoPanel .cn-photo-sub{font-size:12px;color:#53615b;margin:0}
+#photoPanel .cn-photo-main-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#photoPanel .cn-photo-angle-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#photoPanel .cn-photo-other-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#photoPanel .cn-photo-slot{min-width:0;background:#fdfdf9;border:1px solid #d8ded5;border-radius:9px;padding:10px}
+#photoPanel .cn-photo-slot-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px;margin-bottom:8px;font-size:13px}
+#photoPanel .cn-photo-chips{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+#photoPanel .cn-photo-badge{font-size:10px;line-height:1.4;padding:2px 6px;border-radius:4px;background:#eceee9;color:#49554f;white-space:nowrap}
+#photoPanel .cn-photo-badge.good{background:#e3f0e4;color:#246342}
+#photoPanel .cn-photo-badge.off{background:#efefed;color:#626761}
+#photoPanel .cn-photo-badge.warn{background:#f7ead1;color:#805b21}
+#photoPanel .cn-photo-badge.role{background:#e6edf4;color:#394d69}
+#photoPanel .cn-photo-card{border:1px solid #dee2db;background:#fffefa;border-radius:8px;min-width:0;padding:7px}
+#photoPanel .cn-photo-slot-cards{display:grid;gap:5px}
+#photoPanel .cn-photo-card-row{display:flex;align-items:center;gap:8px;min-width:0}
+#photoPanel .cn-photo-thumb-button{flex:none;width:68px;height:58px;min-height:0;border:1px solid #e2e5df;border-radius:5px;background:#efefec;padding:0;display:grid;place-items:center;margin:0;overflow:hidden}
+#photoPanel .cn-photo-thumb-button img{width:100%;height:100%;object-fit:contain;display:block}
+#photoPanel .cn-photo-placeholder{font-size:9px;color:#53615b;padding:3px;text-align:center}
+#photoPanel .cn-photo-card-info{flex:1;min-width:0}
+#photoPanel .cn-photo-filename{display:block;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px;margin-bottom:4px}
+#photoPanel .cn-photo-options{margin-top:5px;border-top:1px solid #e8eae6}
+#photoPanel .cn-photo-options>summary,#photoPanel .cn-photo-chooser>summary{min-height:0;padding:6px 0;font-size:12px;color:#365e50;font-weight:700;cursor:pointer}
+#photoPanel .cn-photo-chooser>summary{padding:7px 8px;border:1px solid #cad4ca;border-radius:6px;background:#e9eee8;margin-top:8px;text-align:center;list-style:none}
+#photoPanel .cn-photo-chooser>summary::-webkit-details-marker{display:none}
+#photoPanel .cn-photo-chooser>summary::after{content:' ▾'}
+#photoPanel .cn-photo-chooser[open]>summary::after{content:' ▴'}
+#photoPanel .cn-photo-options-body{display:grid;gap:6px;padding-top:6px}
+#photoPanel button:not(.cn-photo-thumb-button){font-size:12px;min-height:32px;padding:6px 8px;margin:0;font-weight:600}
+#photoPanel .cn-photo-actions{display:flex;flex-wrap:wrap;gap:5px}
+#photoPanel .cn-photo-inline{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+#photoPanel .cn-photo-inline select{flex:1 1 110px;min-width:0;width:auto;font-size:12px;padding:6px;min-height:32px}
+#photoPanel .cn-photo-order label{margin:0;font-size:11px}
+#photoPanel .cn-photo-order input{width:70px;font-size:12px;padding:5px 7px}
+#photoPanel .cn-photo-chooser-body{display:grid;gap:4px;max-height:240px;overflow:auto;padding:6px 0}
+#photoPanel .cn-photo-choice{display:flex;align-items:center;gap:7px;width:100%;background:#fffefa;text-align:left;min-width:0}
+#photoPanel .cn-photo-choice-thumb{width:40px;height:34px;object-fit:contain;background:#ececec}
+#photoPanel .cn-photo-choice-info{min-width:0;display:grid;gap:1px}
+#photoPanel .cn-photo-choice-info strong{font-size:11px;overflow-wrap:anywhere}
+#photoPanel .cn-photo-choice-info .cn-photo-sub{font-size:10px}
+#photoPanel .cn-photo-clear{background:none;border:0;color:#53615b;text-decoration:underline;margin-top:4px!important;padding:2px 0!important}
+#photoPanel .cn-photo-empty{display:grid;place-items:center;min-height:52px;border:1px dashed #d9ded5;background:#f4f5f1;border-radius:6px;color:#69746e;font-size:12px;text-align:center;padding:7px}
+@media(max-width:820px){#photoPanel .cn-photo-main-grid,#photoPanel .cn-photo-other-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){#photoPanel .cn-photo-main-grid,#photoPanel .cn-photo-other-grid{grid-template-columns:1fr}#photoPanel .cn-photo-angle-grid{grid-template-columns:1fr}#photoPanel .cn-photo-slot{padding:8px}#photoPanel .cn-photo-section-head{display:block}#photoPanel .cn-photo-section-head .cn-photo-sub{display:block}}
 </style>
 </head>
 
@@ -732,7 +788,7 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
           <button type="button" id="productCancel">Cancel</button>
         </form>
         <form id="variantForm" hidden style="margin-top:16px;border:1px solid #aeb9b0;border-radius:8px;padding:16px"><h3 id="variantTitle">Add Variant</h3><p id="variantModel"></p><label for="variantCopy">Copy pricing and weight from existing SKU (optional)</label><select id="variantCopy"></select><label for="variantSku">SKU</label><input id="variantSku" type="text" required maxlength="100"><label for="variantColor">Color</label><input id="variantColor" type="text" required maxlength="80" autocomplete="off" placeholder="Search or type a new color"><div id="colorChoices" style="max-height:180px;overflow:auto;border:1px solid #aeb9b0;padding:6px;border-radius:6px"></div><p class="muted" id="colorHint"></p><label for="variantSize">Size</label><input id="variantSize" type="text" required maxlength="80"><label for="variantPurchase">Purchase cost ($)</label><input id="variantPurchase" type="number" required min="0" max="1000000" step="0.01"><div id="suggestPurchase" class="toolbar" style="justify-content:flex-start;flex-wrap:wrap"></div><label for="variantLanded">Landed cost ($)</label><input id="variantLanded" type="number" required min="0" max="1000000" step="0.01"><div id="suggestLanded" class="toolbar" style="justify-content:flex-start;flex-wrap:wrap"></div><label for="variantPrice">Regular price ($)</label><input id="variantPrice" type="number" required min="0" max="1000000" step="0.01"><div id="suggestPrice" class="toolbar" style="justify-content:flex-start;flex-wrap:wrap"></div><label for="variantWeight">Shipping weight (grams, optional)</label><input id="variantWeight" type="number" min="1" max="100000" step="1"><div id="suggestWeight" class="toolbar" style="justify-content:flex-start;flex-wrap:wrap"></div><p class="muted">New variants are inactive with zero stock. Editing preserves stock and publication status.</p><p id="variantStatus" role="status"></p><button class="primary" type="submit">Save Variant</button> <button type="button" id="variantCancel">Cancel</button></form><p class="muted">Product and variant editing are available. Photo management is available. Pricing previews are available. Stock adjustments and transaction history are available. Test records are separate; archived tests remain in history.</p>
-<div id="inventoryDetails"></div><details id="photoManagement" style="margin-top:20px"><summary><strong>Product Photos</strong></summary><div id="photoModelList"></div><details id="photoTestModels" hidden><summary>Test model photos</summary><div id="photoTestModelList"></div></details><div id="photoEditorHome"><section id="photoPanel" hidden style="margin-top:20px;border-top:1px solid #aeb9b0;padding-top:16px"><div class="toolbar"><h3>Product Photos</h3><button type="button" id="photoRefresh">Refresh Photos</button></div><p id="photoStatus" role="status"></p><form id="photoForm"><label for="photoFile">Image (JPEG, PNG or WebP, up to 5 MB)</label><input type="file" id="photoFile" accept="image/jpeg,image/png,image/webp" required><label for="photoColor">Color</label><select id="photoColor"><option value="">All colors</option></select><label for="photoAlt">Image description (alt text)</label><input id="photoAlt" maxlength="500"><p class="muted">New photos are inactive. Enable only when ready.</p><button type="submit" class="primary">Upload Photo</button></form><div id="photoList"></div></section></div></details>
+<div id="inventoryDetails"></div><details id="photoManagement" style="margin-top:20px"><summary><strong>Product Photos</strong></summary><div id="photoModelList"></div><details id="photoTestModels" hidden><summary>Test model photos</summary><div id="photoTestModelList"></div></details><div id="photoEditorHome"><section id="photoPanel" hidden style="margin-top:20px;border-top:1px solid #aeb9b0;padding-top:16px"><div class="toolbar"><h3>Product Photos</h3><button type="button" id="photoRefresh">Refresh Photos</button></div><p id="photoStatus" role="status"></p><details class="cn-photo-upload" id="photoUploadDetails"><summary>＋ Upload photo</summary><form id="photoForm"><label for="photoFile">Image (JPEG, PNG or WebP, up to 5 MB)</label><input type="file" id="photoFile" accept="image/jpeg,image/png,image/webp" required><label for="photoColor">Color</label><select id="photoColor"><option value="">All colors</option></select><label for="photoAlt">Image description (alt text)</label><input id="photoAlt" maxlength="500"><p class="muted">New photos are inactive. Enable only when ready.</p><button type="submit" class="primary">Upload Photo</button></form></details><div id="photoList"></div></section></div></details>
     </section>
     </details>
     <details id="dashboard-packaging" class="dashboard-section" data-dashboard-section>
@@ -4309,7 +4365,7 @@ function clearPhotoEditor() {
     closePhotoViewer();
     for(const url of photoUrls) URL.revokeObjectURL(url);
     photoUrls=[];
-    $('photoList').replaceChildren();$('photoForm').reset();
+    $('photoList').replaceChildren();$('photoForm').reset();$('photoUploadDetails').open=false;
     $('photoColor').replaceChildren(new Option('All colors',''));
     $('photoPanel').hidden=true;$('photoStatus').textContent='';
     $('photoEditorHome').append($('photoPanel'));
@@ -4413,52 +4469,190 @@ async function loadPhotos(id) {
     const version=sessionVersion;
     closePhotoViewer();
     for(const url of photoUrls) URL.revokeObjectURL(url); photoUrls=[];
-    $('photoList').replaceChildren(); $('photoStatus').textContent='Loading photos...';
+    const host=$('photoList');
+    host.replaceChildren(); $('photoStatus').textContent='Loading photos...';
     const data=await photoRequest('?product_id='+encodeURIComponent(id));
     if(version!==sessionVersion || photoModelId!==String(id)) return;
-    $('photoStatus').textContent=data.images.length+' photo(s).';
-    for(const p of data.images) {
-        const card=makeElement('div'); card.style.cssText='border:1px solid #aeb9b0;border-radius:8px;padding:12px;margin:12px 0';
-        card.append(makeElement('p', (p.original_filename||'Photo')+' | '+(p.color||'All colors')+' | '+('Live: '+(p.active?'Enabled':'Disabled')+' | Public preview: '+(p.preview_enabled?'Enabled':'Disabled'))+(p.is_primary?' | Primary':'')+' | Order '+p.display_order));
-        const img=document.createElement('img'); img.alt=p.alt_text||'Product photo'; img.style.cssText='max-width:220px;max-height:220px;object-fit:contain;display:block'; card.append(img);
-        const previewButton=makeElement('button','Preview'); previewButton.type='button';
-        const showPreview=async()=>{
-            try {
-                const blob=await photoRequest('?id='+p.id+'&preview=1',null,true);
-                if(version!==sessionVersion || !card.isConnected) return;
-                if(img.src.startsWith('blob:')) {URL.revokeObjectURL(img.src);photoUrls=photoUrls.filter(u=>u!==img.src);}
-                const url=URL.createObjectURL(blob);photoUrls.push(url);img.src=url;img.hidden=false;
-                previewButton.textContent='Preview';
-            } catch(e) {
-                if(version===sessionVersion && card.isConnected) {previewButton.textContent='Retry Preview'; previewButton.title=e.message;}
-            }
-        };
-        previewButton.onclick=()=>openPhotoViewer(p,card);card.append(previewButton);
-        const photoActions = [];
-        if(p.deletion_pending) {
-            photoActions.push(['Retry deletion','DELETE']);
-        } else {
-            if(!p.active || !p.preview_enabled)
-                photoActions.push(['Enable both','ENABLE']);
-            if(p.active || p.preview_enabled)
-                photoActions.push(['Disable both','DISABLE']);
-            photoActions.push([
-                p.preview_enabled?'Hide from preview':'Show in preview',
-                p.preview_enabled?'PREVIEW_DISABLE':'PREVIEW_ENABLE'
-            ]);
-            photoActions.push(['Set Primary','PRIMARY'],['Delete','DELETE']);
-        }
-        for(const [label,action] of photoActions) {
-            if(action==='PRIMARY' && (!p.active||p.is_primary)) continue;
-            const b=makeElement('button',label);b.type='button';b.onclick=()=>{if(busy||photoModelId!==String(id))return;if(action==='DELETE'&&!confirm('Permanently delete this photo?'))return;if(action==='ENABLE'&&!confirm('Enable this photo for both public preview and live catalog?'))return;
-                if(action==='PREVIEW_ENABLE'&&!confirm('Allow this photo to appear in the public preview catalog?'))return;
-                if(action==='DISABLE'&&!confirm('Hide this photo from both catalogs? The original file will be preserved.'))return;run(()=>photoAction(id,{action,id:p.id}));};card.append(b);
-        }
-        const order=document.createElement('input');order.type='number';order.min='0';order.step='1';order.value=p.display_order;order.setAttribute('aria-label','Display order');order.style.maxWidth='100px';
-        const save=makeElement('button','Save order');save.type='button';save.onclick=()=>{if(busy||!order.checkValidity()||!Number.isSafeInteger(order.valueAsNumber))return;run(()=>photoAction(id,{action:'REORDER',id:p.id,display_order:order.valueAsNumber}));};card.append(order,save);$('photoList').append(card);
-        await showPreview();
-        if(version!==sessionVersion || photoModelId!==String(id)) return;
+    $('photoStatus').textContent=data.images.length+' photos'+(data.slots_ready?'':' · Photo assignment database is not installed.');
+    const norm=c=>String(c||'').trim().toLowerCase();
+    const allAssignments=data.assignments||[];
+    const live=data.live_views||{main:[],angles:{},other:[]},preview=data.preview_views||{main:[],angles:{},other:[]};
+    const images=data.images||[], imageById=new Map(images.map(p=>[String(p.id),p]));
+    const current=p=>allAssignments.find(a=>String(a.photo_id)===String(p.id));
+    const active=()=>version===sessionVersion&&photoModelId===String(id)&&host.isConnected;
+    const used=new Set(), thumbTasks=[], thumbUrls=new Map();
+    const make=(tag,text,cls)=>makeElement(tag,text,cls);
+    const button=(label,fn,cls='')=>{const b=make('button',label,cls);b.type='button';b.onclick=fn;return b;};
+    const badge=(label,state='')=>make('span',label,'cn-photo-badge '+state);
+    const empty=(label)=>make('div',label,'cn-photo-empty');
+    const roleLabel=role=>role==='MAIN'?'Main':role[0]+role.slice(1).toLowerCase();
+    function titleSection(title,desc,cls){
+        const section=make('section','','cn-photo-section '+cls);
+        const head=make('div','','cn-photo-section-head');
+        head.append(make('h4',title));
+        if(desc)head.append(make('span',desc,'cn-photo-sub'));
+        section.append(head);host.append(section);return section;
     }
+    function act(p,action){
+        if(!active()||busy)return;
+        if(action==='DELETE'&&!confirm('Permanently delete this photo?'))return;
+        if(action==='PRIMARY'&&!confirm('Change the model’s protected default primary? Existing angle assignments may stop showing.'))return;
+        if(action==='ENABLE'&&!confirm('Enable this photo for both public preview and live catalog?'))return;
+        if(action==='PREVIEW_ENABLE'&&!confirm('Allow this photo to appear in the public preview catalog?'))return;
+        if(action==='DISABLE'&&!confirm('Hide this photo from both catalogs? The original file will be preserved.'))return;
+        run(()=>photoAction(id,{action,id:p.id}));
+    }
+    function assign(p,role){
+        if(!active()||busy||!data.slots_ready)return;
+        if(!confirm('Assign this photo to '+roleLabel(role).toLowerCase()+'? The existing assignment may be replaced. Photo visibility will not change.'))return;
+        run(()=>photoAction(id,{action:'ASSIGN_ROLE',id:p.id,role}));
+    }
+    function clear(p){
+        if(active()&&!busy)run(()=>photoAction(id,{action:'CLEAR_ROLE',id:p.id}));
+    }
+    // One compact card per distinct photo, with the previous admin actions retained.
+    function photoCard(p,displayLabels=[]){
+        used.add(String(p.id));
+        const card=make('article','','cn-photo-card');
+        const row=make('div','','cn-photo-card-row');
+        const thumb=button('',()=>openPhotoViewer(p,card),'cn-photo-thumb-button');
+        thumb.setAttribute('aria-label','Preview '+(p.original_filename||'photo '+p.id));
+        const img=document.createElement('img');img.alt=p.alt_text||'Product photo';img.hidden=true;
+        const placeholder=make('span','Loading…','cn-photo-placeholder');
+        thumb.append(img,placeholder);
+        const info=make('div','','cn-photo-card-info');
+        const name=make('strong',p.original_filename||'Photo '+p.id,'cn-photo-filename');
+        name.title=p.original_filename||'Photo '+p.id;
+        const chips=make('div','','cn-photo-chips');
+        chips.append(badge(p.color||'All colors'));
+        if(p.is_primary)chips.append(badge('Default primary','good'));
+        if(p.deletion_pending)chips.append(badge('Deletion pending','warn'));
+        else{
+            chips.append(badge(p.active?'Live on':'Live off',p.active?'good':'off'));
+            chips.append(badge(p.preview_enabled?'Preview on':'Preview off',p.preview_enabled?'good':'off'));
+        }
+        if(displayLabels.length)chips.append(badge(displayLabels.join(' · '),'role'));
+        info.append(name,chips);row.append(thumb,info);card.append(row);
+        const options=make('details','','cn-photo-options');
+        options.append(make('summary','Photo options'));
+        const controls=make('div','','cn-photo-options-body');
+        const photoActions=[];
+        if(p.deletion_pending)photoActions.push(['Retry deletion','DELETE']);
+        else{
+            if(!p.active||!p.preview_enabled)photoActions.push(['Enable both','ENABLE']);
+            if(p.active||p.preview_enabled)photoActions.push(['Disable both','DISABLE']);
+            photoActions.push([p.preview_enabled?'Hide from preview':'Show in preview',p.preview_enabled?'PREVIEW_DISABLE':'PREVIEW_ENABLE']);
+            if(p.active&&!p.is_primary)photoActions.push(['Set model default primary','PRIMARY']);
+            photoActions.push(['Delete','DELETE']);
+        }
+        const actions=make('div','','cn-photo-actions');
+        for(const [label,action] of photoActions)actions.append(button(label,()=>act(p,action),action==='DELETE'?'danger':'')); 
+        controls.append(actions);
+        if(data.slots_ready&&!p.deletion_pending&&p.color){
+            const roleRow=make('div','','cn-photo-inline');
+            const select=document.createElement('select');select.setAttribute('aria-label','Photo assignment for '+(p.original_filename||p.id));
+            select.append(new Option('Assign photo…',''),new Option('Main — '+p.color,'MAIN'));
+            if(!p.is_primary&&norm(p.color)===norm(data.reference_color))for(const role of ['FRONT','SIDE','REAR'])select.add(new Option(roleLabel(role),role));
+            const choose=button('Assign',()=>{if(select.value)assign(p,select.value);});
+            roleRow.append(select,choose);
+            if(current(p))roleRow.append(button('Clear assignment',()=>clear(p)));
+            controls.append(roleRow);
+        }
+        const order=document.createElement('input');order.type='number';order.min='0';order.step='1';order.value=p.display_order;
+        order.setAttribute('aria-label','Display order for '+(p.original_filename||p.id));
+        const orderRow=make('div','','cn-photo-inline cn-photo-order');
+        orderRow.append(make('label','Display order'),order,button('Save order',()=>{if(active()&&!busy&&order.checkValidity()&&Number.isSafeInteger(order.valueAsNumber))run(()=>photoAction(id,{action:'REORDER',id:p.id,display_order:order.valueAsNumber}));}));
+        controls.append(orderRow);options.append(controls);card.append(options);
+        thumbTasks.push(async()=>{
+            if(!active()||!card.isConnected)return;
+            try{
+                const blob=await photoRequest('?id='+encodeURIComponent(p.id)+'&preview=1',null,true);
+                if(!active()||!card.isConnected)return;
+                const url=URL.createObjectURL(blob);photoUrls.push(url);thumbUrls.set(String(p.id),url);
+                img.src=url;img.hidden=false;placeholder.hidden=true;
+                img.onerror=()=>{img.hidden=true;placeholder.hidden=false;placeholder.textContent='Unavailable';};
+            }catch(e){if(active()&&card.isConnected){placeholder.textContent='Preview unavailable';thumb.title=e.message;}}
+        });
+        return card;
+    }
+    // Slot choosers are inline and closed by default; assignment never changes visibility.
+    function addChooser(slot,role,color,hasPhoto,explicit){
+        if(!data.slots_ready)return;
+        const eligible=norm(color)?images.filter(p=>!p.deletion_pending&&norm(p.color)===norm(color)&&(role==='MAIN'||!p.is_primary)):[];
+        const chosen=make('details','','cn-photo-chooser');
+        chosen.append(make('summary',hasPhoto?'Replace photo':'Choose photo'));
+        const area=make('div','','cn-photo-chooser-body');
+        if(!eligible.length)area.append(make('p','No matching photos. Upload a photo in this color first.','cn-photo-sub'));
+        for(const p of eligible){
+            const existing=current(p);
+            const sameSlot=existing&&existing.role===role&&(role!=='MAIN'||existing.color_key===norm(color));
+            const blocked=existing&&!sameSlot;
+            const choice=button('',()=>{if(!blocked&&!sameSlot)assign(p,role);},'cn-photo-choice');
+            choice.disabled=!!blocked||!!sameSlot;
+            const sample=document.createElement('img');sample.alt='';sample.className='cn-photo-choice-thumb';
+            const existingUrl=thumbUrls.get(String(p.id));if(existingUrl)sample.src=existingUrl;else sample.hidden=true;
+            let state=blocked?'Assigned to '+roleLabel(existing.role)+' — clear first':sameSlot?'Already assigned':(!p.active&&!p.preview_enabled?'Private — remains hidden':'Select photo');
+            const details=make('span','','cn-photo-choice-info');details.append(make('strong',p.original_filename||'Photo '+p.id),make('span',state,'cn-photo-sub'));
+            choice.append(sample,details);area.append(choice);
+            // Refresh thumbnail on first expansion, using already authorized object URLs.
+            chosen.addEventListener('toggle',()=>{const u=thumbUrls.get(String(p.id));if(u){sample.src=u;sample.hidden=false;}});
+        }
+        chosen.append(area);slot.append(chosen);
+        if(explicit){
+            const p=imageById.get(String(explicit.photo_id));
+            if(p)slot.append(button('Clear assignment',()=>clear(p),'cn-photo-clear'));
+        }
+    }
+    const colors=data.colors||Array.from(new Set(images.map(p=>p.color).filter(Boolean)));
+    const mainSection=titleSection('Main photos','One photo per color · shared across all sizes','cn-photo-main-section');
+    const mainGrid=make('div','','cn-photo-main-grid');mainSection.append(mainGrid);
+    for(const color of colors){
+        const explicit=allAssignments.find(a=>a.role==='MAIN'&&a.color_key===norm(color));
+        const l=live.main.find(m=>norm(m.color)===norm(color))?.id;
+        const pr=preview.main.find(m=>norm(m.color)===norm(color))?.id;
+        const slot=make('div','','cn-photo-slot cn-photo-main-slot');
+        const heading=make('div','','cn-photo-slot-heading');
+        heading.append(make('strong',color));
+        const labels=make('div','','cn-photo-chips');
+        if(norm(color)===norm(data.reference_color))labels.append(badge('Default color','good'));
+        labels.append(badge(explicit?'Manual':'Auto'));
+        if(!l)labels.append(badge('No live main','warn'));
+        if(!pr)labels.append(badge('No preview main','warn'));
+        heading.append(labels);slot.append(heading);
+        const list=[...new Set([explicit?.photo_id,l,pr].filter(v=>v!==null&&v!==undefined).map(String))];
+        const cards=make('div','','cn-photo-slot-cards');
+        for(const key of list){
+            const p=imageById.get(key);if(!p||used.has(key))continue;
+            const modes=[];if(String(l)===key)modes.push('Live main');if(String(pr)===key)modes.push('Preview main');
+            if(String(explicit?.photo_id)===key&&!modes.length)modes.push('Assigned but hidden');
+            cards.append(photoCard(p,modes));
+        }
+        if(!cards.children.length)cards.append(empty('No main photo'));
+        slot.append(cards);addChooser(slot,'MAIN',color,list.length>0,explicit);mainGrid.append(slot);
+    }
+    const anglesSection=titleSection('Product angles','Default reference color: '+(data.reference_color||'Not set')+' · shared by all colors','cn-photo-angles-section');
+    const angleGrid=make('div','','cn-photo-angle-grid');anglesSection.append(angleGrid);
+    for(const role of ['FRONT','SIDE','REAR']){
+        const assigned=allAssignments.find(a=>a.role===role);
+        const slot=make('div','','cn-photo-slot cn-photo-angle-slot');
+        const heading=make('div','','cn-photo-slot-heading');heading.append(make('strong',roleLabel(role)),badge(assigned?'Assigned':'Empty',assigned?'good':'off'));slot.append(heading);
+        const p=assigned&&imageById.get(String(assigned.photo_id));
+        if(p&&!used.has(String(p.id))){
+            const labels=[];if(live.angles[role.toLowerCase()])labels.push('Live angle');if(preview.angles[role.toLowerCase()])labels.push('Preview angle');if(!labels.length)labels.push('Assigned but hidden');
+            slot.append(photoCard(p,labels));
+        }else if(p){slot.append(empty('Photo already shown above'));}
+        else slot.append(empty('No photo assigned'));
+        addChooser(slot,role,data.reference_color,!!assigned,assigned);angleGrid.append(slot);
+    }
+    const others=images.filter(p=>!used.has(String(p.id)));
+    const gallerySection=titleSection('Other photos',others.length+' additional · private photos remain private','cn-photo-gallery-section');
+    const gallery=make('div','','cn-photo-other-grid');gallerySection.append(gallery);
+    for(const p of others)gallery.append(photoCard(p));
+    if(!others.length)gallery.append(empty('No additional photos'));
+    // Render first, then load authorized thumbnails with bounded concurrency.
+    let next=0;
+    const worker=async()=>{while(active()&&next<thumbTasks.length){const task=thumbTasks[next++];await task();}};
+    await Promise.all(Array.from({length:Math.min(4,thumbTasks.length)},worker));
 }
 async function photoAction(id,body){const version=sessionVersion;try{await photoRequest('',body);try{await loadPhotos(id);await refreshModelThumbnail(id);}catch(e){if(version===sessionVersion)$('photoStatus').textContent='Saved, but refresh failed: '+e.message;}}catch(e){if(version===sessionVersion)$('photoStatus').textContent=e.message;}}
 $('photoRefresh').onclick=()=>run(async()=>{try{await loadPhotos(photoModelId);await refreshModelThumbnail(photoModelId);}catch(e){if(adminSecret)$('photoStatus').textContent=e.message;}});
