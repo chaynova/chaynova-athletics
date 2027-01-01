@@ -921,6 +921,27 @@ function installPhase1OrderPanel(){
             <p class="muted">The order retains CHAYNOVA Direct delivery. Confirm customer agreement before saving.</p>
         </section>
 
+        <details id="phase1-combine-orders" style="margin:12px 0;padding:12px;border:1px solid #c8d1c8;border-radius:8px;">
+            <summary>Combine two orders before shipping</summary>
+            <p class="muted">Review both orders before combining. They must be paid and processing, with the same customer, recipient, delivery address and eligible delivery service.</p>
+            <label for="phase1-combine-first-id">First order ID</label>
+            <input id="phase1-combine-first-id" type="text" maxlength="128" autocomplete="off">
+            <label for="phase1-combine-second-id">Second order ID</label>
+            <input id="phase1-combine-second-id" type="text" maxlength="128" autocomplete="off">
+            <button type="button" id="phase1-combine-review">Review both orders</button>
+            <div id="phase1-combine-preview" hidden></div>
+            <label for="phase1-combine-carrier">Carrier</label>
+            <select id="phase1-combine-carrier">
+                <option value="USPS">USPS</option>
+                <option value="UPS">UPS</option>
+                <option value="FEDEX">FedEx</option>
+            </select>
+            <label for="phase1-combine-tracking">Shared tracking number</label>
+            <input id="phase1-combine-tracking" type="text" maxlength="40" autocomplete="off">
+            <button type="button" id="phase1-combine-save" disabled>Save combined tracking</button>
+            <p id="phase1-combine-status" role="status" aria-live="polite"></p>
+        </details>
+
         <button type="button" id="phase1-order-clear">
             Clear customer details
         </button>
@@ -1001,6 +1022,8 @@ function installPhase1OrderPanel(){
             ({
                 "phase1-order-mail-load":"Register UPS or FedEx tracking and prepare a manual customer email.",
                 "phase1-order-track-save":"Save the confirmed carrier tracking reference without changing delivery method.",
+                "phase1-combine-review":"Read and compare both orders before assigning a shared tracking number.",
+                "phase1-combine-save":"Assign one tracking number to two matching paid processing orders before carrier handoff.",
                 "phase1-tracking-email-open":"Review the stored carrier tracking, customer email and notification history before sending.",
                 "phase1-tracking-email-send":"Confirm and send this tracking email through Resend once. Does not change the order.",
                 "phase1-order-clear":"Clear customer and order details."
@@ -1374,6 +1397,204 @@ function installPhase1OrderPanel(){
         runTrackingEmail("SEND",draft);
     });
 
+    // Preview-first combined tracking. Both order IDs are visible in this
+    // section, and the existing authenticated ORDER/INFO requests are read-only.
+    const combineRoot=panel.querySelector("#phase1-combine-orders");
+    const combineFirst=panel.querySelector("#phase1-combine-first-id");
+    const combineSecond=panel.querySelector("#phase1-combine-second-id");
+    const combineCarrier=panel.querySelector("#phase1-combine-carrier");
+    const combineTracking=panel.querySelector("#phase1-combine-tracking");
+    const combineReview=panel.querySelector("#phase1-combine-review");
+    const combinePreview=panel.querySelector("#phase1-combine-preview");
+    const combineSave=panel.querySelector("#phase1-combine-save");
+    const combineStatus=panel.querySelector("#phase1-combine-status");
+    let combineGeneration=0,reviewedPair=null;
+    const validCombineId=id=>/^[A-Za-z0-9_-]{1,128}$/.test(id);
+    const combineInputs=()=>({first:combineFirst.value.trim(),second:combineSecond.value.trim(),
+        carrier:combineCarrier.value,number:combineTracking.value.trim().toUpperCase()});
+    const samePair=(review,inputs)=>review&&review.session===sessionVersion&&
+        review.first===inputs.first&&review.second===inputs.second&&!!adminSecret;
+    const normalized=value=>String(value??"").trim().toLowerCase();
+    function invalidateCombineReview(message=""){
+        combineGeneration++;reviewedPair=null;combineSave.disabled=true;
+        combinePreview.replaceChildren();combinePreview.hidden=true;combineStatus.textContent=message;
+    }
+    function clearCombine(){
+        invalidateCombineReview();
+        combineFirst.value="";combineSecond.value="";
+        combineCarrier.value="USPS";combineTracking.value="";combineRoot.open=false;
+    }
+    idInput.addEventListener("input",()=>{
+        invalidateCombineReview();
+        combineFirst.value=idInput.value.trim();combineSecond.value="";
+        combineTracking.value="";
+    });
+    combineRoot.addEventListener("toggle",()=>{
+        if(combineRoot.open&&!combineFirst.value.trim())combineFirst.value=idInput.value.trim();
+    });
+    panel.addEventListener("phase1-clear",clearCombine);
+    combineFirst.addEventListener("input",()=>invalidateCombineReview("Review both orders again."));
+    combineSecond.addEventListener("input",()=>invalidateCombineReview("Review both orders again."));
+    panel.addEventListener("click",event=>{
+        if(event.target.closest("[data-order-action],#phase1-order-track-save"))
+            invalidateCombineReview();
+    },true);
+    function formatCombineAddress(raw){
+        try{
+            const a=typeof raw==="string"?JSON.parse(raw):raw;
+            if(a&&typeof a==="object"){
+                return [a.line1,a.line2,[a.city,a.state,a.postal_code].filter(Boolean).join(" "),a.country]
+                    .filter(Boolean).join(", ");
+            }
+        }catch{}
+        return String(raw??"");
+    }
+    function makeCombineCell(data,label){
+        const o=data.order,c=data.customer;
+        const card=document.createElement("section");
+        card.style.cssText="min-width:0;padding:12px;border:1px solid #c8d1c8;border-radius:8px;overflow-wrap:anywhere;background:#fff";
+        const name=document.createElement("h4");name.textContent=label;name.style.margin="0 0 8px";card.append(name);
+        const line=(title,value)=>{
+            const p=document.createElement("p"),strong=document.createElement("strong");
+            strong.textContent=title+": ";p.style.margin="5px 0";
+            p.append(strong,document.createTextNode(String(value??"Not available")));card.append(p);
+        };
+        line("Order ID",o.order_id);line("Status",o.status);
+        line("Customer",c?.customer_name);line("Recipient",c?.recipient_name||c?.customer_name);
+        line("Email",c?.customer_email);line("Delivery address",formatCombineAddress(o.shipping_address));
+        line("Delivery service",o.delivery_method+" / "+o.service);
+        line("Current tracking",o.tracking_number??"Not assigned");
+        if(Number.isSafeInteger(o.total_cents))line("Order total",new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(o.total_cents/100));
+        const heading=document.createElement("strong");heading.textContent="Merchandise";card.append(heading);
+        const list=document.createElement("ul");list.style.paddingLeft="20px";
+        for(const item of Array.isArray(data.items)?data.items:[]){
+            const li=document.createElement("li");
+            li.textContent=[String(item.quantity)+" × "+String(item.name??""),item.color,item.size,item.sku].filter(Boolean).join(" | ");
+            list.append(li);
+        }
+        card.append(list);return card;
+    }
+    function reviewEligibility(inputs,pair){
+        const a=pair.a.order,b=pair.b.order,ca=pair.a.customer,cb=pair.b.customer;
+        if(!pair.a.customer_record_available||!pair.b.customer_record_available||!ca||!cb)
+            return "Customer information is unavailable.";
+        if(a.status!=="PROCESSING"||b.status!=="PROCESSING")
+            return "Both orders must be PROCESSING before shipping.";
+        if(!a.shipping_address||a.shipping_address!==b.shipping_address||
+            ca.delivery_address!==a.shipping_address||cb.delivery_address!==b.shipping_address)
+            return "Delivery addresses do not match.";
+        if(!normalized(ca.customer_email)||normalized(ca.customer_email)!==normalized(cb.customer_email)||
+            !normalized(ca.recipient_name||ca.customer_name)||
+            normalized(ca.recipient_name||ca.customer_name)!==normalized(cb.recipient_name||cb.customer_name))
+            return "Customer email or final recipient does not match.";
+        const method=inputs.carrier==="USPS"?"USPS":"CHAYNOVA";
+        const service=inputs.carrier==="USPS"?"MANUAL_USPS":"MANUAL_DIRECT";
+        if(a.delivery_method!==method||b.delivery_method!==method||a.service!==service||b.service!==service)
+            return "Both orders must have the selected carrier's matching delivery service.";
+        if(b.tracking_number!==null)return "The second order already has tracking.";
+        const valid=inputs.carrier==="USPS"?/^[A-Z0-9]{10,40}$/.test(inputs.number)&&/[0-9]/.test(inputs.number):
+            validEmergencyTracking(inputs.carrier,inputs.number);
+        if(!valid)return "Enter the shared tracking number for the selected carrier.";
+        const reference=inputs.carrier==="USPS"?inputs.number:inputs.carrier+" "+inputs.number;
+        if(a.tracking_number!==null&&a.tracking_number!==reference)return "The first order has a different tracking reference.";
+        if(("ORDER/COMBINE/"+inputs.first+"/"+inputs.second+"/"+inputs.carrier+"/"+inputs.number).length>300)
+            return "Combined order command is too long.";
+        return "";
+    }
+    function updateCombineEligibility(){
+        const inputs=combineInputs();
+        if(!samePair(reviewedPair,inputs)){combineSave.disabled=true;return;}
+        const problem=reviewEligibility(inputs,reviewedPair);
+        combineSave.disabled=!!problem||busy;
+        combineStatus.textContent=problem||"Both orders match. Review the items and confirm they are packed together. The server will recheck paid status and tracking eligibility when saving.";
+    }
+    combineCarrier.addEventListener("change",updateCombineEligibility);
+    combineTracking.addEventListener("input",updateCombineEligibility);
+    function setCombineBusy(value){
+        busy=value;combineReview.disabled=value;combineSave.disabled=true;
+        [combineFirst,combineSecond,combineCarrier,combineTracking].forEach(input=>input.disabled=value);
+        buttons.forEach(b=>b.disabled=value);
+        mailLoad.disabled=value;trackSave.disabled=value;trackingEmailOpen.disabled=value;
+    }
+    combineReview.addEventListener("click",async()=>{
+        if(busy||!adminSecret)return;
+        const {first,second}=combineInputs();
+        invalidateCombineReview();
+        if(!validCombineId(first)||!validCombineId(second)||first===second){
+            combineStatus.textContent="Enter two different valid order IDs.";return;
+        }
+        const request=++combineGeneration,session=sessionVersion;
+        const current=()=>request===combineGeneration&&sessionVersion===session&&!!adminSecret&&
+            combineFirst.value.trim()===first&&combineSecond.value.trim()===second;
+        setCombineBusy(true);combineStatus.textContent="Loading both orders...";
+        try{
+            const [a,b]=await Promise.all([api("ORDER/INFO/"+first),api("ORDER/INFO/"+second)]);
+            if(!current())return;
+            if(a?.status!=="success"||b?.status!=="success"||a.order?.order_id!==first||b.order?.order_id!==second)
+                throw Error("Order details unavailable");
+            reviewedPair={first,second,a,b,session};
+            const grid=document.createElement("div");
+            grid.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:10px;margin:12px 0";
+            grid.append(makeCombineCell(a,"First order"),makeCombineCell(b,"Second order"));
+            combinePreview.replaceChildren(grid);combinePreview.hidden=false;
+            if(!combineTracking.value.trim()){
+                const saved=a.order.tracking_number;
+                const emergency=/^(UPS|FEDEX) ([A-Z0-9]+)$/.exec(saved||"");
+                if(emergency&&a.order.delivery_method==="CHAYNOVA"){
+                    combineCarrier.value=emergency[1];combineTracking.value=emergency[2];
+                }else if(a.order.delivery_method==="USPS"){
+                    combineCarrier.value="USPS";if(typeof saved==="string")combineTracking.value=saved;
+                }else if(a.order.delivery_method==="CHAYNOVA"&&combineCarrier.value==="USPS"){
+                    combineCarrier.value="UPS";
+                }
+            }
+        }catch{
+            if(current())invalidateCombineReview("Unable to load both orders. Check IDs and administrator access.");
+        }finally{
+            setCombineBusy(false);
+            if(current())updateCombineEligibility();
+        }
+    });
+    combineSave.addEventListener("click",async()=>{
+        if(busy||!adminSecret||combineSave.disabled)return;
+        const inputs=combineInputs(),{first,second,carrier,number}=inputs;
+        if(!samePair(reviewedPair,inputs)||reviewEligibility(inputs,reviewedPair)){
+            invalidateCombineReview("Review both orders again.");return;
+        }
+        if(!window.confirm("Confirm both reviewed orders are physically packed together and neither has been handed to the carrier. Save "+carrier+" tracking for these two orders?"))return;
+        const command="ORDER/COMBINE/"+first+"/"+second+"/"+carrier+"/"+number;
+        clearEmergencyOrderMail();clearTrackingEmail();
+        const request=++combineGeneration,session=sessionVersion;
+        const current=()=>request===combineGeneration&&sessionVersion===session&&!!adminSecret&&
+            samePair(reviewedPair,combineInputs())&&combineCarrier.value===carrier&&
+            combineTracking.value.trim().toUpperCase()===number;
+        setCombineBusy(true);
+        status.textContent="";output.textContent="";
+        combineStatus.textContent="Checking and saving combined tracking...";
+        try{
+            const result=await api(command);
+            if(result?.status!=="success"||result.action!=="COMBINE"||result.order_id!==first||
+                result.second_order_id!==second||![1,2].includes(result.orders_updated)){
+                throw Error("Combined tracking not confirmed");
+            }
+            if(current()){
+                const reference=result.tracking_number;
+                reviewedPair.a.order.tracking_number=reference;
+                reviewedPair.b.order.tracking_number=reference;
+                const grid=combinePreview.firstElementChild;
+                grid.replaceChildren(makeCombineCell(reviewedPair.a,"First order"),makeCombineCell(reviewedPair.b,"Second order"));
+                reviewedPair=null; // Require a fresh review before another operation.
+                combineStatus.textContent="Shared tracking saved. Both orders remain processing. Record shipment after carrier handoff and send each order's tracking email separately.";
+                output.textContent=JSON.stringify(result,null,2);
+            }
+        }catch{
+            if(current())invalidateCombineReview("Combined tracking was not confirmed. Review both order details before retrying.");
+        }finally{
+            setCombineBusy(false);
+            if(reviewedPair&&samePair(reviewedPair,combineInputs()))updateCombineEligibility();
+        }
+    });
+
     panel.addEventListener("phase1-clear",()=>{
             generation++;
             output.textContent="";
@@ -1451,10 +1672,18 @@ function installPhase1OrderPanel(){
                         status.textContent="Select a processing order before recording shipment.";return;
                     }
                     if(order.delivery_method==="USPS" && order.service==="MANUAL_USPS"){
-                        if(!/^[A-Z0-9]{10,40}$/.test(inputTracking)){
-                            status.textContent="Enter a valid USPS tracking number.";return;
+                        if(typeof order.tracking_number==="string" && /^[A-Z0-9]{10,40}$/.test(order.tracking_number) && /[0-9]/.test(order.tracking_number)){
+                            // A combined USPS tracking reference was saved before carrier handoff.
+                            // Use only the saved reference; never overwrite it with typed input.
+                            if(inputTracking && inputTracking!==order.tracking_number){
+                                status.textContent="Saved USPS tracking differs from the input. Clear the input or enter the saved reference.";return;
+                            }
+                        }else{
+                            if(order.tracking_number!==null||!/^[A-Z0-9]{10,40}$/.test(inputTracking)){
+                                status.textContent="Enter a valid USPS tracking number.";return;
+                            }
+                            command+="/"+inputTracking;
                         }
-                        command+="/"+inputTracking;
                     }else if(order.delivery_method==="CHAYNOVA" && order.service==="MANUAL_DIRECT"){
                         const match=/^(UPS|FEDEX) ([A-Z0-9]+)$/.exec(order.tracking_number||"");
                         if(!match || !validEmergencyTracking(match[1],match[2])){
