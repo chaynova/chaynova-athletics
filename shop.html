@@ -1888,13 +1888,13 @@ function cnPhotoPopup(product, title, photos, gallery=false, reference=null) {
     return img;
   }
   function all(){
-    heading.textContent="Additional photos";
+    heading.textContent="Photo Gallery";
     const grid=cnPhotoElement("div",undefined,"cn-photo-gallery");
     items.forEach((photo,index)=>{const tile=button("",()=>single(index),"cn-photo-tile");tile.setAttribute("aria-label","View photo "+(index+1));tile.append(picture(photo,"cn-photo-thumb"));grid.append(tile);});
     content.replaceChildren(grid);
   }
   function single(index){
-    const photo=items[index];heading.textContent=gallery?"Additional photo":title;
+    const photo=items[index];heading.textContent=gallery?"Gallery photo":title;
     content.replaceChildren();
     if(gallery)content.append(button("‹ All photos",all));
     content.append(picture(photo,"cn-photo-viewer"));
@@ -1932,10 +1932,10 @@ function cnProductPhoto(product,color) {
   const link=(name,fn)=>{const b=cnPhotoElement("button",name);b.type="button";b.onclick=fn;links.append(b);};
   for(const role of ["Front","Side","Rear"]){
     const photo=byId.get(String(views?.angles?.[role.toLowerCase()]));
-    if(cnPhotoURL(photo))link(role,()=>cnPhotoPopup(product,role+" photo",[photo],false,views.reference_color));
+    if(cnPhotoURL(photo))link(role,()=>cnPhotoPopup(product,role+" photo",[photo],false,photo.color));
   }
   const other=(views?.other||[]).map(i=>byId.get(String(i))).filter(cnPhotoURL);
-  if(other.length)link("Other",()=>cnPhotoPopup(product,"Additional photos",other,true));
+  if(other.length)link("Gallery",()=>cnPhotoPopup(product,"Photo Gallery",other,true));
   host.append(stage);if(links.children.length)host.append(links);
   return host;
 }

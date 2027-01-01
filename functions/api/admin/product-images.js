@@ -125,16 +125,14 @@ export async function onRequest(context) {
       const role=body.role;
       if(!['MAIN','FRONT','SIDE','REAR'].includes(role))return fail('Invalid photo role.');
       const color=String(row.color||'').trim().toLowerCase();
-      if(!color)return fail('Choose a color-specific photograph.');
-      if(!await db.prepare('SELECT id FROM product_variants WHERE product_id=? AND lower(trim(color))=?').bind(row.product_id,color).first())return fail('Photo color does not belong to this model.');
-      if(role!=='MAIN'){
-        const reference=await db.prepare('SELECT color FROM product_images WHERE product_id=? AND is_primary=1 AND active=1 AND deletion_pending=0').bind(row.product_id).first();
-        if(row.is_primary||!reference||String(reference.color||'').trim().toLowerCase()!==color)return fail('Angles require a non-primary photograph in the default reference color.',409);
-      }
+      if(role==='MAIN'&&!color)return fail('Choose a color-specific photograph.');
+      if(color&&!await db.prepare('SELECT id FROM product_variants WHERE product_id=? AND lower(trim(color))=?').bind(row.product_id,color).first())return fail('Photo color does not belong to this model.');
+      if(role!=='MAIN'&&row.is_primary)return fail('The protected default primary must remain Main.',409);
+      if(role==='MAIN'&&!row.is_primary&&await db.prepare('SELECT id FROM product_images WHERE product_id=? AND is_primary=1 AND active=1 AND deletion_pending=0 AND lower(trim(color))=?').bind(row.product_id,color).first())return fail('The default primary already supplies this color. Use the existing primary command to change it.',409);
       const colorKey=role==='MAIN'?color:'';
       const previous=await db.prepare('SELECT role,color_key FROM chaynova_photo_slots WHERE photo_id=?').bind(id).first();
       if(previous&&(previous.role!==role||previous.color_key!==colorKey))return fail('Clear this photo’s existing assignment first.',409);
-      if(role!=='MAIN'){
+      if(role!=='MAIN'&&color){
         const images=(await db.prepare('SELECT * FROM product_images WHERE product_id=?').bind(row.product_id).all()).results;
         const slots=(await db.prepare('SELECT product_id,role,color_key,photo_id FROM chaynova_photo_slots WHERE product_id=?').bind(row.product_id).all()).results;
         const reference=images.find(i=>i.is_primary===1&&i.active===1&&!i.deletion_pending)?.color;
@@ -157,6 +155,7 @@ export async function onRequest(context) {
         if((await db.prepare('UPDATE product_images SET active=0,is_primary=0,preview_enabled=0,updated_at=CURRENT_TIMESTAMP WHERE id=? AND deletion_pending=0').bind(id).run()).meta.changes!==1) return fail('Photo changed or no longer exists.',409); break;
       case 'PRIMARY':
         if(!row.active) return fail('Enable the photo first.');
+        if(await hasPhotoSlots(db)&&await db.prepare("SELECT role FROM chaynova_photo_slots WHERE photo_id=? AND role<>'MAIN'").bind(id).first())return fail('Clear the angle assignment before making this photo the default primary.',409);
         await db.prepare('INSERT INTO chaynova_primary_command(product_id,photo_id) VALUES (?,?)').bind(row.product_id,id).run();
         if(await db.prepare('SELECT product_id FROM chaynova_primary_guard LIMIT 1').first()) return fail('Primary guard integrity failure.',503); break;
       case 'PREVIEW_ENABLE':
@@ -168,6 +167,9 @@ export async function onRequest(context) {
       case 'REORDER': {
         const order=body.display_order;
         if(!Number.isSafeInteger(order)||order<0||order>10000) return fail('Invalid display order.');
+        const assigned=await hasPhotoSlots(db)?await db.prepare('SELECT role FROM chaynova_photo_slots WHERE photo_id=?').bind(id).first():null;
+        if(row.is_primary||assigned)return fail('Display order is automatic for Main and angle assignments.',409);
+        if(order<1)return fail('Gallery display order starts at 1.',409);
         if((await db.prepare('UPDATE product_images SET display_order=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND deletion_pending=0').bind(order,id).run()).meta.changes!==1) return fail('Photo changed or no longer exists.',409); break;
       }
       case 'DELETE':

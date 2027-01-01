@@ -587,7 +587,13 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
 #photoPanel .cn-photo-upload{border:1px solid #d3d7d0;border-radius:9px;padding:0 12px;margin:8px 0 15px;background:#fdfdf9}
 #photoPanel .cn-photo-upload>summary{font-size:13px;font-weight:700;color:#365e50;min-height:0;padding:10px 0}
 #photoPanel .cn-photo-upload form{padding-bottom:12px}
-#photoPanel .cn-photo-section{margin-top:16px}
+#inventoryPanel .photo-model-row.cn-photo-expanded{background:#e8eee7;border:2px solid #81998a;padding:7px}
+#photoPanel .cn-photo-section{margin-top:8px;background:#fdfefb;border:1px solid #cbd5c8;border-radius:8px;padding:10px}
+#photoPanel details.cn-photo-section>summary{cursor:pointer;list-style:none;min-height:0;margin:0;padding:6px 0}
+#photoPanel details.cn-photo-section>summary::-webkit-details-marker{display:none}
+#photoPanel details.cn-photo-section>summary::after{content:' ▾';margin-left:auto;color:#365e50}
+#photoPanel details.cn-photo-section[open]>summary::after{content:' ▴'}
+#photoPanel details.cn-photo-section[open]>summary{margin-bottom:8px}
 #photoPanel .cn-photo-section-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 0 8px}
 #photoPanel .cn-photo-section-head h4{margin:0;font-size:16px;color:#26332f}
 #photoPanel .cn-photo-sub{font-size:12px;color:#53615b;margin:0}
@@ -744,8 +750,8 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
         <div class="toolbar"><h2>Products &amp; Inventory</h2><button type="button" id="inventoryRefresh">Refresh Products</button></div>
         <p id="inventoryStatus" class="muted" role="status">Select Refresh Products to load inventory.</p>
         <h3>All genuine inventory</h3> 
-<div class="grid"><button type="button" class="stat inventory-card" data-card="invModels" aria-controls="inventoryCardDetail" aria-expanded="false"><span class="muted">Product models</span><strong id="invModels">—</strong><span class="inventory-view-hint">View details ›</span></button><button type="button" class="stat inventory-card" data-card="invAllVariants" aria-controls="inventoryCardDetail" aria-expanded="false"><span class="muted">Variants</span><strong id="invAllVariants">—</strong><span class="inventory-view-hint">View details ›</span></button><button type="button" class="stat inventory-card" data-card="invTotalCheckedIn" aria-controls="inventoryCardDetail" aria-expanded="false"><span class="muted">Checked in</span><strong id="invTotalCheckedIn">—</strong><span class="inventory-view-hint">View details ›</span></button><button type="button" class="stat inventory-card" data-card="invTotalOnHand" aria-controls="inventoryCardDetail" aria-expanded="false"><span class="muted">Sold</span><strong id="invTotalOnHand">—</strong><span class="inventory-view-hint">View details ›</span></button><button type="button" class="stat inventory-card" data-card="invAllAvailable" aria-controls="inventoryCardDetail" aria-expanded="false"><span class="muted">Available</span><strong id="invAllAvailable">—</strong><span class="inventory-view-hint">View details ›</span></button><button type="button" class="stat inventory-card" data-card="invAllReserved" aria-controls="inventoryCardDetail" aria-expanded="false"><span class="muted">Reserved</span><strong id="invAllReserved">—</strong><span class="inventory-view-hint">View details ›</span></button><button type="button" class="stat inventory-card" data-card="invTotalDamaged" aria-controls="inventoryCardDetail" aria-expanded="false"><span class="muted">Damaged</span><strong id="invTotalDamaged">—</strong><span class="inventory-view-hint">View details ›</span></button></div><label for="inventoryProduct">Product model</label>
-        <select id="inventoryProduct"><option value="">Select a product</option></select>
+<div class="grid"><button type="button" class="stat inventory-card" data-card="invModels" aria-controls="inventoryCardDetail" aria-expanded="false"><span class="muted">Product models</span><strong id="invModels">—</strong><span class="inventory-view-hint">View details ›</span></button><button type="button" class="stat inventory-card" data-card="invAllVariants" aria-controls="inventoryCardDetail" aria-expanded="false"><span class="muted">Variants</span><strong id="invAllVariants">—</strong><span class="inventory-view-hint">View details ›</span></button><button type="button" class="stat inventory-card" data-card="invTotalCheckedIn" aria-controls="inventoryCardDetail" aria-expanded="false"><span class="muted">Checked in</span><strong id="invTotalCheckedIn">—</strong><span class="inventory-view-hint">View details ›</span></button><button type="button" class="stat inventory-card" data-card="invTotalOnHand" aria-controls="inventoryCardDetail" aria-expanded="false"><span class="muted">Sold</span><strong id="invTotalOnHand">—</strong><span class="inventory-view-hint">View details ›</span></button><button type="button" class="stat inventory-card" data-card="invAllAvailable" aria-controls="inventoryCardDetail" aria-expanded="false"><span class="muted">Available</span><strong id="invAllAvailable">—</strong><span class="inventory-view-hint">View details ›</span></button><button type="button" class="stat inventory-card" data-card="invAllReserved" aria-controls="inventoryCardDetail" aria-expanded="false"><span class="muted">Reserved</span><strong id="invAllReserved">—</strong><span class="inventory-view-hint">View details ›</span></button><button type="button" class="stat inventory-card" data-card="invTotalDamaged" aria-controls="inventoryCardDetail" aria-expanded="false"><span class="muted">Damaged</span><strong id="invTotalDamaged">—</strong><span class="inventory-view-hint">View details ›</span></button></div><div class="toolbar" style="margin:8px 0;justify-content:flex-start"><button type="button" class="primary" id="productAdd">Add Product</button></div><label for="inventoryProduct">Product model</label>
+        <select id="inventoryProduct"><option value="">Select a product</option></select><div class="toolbar" style="margin:8px 0;justify-content:flex-start;gap:8px"><button type="button" id="productEdit">Edit Selected Product</button><button type="button" id="variantAdd">Add Variant</button></div>
         <h3>Selected model inventory</h3><div class="grid"><button type="button" class="stat inventory-card" data-card="invVariants" aria-controls="inventoryCardDetail" aria-expanded="false"><span class="muted">Variants (selected model)</span><strong id="invVariants">—</strong><span class="inventory-view-hint">View details ›</span></button><button type="button" class="stat inventory-card" data-card="invAvailable" aria-controls="inventoryCardDetail" aria-expanded="false"><span class="muted">Available (selected model)</span><strong id="invAvailable">—</strong><span class="inventory-view-hint">View details ›</span></button><button type="button" class="stat inventory-card" data-card="invReserved" aria-controls="inventoryCardDetail" aria-expanded="false"><span class="muted">Reserved (selected model)</span><strong id="invReserved">—</strong><span class="inventory-view-hint">View details ›</span></button><button type="button" class="stat inventory-card" data-card="invModelCheckedIn" aria-controls="inventoryCardDetail" aria-expanded="false"><span class="muted">Checked in (selected model)</span><strong id="invModelCheckedIn">—</strong><span class="inventory-view-hint">View details ›</span></button><button type="button" class="stat inventory-card" data-card="invModelOnHand" aria-controls="inventoryCardDetail" aria-expanded="false"><span class="muted">Sold (selected model)</span><strong id="invModelOnHand">—</strong><span class="inventory-view-hint">View details ›</span></button><button type="button" class="stat inventory-card" data-card="invModelDamaged" aria-controls="inventoryCardDetail" aria-expanded="false"><span class="muted">Damaged (selected model)</span><strong id="invModelDamaged">—</strong><span class="inventory-view-hint">View details ›</span></button></div>
         <p class="muted inventory-receipt-note">Checked in = genuine receipts, including verified opening stock and excluding the corrected duplicate. Damaged = lifetime recorded damage. Sold = lifetime verified paid order units (gross). Available = on hand minus reserved. Test models are separate; selecting a test model shows its own totals.</p>
         <section id="unifiedInventorySearch" hidden style="background:#fdfefc;border:1px solid #dce6d8;border-radius:9px;padding:10px 12px;margin:12px 0">
@@ -769,11 +775,7 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
         <details id="inventoryArchived" hidden><summary id="inventoryArchivedSummary">Archived test models</summary><p class="muted">Inactive, empty test records retained for history. Not included in genuine totals or the model selector.</p><div id="inventoryArchivedRows"></div></details>
         
         
-        <div class="toolbar" style="margin-top:16px;justify-content:flex-start;gap:10px">
-          <button type="button" class="primary" id="productAdd">Add Product</button>
-          <button type="button" id="productEdit">Edit Selected Product</button>
-          <button type="button" id="variantAdd">Add Variant</button>
-        </div>
+
         <form id="productForm" hidden style="margin-top:16px;border:1px solid #aeb9b0;border-radius:8px;padding:16px">
           <h3 id="productFormTitle">Add Product</h3>
           <label for="productModelInput">Model number *</label><input id="productModelInput" required maxlength="80">
@@ -3656,11 +3658,13 @@ function showInventoryNested(target,label,value,pin=false){
  const tip=$('inventoryHoverNested'),host=$('inventoryHoverNestedContent'),head=makeElement('div','','hover-head'),actions=makeElement('div','','hover-actions');
  const close=makeElement('button','×','hover-action');close.type='button';close.setAttribute('aria-label','Close field details');close.onclick=()=>{clearInventoryNested();cancelInventoryHoverClose();};
  head.append(makeElement('strong',label),actions);
- const full=makeElement('div',value,'hover-full-text'),copy=makeElement('button','Copy','hover-action'),status=makeElement('span','','hover-copy-status');
+ const full=makeElement(label==='Order ID'?'button':'div',value,'hover-full-text'+(label==='Order ID'?' hover-identity':'')),copy=makeElement('button','Copy','hover-action'),status=makeElement('span','','hover-copy-status');
  copy.type='button';copy.setAttribute('aria-label','Copy full '+label.toLowerCase());status.setAttribute('role','status');
+ if(label==='Order ID'){full.type='button';full.onclick=()=>openInventoryOrderPreview(value);}
  copy.onclick=()=>{inventoryNestedPinned=true;cancelInventoryNestedClose();cancelInventoryHoverClose();return inventoryCopyExact(value,status);};
  actions.append(copy,close);host.append(head,full,status);tip.hidden=false;positionInventoryPopup(tip,target,3);
 }
+function openInventoryOrderPreview(id){if(!/^[A-Za-z0-9_-]{1,128}$/.test(String(id))||!adminSecret)return;clearInventoryHover();if(typeof window.cnOpenCombinedOrder==='function')window.cnOpenCombinedOrder(String(id));else $('inventoryStatus').textContent='Order preview unavailable. Refresh the admin page.';}
 function inventoryShortDetail(label,value){
  const text=String(value??'—');
  const btn=makeElement('button',inventoryAbbreviatedValue(text),'hover-short');btn.type='button';
@@ -3669,7 +3673,7 @@ function inventoryShortDetail(label,value){
  btn.onmouseleave=e=>{if(!inventoryInside(e?.relatedTarget,$('inventoryHoverNested')))scheduleInventoryNestedClose();};
  btn.onfocus=()=>showInventoryNested(btn,label,text);
  btn.onblur=e=>{if(!inventoryInside(e?.relatedTarget,$('inventoryHoverNested')))scheduleInventoryNestedClose();};
- btn.onclick=()=>showInventoryNested(btn,label,text,true);
+ btn.onclick=()=>label==='Order ID'?openInventoryOrderPreview(text):showInventoryNested(btn,label,text,true);
  return btn;
 }
 function inventoryIdentityKind(label){return ({'Model':'model','SKU':'sku','Name':'name','Product name':'name','Color':'sku','Size':'sku'})[label]||null;}
@@ -3841,7 +3845,8 @@ function appendInventoryTable(host,headers,rows,quantityMetric="",contexts=[],al
             const metric=inventoryMetricByLabel[label];
             const photo=label==='Model'||label==='SKU'||label==='Name';
             const actionable=ctx&&Number.isSafeInteger(ctx.productId)&&(photo||metric);
-            if(actionable){
+            if(label==='Order ID'&&String(value??'').trim()&&String(value)!=='—'){td.append(inventoryShortDetail('Order ID',String(value)));}
+            else if(actionable){
                 const target=label==='Model'?{...ctx,variantId:null,sku:null,color:null,size:null}:ctx;
                 const button=makeElement('button',String(value??'—'),'inventory-row-link'+(cls?' '+cls:''));
                 button.type='button';
@@ -4381,7 +4386,7 @@ async function refreshModelThumbnail(id) {
         const data=await photoRequest('?product_id='+encodeURIComponent(id));
         if(!current())return;
         const images=data.images.filter(p=>!p.deletion_pending).sort((a,b)=>Number(a.display_order)-Number(b.display_order)||Number(a.id)-Number(b.id));
-        const first=images[0];
+        const first=images.find(p=>p.is_primary&&p.active)||images[0];
         if(!first){if(photoThumbUrls.has(id))URL.revokeObjectURL(photoThumbUrls.get(id));photoThumbUrls.delete(id);row.image.removeAttribute('src');row.image.hidden=true;row.placeholder.hidden=false;row.placeholder.textContent='No photo';return;}
         const blob=await photoRequest('?id='+encodeURIComponent(first.id)+'&preview=1',null,true);
         if(!current())return;
@@ -4427,10 +4432,10 @@ async function togglePhotoModel(id) {
     const row=photoModelRows.get(id);if(!row)return;
     const previous=photoModelId;
     clearPhotoEditor();photoModelId='';
-    for(const r of photoModelRows.values()){r.slot.hidden=true;r.button.setAttribute('aria-expanded','false');r.arrow.textContent='Expand';}
+    for(const r of photoModelRows.values()){r.slot.hidden=true;r.button.setAttribute('aria-expanded','false');r.arrow.textContent='Expand';r.button.closest('.photo-model-row')?.classList.remove('cn-photo-expanded');}
     if(previous===id)return;
     photoModelId=id;
-    row.slot.hidden=false;row.button.setAttribute('aria-expanded','true');row.arrow.textContent='Collapse';
+    row.slot.hidden=false;row.button.setAttribute('aria-expanded','true');row.arrow.textContent='Collapse';row.button.closest('.photo-model-row')?.classList.add('cn-photo-expanded');
     row.slot.append($('photoPanel'));$('photoPanel').hidden=false;
     $('photoStatus').textContent='Loading model photos...';
     const session=sessionVersion;
@@ -4470,6 +4475,7 @@ async function loadPhotos(id) {
     closePhotoViewer();
     for(const url of photoUrls) URL.revokeObjectURL(url); photoUrls=[];
     const host=$('photoList');
+    const openSections=new Set(Array.from(host.querySelectorAll('details.cn-photo-section[open]')).map(el=>el.dataset.section));
     host.replaceChildren(); $('photoStatus').textContent='Loading photos...';
     const data=await photoRequest('?product_id='+encodeURIComponent(id));
     if(version!==sessionVersion || photoModelId!==String(id)) return;
@@ -4480,15 +4486,15 @@ async function loadPhotos(id) {
     const images=data.images||[], imageById=new Map(images.map(p=>[String(p.id),p]));
     const current=p=>allAssignments.find(a=>String(a.photo_id)===String(p.id));
     const active=()=>version===sessionVersion&&photoModelId===String(id)&&host.isConnected;
-    const used=new Set(), thumbTasks=[], thumbUrls=new Map();
+    const used=new Set(), thumbTasks=[], thumbUrls=new Map(), chooserThumbs=new Map();
     const make=(tag,text,cls)=>makeElement(tag,text,cls);
     const button=(label,fn,cls='')=>{const b=make('button',label,cls);b.type='button';b.onclick=fn;return b;};
     const badge=(label,state='')=>make('span',label,'cn-photo-badge '+state);
     const empty=(label)=>make('div',label,'cn-photo-empty');
     const roleLabel=role=>role==='MAIN'?'Main':role[0]+role.slice(1).toLowerCase();
     function titleSection(title,desc,cls){
-        const section=make('section','','cn-photo-section '+cls);
-        const head=make('div','','cn-photo-section-head');
+        const section=make('details','','cn-photo-section '+cls);section.dataset.section=cls;section.open=openSections.has(cls);
+        const head=make('summary','','cn-photo-section-head');
         head.append(make('h4',title));
         if(desc)head.append(make('span',desc,'cn-photo-sub'));
         section.append(head);host.append(section);return section;
@@ -4496,7 +4502,7 @@ async function loadPhotos(id) {
     function act(p,action){
         if(!active()||busy)return;
         if(action==='DELETE'&&!confirm('Permanently delete this photo?'))return;
-        if(action==='PRIMARY'&&!confirm('Change the model’s protected default primary? Existing angle assignments may stop showing.'))return;
+        if(action==='PRIMARY'&&!confirm('Change the model’s protected default primary? Existing photo role assignments will remain; a newly protected primary will not appear as an angle.'))return;
         if(action==='ENABLE'&&!confirm('Enable this photo for both public preview and live catalog?'))return;
         if(action==='PREVIEW_ENABLE'&&!confirm('Allow this photo to appear in the public preview catalog?'))return;
         if(action==='DISABLE'&&!confirm('Hide this photo from both catalogs? The original file will be preserved.'))return;
@@ -4511,7 +4517,7 @@ async function loadPhotos(id) {
         if(active()&&!busy)run(()=>photoAction(id,{action:'CLEAR_ROLE',id:p.id}));
     }
     // One compact card per distinct photo, with the previous admin actions retained.
-    function photoCard(p,displayLabels=[]){
+    function photoCard(p,displayLabels=[],galleryCard=false){
         used.add(String(p.id));
         const card=make('article','','cn-photo-card');
         const row=make('div','','cn-photo-card-row');
@@ -4524,7 +4530,7 @@ async function loadPhotos(id) {
         const name=make('strong',p.original_filename||'Photo '+p.id,'cn-photo-filename');
         name.title=p.original_filename||'Photo '+p.id;
         const chips=make('div','','cn-photo-chips');
-        chips.append(badge(p.color||'All colors'));
+        chips.append(badge(p.color||'All colors'),badge('ID '+p.id));
         if(p.is_primary)chips.append(badge('Default primary','good'));
         if(p.deletion_pending)chips.append(badge('Deletion pending','warn'));
         else{
@@ -4548,20 +4554,24 @@ async function loadPhotos(id) {
         const actions=make('div','','cn-photo-actions');
         for(const [label,action] of photoActions)actions.append(button(label,()=>act(p,action),action==='DELETE'?'danger':'')); 
         controls.append(actions);
-        if(data.slots_ready&&!p.deletion_pending&&p.color){
+        if(data.slots_ready&&!p.deletion_pending){
             const roleRow=make('div','','cn-photo-inline');
             const select=document.createElement('select');select.setAttribute('aria-label','Photo assignment for '+(p.original_filename||p.id));
-            select.append(new Option('Assign photo…',''),new Option('Main — '+p.color,'MAIN'));
-            if(!p.is_primary&&norm(p.color)===norm(data.reference_color))for(const role of ['FRONT','SIDE','REAR'])select.add(new Option(roleLabel(role),role));
+            select.append(new Option('Assign photo…',''));
+            if(p.color&&!p.is_primary&&norm(p.color)!==norm(data.reference_color))select.add(new Option('Main — '+p.color,'MAIN'));
+            if(!p.is_primary)for(const role of ['FRONT','SIDE','REAR'])select.add(new Option(roleLabel(role),role));
             const choose=button('Assign',()=>{if(select.value)assign(p,select.value);});
             roleRow.append(select,choose);
             if(current(p))roleRow.append(button('Clear assignment',()=>clear(p)));
             controls.append(roleRow);
         }
-        const order=document.createElement('input');order.type='number';order.min='0';order.step='1';order.value=p.display_order;
-        order.setAttribute('aria-label','Display order for '+(p.original_filename||p.id));
         const orderRow=make('div','','cn-photo-inline cn-photo-order');
-        orderRow.append(make('label','Display order'),order,button('Save order',()=>{if(active()&&!busy&&order.checkValidity()&&Number.isSafeInteger(order.valueAsNumber))run(()=>photoAction(id,{action:'REORDER',id:p.id,display_order:order.valueAsNumber}));}));
+        if(galleryCard&&!p.is_primary&&!current(p)&&!p.deletion_pending){
+            const order=document.createElement('input');order.type='number';order.min='1';order.step='1';order.value=Math.max(1,p.display_order);
+            order.setAttribute('aria-label','Gallery display order for '+(p.original_filename||p.id));
+            orderRow.append(make('label','Gallery display order'),order,button('Save order',()=>{if(active()&&!busy&&order.checkValidity()&&Number.isSafeInteger(order.valueAsNumber))run(()=>photoAction(id,{action:'REORDER',id:p.id,display_order:order.valueAsNumber}));}));
+        }else if(p.is_primary||current(p)?.role==='MAIN'||displayLabels.some(x=>x.includes('main')))orderRow.append(badge('Main order 0 · automatic','good'));
+        else if(current(p))orderRow.append(badge('Fixed angle role'));
         controls.append(orderRow);options.append(controls);card.append(options);
         thumbTasks.push(async()=>{
             if(!active()||!card.isConnected)return;
@@ -4569,6 +4579,7 @@ async function loadPhotos(id) {
                 const blob=await photoRequest('?id='+encodeURIComponent(p.id)+'&preview=1',null,true);
                 if(!active()||!card.isConnected)return;
                 const url=URL.createObjectURL(blob);photoUrls.push(url);thumbUrls.set(String(p.id),url);
+                for(const sample of chooserThumbs.get(String(p.id))||[]){sample.src=url;sample.hidden=false;}
                 img.src=url;img.hidden=false;placeholder.hidden=true;
                 img.onerror=()=>{img.hidden=true;placeholder.hidden=false;placeholder.textContent='Unavailable';};
             }catch(e){if(active()&&card.isConnected){placeholder.textContent='Preview unavailable';thumb.title=e.message;}}
@@ -4578,7 +4589,7 @@ async function loadPhotos(id) {
     // Slot choosers are inline and closed by default; assignment never changes visibility.
     function addChooser(slot,role,color,hasPhoto,explicit){
         if(!data.slots_ready)return;
-        const eligible=norm(color)?images.filter(p=>!p.deletion_pending&&norm(p.color)===norm(color)&&(role==='MAIN'||!p.is_primary)):[];
+        const eligible=role==='MAIN'?images.filter(p=>norm(p.color)===norm(color)):images;
         const chosen=make('details','','cn-photo-chooser');
         chosen.append(make('summary',hasPhoto?'Replace photo':'Choose photo'));
         const area=make('div','','cn-photo-chooser-body');
@@ -4586,13 +4597,14 @@ async function loadPhotos(id) {
         for(const p of eligible){
             const existing=current(p);
             const sameSlot=existing&&existing.role===role&&(role!=='MAIN'||existing.color_key===norm(color));
-            const blocked=existing&&!sameSlot;
+            const blocked=!!(existing&&!sameSlot)||!!p.deletion_pending||!!p.is_primary||(role==='MAIN'&&norm(color)===norm(data.reference_color));
             const choice=button('',()=>{if(!blocked&&!sameSlot)assign(p,role);},'cn-photo-choice');
             choice.disabled=!!blocked||!!sameSlot;
             const sample=document.createElement('img');sample.alt='';sample.className='cn-photo-choice-thumb';
+            if(!chooserThumbs.has(String(p.id)))chooserThumbs.set(String(p.id),[]);chooserThumbs.get(String(p.id)).push(sample);
             const existingUrl=thumbUrls.get(String(p.id));if(existingUrl)sample.src=existingUrl;else sample.hidden=true;
-            let state=blocked?'Assigned to '+roleLabel(existing.role)+' — clear first':sameSlot?'Already assigned':(!p.active&&!p.preview_enabled?'Private — remains hidden':'Select photo');
-            const details=make('span','','cn-photo-choice-info');details.append(make('strong',p.original_filename||'Photo '+p.id),make('span',state,'cn-photo-sub'));
+            let state=p.deletion_pending?'Deletion pending':p.is_primary?'Protected default Main':existing&&!sameSlot?'Assigned to '+roleLabel(existing.role)+' — clear first':sameSlot?'Already assigned':blocked?'Default color protected':!p.active&&!p.preview_enabled?'Private — remains hidden':'Select photo';
+            const details=make('span','','cn-photo-choice-info');details.append(make('strong',p.original_filename||'Photo '+p.id),make('span',(p.color||'All colors')+' · ID '+p.id+' · '+state,'cn-photo-sub'));
             choice.append(sample,details);area.append(choice);
             // Refresh thumbnail on first expansion, using already authorized object URLs.
             chosen.addEventListener('toggle',()=>{const u=thumbUrls.get(String(p.id));if(u){sample.src=u;sample.hidden=false;}});
@@ -4615,7 +4627,7 @@ async function loadPhotos(id) {
         heading.append(make('strong',color));
         const labels=make('div','','cn-photo-chips');
         if(norm(color)===norm(data.reference_color))labels.append(badge('Default color','good'));
-        labels.append(badge(explicit?'Manual':'Auto'));
+        labels.append(badge(explicit?'Manual':'Auto'),badge('Order 0','good'));
         if(!l)labels.append(badge('No live main','warn'));
         if(!pr)labels.append(badge('No preview main','warn'));
         heading.append(labels);slot.append(heading);
@@ -4630,7 +4642,7 @@ async function loadPhotos(id) {
         if(!cards.children.length)cards.append(empty('No main photo'));
         slot.append(cards);addChooser(slot,'MAIN',color,list.length>0,explicit);mainGrid.append(slot);
     }
-    const anglesSection=titleSection('Product angles','Default reference color: '+(data.reference_color||'Not set')+' · shared by all colors','cn-photo-angles-section');
+    const anglesSection=titleSection('Product angles','Choose any model photo · shared by all colors','cn-photo-angles-section');
     const angleGrid=make('div','','cn-photo-angle-grid');anglesSection.append(angleGrid);
     for(const role of ['FRONT','SIDE','REAR']){
         const assigned=allAssignments.find(a=>a.role===role);
@@ -4644,10 +4656,10 @@ async function loadPhotos(id) {
         else slot.append(empty('No photo assigned'));
         addChooser(slot,role,data.reference_color,!!assigned,assigned);angleGrid.append(slot);
     }
-    const others=images.filter(p=>!used.has(String(p.id)));
-    const gallerySection=titleSection('Other photos',others.length+' additional · private photos remain private','cn-photo-gallery-section');
+    const others=images.filter(p=>!p.is_primary&&!current(p)).sort((a,b)=>Math.max(1,Number(a.display_order))-Math.max(1,Number(b.display_order))||Number(a.id)-Number(b.id));
+    const gallerySection=titleSection('Photo Gallery',others.length+' additional · private photos remain private','cn-photo-gallery-section');
     const gallery=make('div','','cn-photo-other-grid');gallerySection.append(gallery);
-    for(const p of others)gallery.append(photoCard(p));
+    for(const p of others)gallery.append(photoCard(p,used.has(String(p.id))?['Automatic Main fallback']:[],true));
     if(!others.length)gallery.append(empty('No additional photos'));
     // Render first, then load authorized thumbnails with bounded concurrency.
     let next=0;
@@ -5150,6 +5162,35 @@ if(document.readyState==="loading"){
 import {
     buildOrderDocument, loadPickPhotos, renderFormattedOrder, waitForPrintImages, installOrderPdfActions
 } from "./order-print-documents.mjs";
+import {createCombinedOrderOpener} from "./admin-combined-order.mjs";
+async function combinedChecklistRequest(id,body=null){
+    const version=sessionVersion;
+    if(!adminSecret)throw Error('Please sign in.');
+    const response=await fetch('/api/admin/order-checklist'+(body?'':'?order_id='+encodeURIComponent(id)),{cache:'no-store',credentials:'same-origin',headers:{Authorization:'Bearer '+adminSecret,...(body?{'Content-Type':'application/json'}:{})},...(body?{method:'POST',body:JSON.stringify(body)}:{})});
+    if(version!==sessionVersion)throw Error('Session ended.');
+    if(response.status===401){logout();throw Error('Please sign in.');}
+    const data=await response.json();
+    if(version!==sessionVersion)throw Error('Session ended.');
+    if(!response.ok||data.status!=='success')throw Error(data.message||'Order checklist unavailable.');
+    return data;
+}
+const combinedOrder=createCombinedOrderOpener({
+    sessionValid:()=>!!adminSecret,sessionToken:()=>sessionVersion,
+    report:message=>{$('inventoryStatus').textContent=message;},
+    getState:id=>combinedChecklistRequest(id),
+    setState:body=>combinedChecklistRequest(body.order_id,body),
+    getOrder:id=>api("ORDER/INFO/"+id),
+    getProducts:async()=>(await inventoryGet()).products,
+    getImages:async id=>{
+        const data=await photoRequest('?product_id='+encodeURIComponent(id));
+        const selected=new Set((data.live_views?.main||[]).map(p=>String(p.id)));
+        const angleIds=new Set(Object.values(data.live_views?.angles||{}).map(String));
+        return data.images.filter(p=>!angleIds.has(String(p.id))).map(p=>({...p,is_primary:selected.has(String(p.id))?1:0}));
+    },
+    getPreview:id=>photoRequest('?id='+encodeURIComponent(id)+'&preview=1',null,true)
+});
+window.cnOpenCombinedOrder=combinedOrder.open;
+document.getElementById('phase1-order-panel')?.addEventListener('phase1-clear',combinedOrder.close);
 
 function installOrderPrinting(){
 
