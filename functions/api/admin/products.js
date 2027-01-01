@@ -49,6 +49,45 @@ export async function onRequest({request,env}) {
         const history=await q('SELECT * FROM inventory_transactions WHERE variant_id=? ORDER BY id DESC LIMIT 200',id).all();
         return json({status:'success',variant,transactions:history.results});
       }
+      // Optional dashboard summary: all recorded positive RECEIVED transactions,
+      // not the 200-row history preview. Aggregate receipts before joining to
+      // avoid multiplying stock quantities by transaction count. All queries
+      // are SELECT-only and the existing authenticated route is preserved.
+      if(u.searchParams.get('inventory_summary')==='1') {
+        const receipts=`WITH receipt_totals AS (
+          SELECT variant_id, SUM(quantity_change) AS checked_in_quantity
+          FROM inventory_transactions
+          WHERE transaction_type='RECEIVED' AND quantity_change>0
+          GROUP BY variant_id
+        )`;
+        const totals=`${receipts}
+          SELECT COALESCE(SUM(v.stock_quantity),0) AS on_hand_quantity,
+                 COALESCE(SUM(v.reserved_quantity),0) AS reserved_quantity,
+                 COALESCE(SUM(v.stock_quantity-v.reserved_quantity),0) AS available_quantity,
+                 COALESCE(SUM(r.checked_in_quantity),0) AS checked_in_quantity
+          FROM product_variants v LEFT JOIN receipt_totals r ON r.variant_id=v.id`;
+        let statements;
+        if(u.searchParams.has('product_id')) {
+          const id=int(Number(u.searchParams.get('product_id')),'product_id',1);
+          statements=[
+            q('SELECT * FROM products WHERE id=?',id),
+            q(`${receipts}
+              SELECT v.*, v.stock_quantity-v.reserved_quantity AS available_quantity,
+                COALESCE(r.checked_in_quantity,0) AS checked_in_quantity
+              FROM product_variants v LEFT JOIN receipt_totals r ON r.variant_id=v.id
+              WHERE v.product_id=? ORDER BY v.id`,id),
+            q(totals)
+          ];
+          const result=await db.batch(statements);
+          if(!result.every(row=>row.success===true && Array.isArray(row.results))) fail('Inventory summary unavailable.',503);
+          if(!result[0].results[0]) fail('Record not found.',404);
+          return json({status:'success',product:result[0].results[0],variants:result[1].results,inventory_summary:result[2].results[0]});
+        }
+        statements=[q('SELECT * FROM products ORDER BY id DESC LIMIT 500'),q(totals)];
+        const result=await db.batch(statements);
+        if(!result.every(row=>row.success===true && Array.isArray(row.results))) fail('Inventory summary unavailable.',503);
+        return json({status:'success',products:result[0].results,inventory_summary:result[1].results[0]});
+      }
       if(u.searchParams.has('product_id')) {
         const id=int(Number(u.searchParams.get('product_id')),'product_id',1);
         const product=await get('products',id);

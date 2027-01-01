@@ -459,14 +459,32 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
     #dashboard > .dashboard-section > section {padding:12px !important;}
 }
 
+/* Owner-supplied three-bird mark and read-only inventory totals. */
+.admin-brand-lockup {display:flex;align-items:center;gap:14px;min-width:0;}
+.admin-bird-logo {width:68px;height:auto;flex:0 0 68px;display:block;}
+.admin-brand-title {min-width:0;}
+#inventoryPanel .inventory-total-stat {background:#eef2eb;}
+#inventoryPanel .inventory-selected-stat {background:#fdfefc;border-color:#dce6d8;}
+#inventoryPanel .inventory-receipt-note {margin-top:-6px;margin-bottom:14px;}
+@media(max-width:480px){
+    .admin-brand-lockup {gap:9px;}
+    .admin-bird-logo {width:48px;flex-basis:48px;}
+    .admin-brand-title .brand {font-size:20px;letter-spacing:2px;}
+    .admin-brand-title .subtitle {font-size:10px;letter-spacing:.65px;}
+}
 </style>
 </head>
 
 <body>
 
 <header>
-    <div class="brand">CHAYNOVA</div>
-    <div class="subtitle">ATHLETICS | ADMINISTRATION</div>
+    <div class="admin-brand-lockup">
+        <img class="admin-bird-logo" src="./chaynova-admin-birds.png" width="340" height="180" alt="">
+        <div class="admin-brand-title">
+            <div class="brand">CHAYNOVA</div>
+            <div class="subtitle">ATHLETICS | ADMINISTRATION</div>
+        </div>
+    </div>
 </header>
 
 <main>
@@ -569,7 +587,12 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
             <div class="stat"><span class="muted">Variants (selected model)</span><strong id="invVariants">—</strong></div>
             <div class="stat"><span class="muted">Available (selected model)</span><strong id="invAvailable">—</strong></div>
             <div class="stat"><span class="muted">Reserved (selected model)</span><strong id="invReserved">—</strong></div>
+            <div class="stat inventory-total-stat"><span class="muted">Total checked in (all models)</span><strong id="invTotalCheckedIn">—</strong></div>
+            <div class="stat inventory-total-stat"><span class="muted">Total left (all models)</span><strong id="invTotalOnHand">—</strong></div>
+            <div class="stat inventory-total-stat inventory-selected-stat"><span class="muted">Checked in (selected model)</span><strong id="invModelCheckedIn">—</strong></div>
+            <div class="stat inventory-total-stat inventory-selected-stat"><span class="muted">Left (selected model)</span><strong id="invModelOnHand">—</strong></div>
         </div>
+        <p class="muted inventory-receipt-note">Checked in = all recorded Receive stock units. Includes inactive stock records, excludes returns and adjustments; any opening stock not recorded as a receipt is not counted. Left = on hand including reservations. Available = left minus reserved.</p>
         <label for="inventoryProduct">Product model</label>
         <select id="inventoryProduct"><option value="">Select a product</option></select>
         
@@ -3291,7 +3314,7 @@ function makeStockPanel(v) {
     panel.style.cssText='border:1px solid #aeb9b0;border-radius:8px;padding:16px;margin:16px 0';
     const add=(tag,text,parent=panel)=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e;};
     add('h3','Stock Management — '+v.sku);
-    add('p',`On hand: ${v.stock_quantity} | Reserved: ${v.reserved_quantity} | Available: ${v.stock_quantity-v.reserved_quantity}`);
+    add('p',`Checked in: ${inventoryCount(v.checked_in_quantity)} | Left (on hand): ${v.stock_quantity} | Reserved: ${v.reserved_quantity} | Available: ${v.stock_quantity-v.reserved_quantity}`);
     const form=add('form','');
     const field=(label,tag)=>{const l=add('label',label,form);const e=document.createElement(tag);l.append(e);return e;};
     const type=field('Transaction type','select');
@@ -3333,6 +3356,23 @@ function makeStockPanel(v) {
     return panel;
 }
 
+// Do not treat missing summary data as zero (e.g. a temporary API version mismatch).
+function inventoryCount(value) {
+    return Number.isSafeInteger(value) && value >= 0 ? String(value) : "—";
+}
+function inventorySum(rows,key) {
+    if (!Array.isArray(rows) || rows.some(row=>inventoryCount(row[key])==="—")) return null;
+    const count=rows.reduce((sum,row)=>sum+row[key],0);
+    return Number.isSafeInteger(count) ? count : null;
+}
+function renderStoreInventorySummary(summary) {
+    $("invTotalCheckedIn").textContent=inventoryCount(summary?.checked_in_quantity);
+    $("invTotalOnHand").textContent=inventoryCount(summary?.on_hand_quantity);
+}
+function renderModelInventorySummary(variants) {
+    $("invModelCheckedIn").textContent=inventoryCount(inventorySum(variants,"checked_in_quantity"));
+    $("invModelOnHand").textContent=inventoryCount(inventorySum(variants,"stock_quantity"));
+}
 let loadedProduct=null, loadedVariants=[], expandedSkus=new Set(), loadedModelId="";
 function resetInventory() {
     loadedProduct=null;loadedVariants=[];expandedSkus.clear();loadedModelId="";
@@ -3341,7 +3381,7 @@ function resetInventory() {
     closeProductForm();
     $("inventoryProduct").replaceChildren(new Option("Select a product", ""));
     $("inventoryDetails").replaceChildren();
-    ["invModels", "invVariants", "invAvailable", "invReserved"].forEach(id => $(id).textContent = "—");
+    ["invModels", "invVariants", "invAvailable", "invReserved", "invTotalCheckedIn", "invTotalOnHand", "invModelCheckedIn", "invModelOnHand"].forEach(id => $(id).textContent = "—");
     $("inventoryStatus").textContent = "Select Refresh Products to load inventory.";
 }
 async function inventoryGet(query = "", body = null) {
@@ -3363,7 +3403,8 @@ async function refreshInventory() {
     resetInventory();
     $("inventoryStatus").textContent = "Loading products...";
     try {
-        const data = await inventoryGet();
+        const data = await inventoryGet("?inventory_summary=1");
+        renderStoreInventorySummary(data.inventory_summary);
         for (const p of data.products) $("inventoryProduct").add(new Option(p.model_number + " — " + p.name + (p.active ? "" : " (Inactive)"), String(p.id)));
         $("invModels").textContent = data.products.length === 500 ? "500+" : String(data.products.length);
         $("inventoryStatus").textContent = "Products loaded. Select a model to view variants.";
@@ -3377,12 +3418,14 @@ async function loadInventoryProduct(options={}) {
     if(id!==loadedModelId){expandedSkus.clear();loadedModelId=id;}
     loadedProduct=null;loadedVariants=[];
     $("inventoryDetails").replaceChildren();
-    ["invVariants", "invAvailable", "invReserved"].forEach(k => $(k).textContent = "—");
+    ["invVariants", "invAvailable", "invReserved", "invModelCheckedIn", "invModelOnHand"].forEach(k => $(k).textContent = "—");
     if (!id) return;
     $("inventoryStatus").textContent = "Loading selected model...";
     try {
-        const data = await inventoryGet("?product_id=" + encodeURIComponent(id));
+        const data = await inventoryGet("?product_id=" + encodeURIComponent(id) + "&inventory_summary=1");
         const variants = data.variants;
+        renderStoreInventorySummary(data.inventory_summary);
+        renderModelInventorySummary(variants);
         loadedProduct=data.product;loadedVariants=variants;
         if(options.focusId)expandedSkus.add(Number(options.focusId));
         $("invVariants").textContent = variants.length;
@@ -3395,7 +3438,8 @@ async function loadInventoryProduct(options={}) {
             const card=document.createElement('details');card.className='sku-card';card.id='sku-'+v.id;card.open=expandedSkus.has(v.id);card.style.cssText='border:1px solid #aeb9b0;border-radius:10px;padding:12px;margin:12px 0;background:#fff';
             const summary=document.createElement('summary');summary.style.cssText='cursor:pointer;overflow-wrap:anywhere';
             const title=makeElement('strong',v.sku+' | '+v.color+' / '+v.size+' | '+(v.active?'Active':'Inactive'));
-            const line=makeElement('div',`Available: ${v.stock_quantity-v.reserved_quantity} | Price: $${(v.regular_price_cents/100).toFixed(2)} | Landed: $${(v.landed_cost_cents/100).toFixed(2)}`);line.style.cssText='font-size:14px;margin:5px 0 0 18px';summary.append(title,line);card.append(summary);
+            const line=makeElement('div',`Checked in: ${inventoryCount(v.checked_in_quantity)} | Left: ${v.stock_quantity} | Reserved: ${v.reserved_quantity} | Available: ${v.stock_quantity-v.reserved_quantity}`);line.style.cssText='font-size:14px;margin:5px 0 0 18px';
+            const prices=makeElement('div',`Price: $${(v.regular_price_cents/100).toFixed(2)} | Landed: $${(v.landed_cost_cents/100).toFixed(2)}`);prices.style.cssText='font-size:13px;color:#53615b;margin:3px 0 0 18px';summary.append(title,line,prices);card.append(summary);
             card.addEventListener('toggle',()=>{if(!card.isConnected)return;if(card.open)expandedSkus.add(v.id);else expandedSkus.delete(v.id);});
             $('inventoryDetails').append(card);
             const details = document.createElement("dl");
@@ -3430,7 +3474,7 @@ async function loadInventoryProduct(options={}) {
 $("inventoryRefresh").addEventListener("click", () => run(refreshInventory));
 $("inventoryProduct").addEventListener("change", async () => {
     const select = $("inventoryProduct");
-    if (busy) { resetPhotos(); closeVariantForm(); closeProductForm(); select.value = ""; $("inventoryDetails").replaceChildren(); ["invVariants", "invAvailable", "invReserved"].forEach(k => $(k).textContent = "—"); return; }
+    if (busy) { resetPhotos(); closeVariantForm(); closeProductForm(); select.value = ""; $("inventoryDetails").replaceChildren(); ["invVariants", "invAvailable", "invReserved", "invModelCheckedIn", "invModelOnHand"].forEach(k => $(k).textContent = "—"); return; }
     select.disabled = true;
     try { await run(loadInventoryProduct); } finally { select.disabled = false; }
 });
