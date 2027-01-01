@@ -340,43 +340,54 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
     #customerList .vip-code-fields {gap:4px 9px;}
 }
 
-/* MCC VIP Command Guide */
-#vipCommandGuide {
-    margin: 12px 0;
-    padding: 12px;
-    border: 1px solid #c8d1c8;
-    border-radius: 8px;
-    background: #f0f2ed;
+/* CHAYNOVA bilingual Administrator Command Center — reference only */
+#commandCenter[hidden] { display:none !important; }
+#commandCenter {
+    margin:16px 0;
+    padding:20px;
+    border:1px solid #b9c7bc;
+    border-radius:12px;
+    background:#f0f3ed;
+    color:#26332f;
 }
-#vipCommandGuide details {
-    border-bottom: 1px solid #c8d1c8;
-}
-#vipCommandGuide summary {
-    font-weight: bold;
-    color: #365e50;
-}
-#vipCommandGuide .vip-guide-item {
-    padding: 10px;
-    margin: 8px 0;
-    background: #fffefa;
-    border-radius: 7px;
-}
-#vipCommandGuide .vip-guide-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-#vipCommandGuide code {
-    flex: 1;
-    min-width: 0;
-    overflow-wrap: anywhere;
-    font-size: 13px;
-}
-#vipCommandGuide small {
-    color: #53615b;
-}
-#vipGuideStatus:empty {
-    display: none;
+#commandCenter .cc-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+#commandCenter h3 { margin:0 0 6px; font-size:22px; }
+#commandCenter p { margin:6px 0 12px; line-height:1.55; }
+#commandCenter .cc-languages { display:flex; gap:4px; flex-wrap:wrap; }
+#commandCenter .cc-languages button { margin:0; padding:9px 14px; }
+#commandCenter .cc-languages button[aria-pressed=true] { background:#365e50; color:white; border-color:#365e50; }
+#commandCenter .cc-controls { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr); gap:10px; }
+#commandCenter .cc-controls label { margin-top:4px; }
+#commandCenter .cc-controls input,#commandCenter .cc-controls select { min-width:0; }
+#commandCenter .cc-legend { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0; }
+#commandCenter .cc-risk { font-size:12px; font-weight:700; border-radius:6px; padding:4px 8px; flex-shrink:0; white-space:normal; }
+#commandCenter .cc-read { background:#e2eee6; color:#24543b; }
+#commandCenter .cc-change { background:#e5eaf1; color:#304962; }
+#commandCenter .cc-caution { background:#fff0d9; color:#744b0a; }
+#commandCenter .cc-restricted { background:#f6e0df; color:#8a2d31; }
+#commandCenter .cc-group { margin:18px 0 10px; font-size:16px; font-weight:bold; color:#365e50; }
+#commandCenter .cc-card { background:#fffefa; border:1px solid #d1d9cf; border-radius:8px; margin:7px 0; overflow:hidden; }
+#commandCenter .cc-card summary { cursor:pointer; padding:12px 14px; }
+#commandCenter .cc-card summary::marker { color:#365e50; }
+#commandCenter .cc-summary { display:inline-flex; vertical-align:middle; align-items:center; gap:7px 12px; flex-wrap:wrap; max-width:94%; }
+#commandCenter .cc-summary code { overflow-wrap:anywhere; font-size:13px; font-weight:700; }
+#commandCenter .cc-title { display:block; padding:7px 0 0 15px; font-size:13px; }
+#commandCenter .cc-body { border-top:1px solid #e1e4de; padding:13px 14px; }
+#commandCenter .cc-label { font-size:12px; font-weight:bold; color:#53615b; margin:10px 0 5px; }
+#commandCenter .cc-codebox { display:flex; flex-wrap:wrap; align-items:center; gap:8px; background:#f0f2ed; border:1px solid #d6dfd4; border-radius:6px; padding:8px 10px; }
+#commandCenter .cc-codebox code { min-width:0; flex:1 1 200px; overflow-wrap:anywhere; white-space:pre-wrap; line-height:1.5; user-select:text; font-size:13px; }
+#commandCenter .cc-codebox button { padding:7px 10px; margin:0; }
+#commandCenter .cc-status { min-height:1.4em; color:#365e50; font-size:13px; font-weight:bold; }
+#commandCenter .cc-actions { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+#commandCenter .cc-actions button { margin:0; padding:7px 10px; }
+#commandCenter .cc-note { margin-top:18px; border-top:1px solid #ccd5ca; padding-top:12px; }
+#commandCenter :focus-visible,#commandCenterButton:focus-visible { outline:2px solid #365e50; outline-offset:3px; }
+@media(max-width:650px) {
+    #commandCenter { padding:12px; }
+    #commandCenter .cc-controls { grid-template-columns:1fr; gap:4px; }
+    #commandCenter .cc-card summary { padding:10px; }
+    #commandCenter .cc-body { padding:10px; }
+    #commandCenter .cc-summary { max-width:90%; }
 }
 
 </style>
@@ -628,114 +639,39 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
             <button type="button" id="helpButton">
                 Command Help
             </button>
-            <button type="button" id="vipGuideButton"
-                aria-expanded="false"
-                aria-controls="vipCommandGuide">
-                VIP Command Guide
-            </button>
+            <button type="button" id="commandCenterButton" aria-expanded="false" aria-controls="commandCenter">Administrator Command Center / ศูนย์คำสั่ง</button>
 
         </form>
 
-        <div id="vipCommandGuide" hidden>
-<p class="muted">Replace placeholders and sample details before executing. EXAMPLE01 is a fictional VIP code. Review merchandise costs before issuing custom discounts.</p>
-<p id="vipGuideStatus" role="status" aria-live="polite"></p>
-<details><summary>Create VIP</summary>
-<div class="vip-guide-item">
-<strong>Register a customer with a custom TRAVEL discount.</strong>
-<div class="vip-guide-row"><code>VIP/T/CUSTOM/percent/name/phone/email/address/city state zip</code><button type="button" data-vip-guide-copy="VIP/T/CUSTOM/percent/name/phone/email/address/city state zip">Copy</button></div>
-<small>Example</small>
-<div class="vip-guide-row"><code>VIP/T/CUSTOM/66.33/John Duo/5184959000/vip-001@chaynova.com/144 Sample st/Albany NY 12206</code><button type="button" data-vip-guide-copy="VIP/T/CUSTOM/66.33/John Duo/5184959000/vip-001@chaynova.com/144 Sample st/Albany NY 12206">Copy</button></div>
-</div>
-<div class="vip-guide-item">
-<strong>Create a new custom code for an existing customer.</strong>
-<div class="vip-guide-row"><code>VIP/CODE/T/CUSTOM/percent</code><button type="button" data-vip-guide-copy="VIP/CODE/T/CUSTOM/percent">Copy</button></div>
-<small>Example</small>
-<div class="vip-guide-row"><code>VIP/EXAMPLE01/T/CUSTOM/73.33</code><button type="button" data-vip-guide-copy="VIP/EXAMPLE01/T/CUSTOM/73.33">Copy</button></div>
-</div>
-<div class="vip-guide-item">
-<strong>Register a customer with the standard 66.33% discount.</strong>
-<div class="vip-guide-row"><code>VIP/T/name/phone/email/address/city state zip</code><button type="button" data-vip-guide-copy="VIP/T/name/phone/email/address/city state zip">Copy</button></div>
-<small>Example</small>
-<div class="vip-guide-row"><code>VIP/T/John Duo/5184959000/vip-001@chaynova.com/144 Sample st/Albany NY 12206</code><button type="button" data-vip-guide-copy="VIP/T/John Duo/5184959000/vip-001@chaynova.com/144 Sample st/Albany NY 12206">Copy</button></div>
-</div>
-<div class="vip-guide-item">
-<strong>Create a new standard code for an existing customer.</strong>
-<div class="vip-guide-row"><code>VIP/CODE/T</code><button type="button" data-vip-guide-copy="VIP/CODE/T">Copy</button></div>
-<small>Example</small>
-<div class="vip-guide-row"><code>VIP/EXAMPLE01/T</code><button type="button" data-vip-guide-copy="VIP/EXAMPLE01/T">Copy</button></div>
-</div>
-</details>
-<details><summary>Manage VIP</summary>
-<div class="vip-guide-item">
-<strong>View code details.</strong>
-<div class="vip-guide-row"><code>VIP/CODE/INFO</code><button type="button" data-vip-guide-copy="VIP/CODE/INFO">Copy</button></div>
-<small>Example</small>
-<div class="vip-guide-row"><code>VIP/EXAMPLE01/INFO</code><button type="button" data-vip-guide-copy="VIP/EXAMPLE01/INFO">Copy</button></div>
-</div>
-<div class="vip-guide-item">
-<strong>Prepare a manual invitation. SMS consent required. No automatic SMS.</strong>
-<div class="vip-guide-row"><code>VIP/CODE/SEND</code><button type="button" data-vip-guide-copy="VIP/CODE/SEND">Copy</button></div>
-<small>Example</small>
-<div class="vip-guide-row"><code>VIP/EXAMPLE01/SEND</code><button type="button" data-vip-guide-copy="VIP/EXAMPLE01/SEND">Copy</button></div>
-</div>
-<div class="vip-guide-item">
-<strong>Disable an existing code.</strong>
-<div class="vip-guide-row"><code>VIP/CODE/OFF</code><button type="button" data-vip-guide-copy="VIP/CODE/OFF">Copy</button></div>
-<small>Example</small>
-<div class="vip-guide-row"><code>VIP/EXAMPLE01/OFF</code><button type="button" data-vip-guide-copy="VIP/EXAMPLE01/OFF">Copy</button></div>
-</div>
-<div class="vip-guide-item">
-<strong>Enable an eligible unused code. Does not release checkout reservations.</strong>
-<div class="vip-guide-row"><code>VIP/CODE/ON</code><button type="button" data-vip-guide-copy="VIP/CODE/ON">Copy</button></div>
-<small>Example</small>
-<div class="vip-guide-row"><code>VIP/EXAMPLE01/ON</code><button type="button" data-vip-guide-copy="VIP/EXAMPLE01/ON">Copy</button></div>
-</div>
-</details>
-<details><summary>Find VIP</summary>
-<div class="vip-guide-item">
-<strong>Find by customer name.</strong>
-<div class="vip-guide-row"><code>VIP/FIND/name</code><button type="button" data-vip-guide-copy="VIP/FIND/name">Copy</button></div>
-<small>Example</small>
-<div class="vip-guide-row"><code>VIP/FIND/John Duo</code><button type="button" data-vip-guide-copy="VIP/FIND/John Duo">Copy</button></div>
-</div>
-<div class="vip-guide-item">
-<strong>Find by phone number.</strong>
-<div class="vip-guide-row"><code>VIP/FIND/phone</code><button type="button" data-vip-guide-copy="VIP/FIND/phone">Copy</button></div>
-<small>Example</small>
-<div class="vip-guide-row"><code>VIP/FIND/5184959000</code><button type="button" data-vip-guide-copy="VIP/FIND/5184959000">Copy</button></div>
-</div>
-<div class="vip-guide-item">
-<strong>Find by email address.</strong>
-<div class="vip-guide-row"><code>VIP/FIND/email</code><button type="button" data-vip-guide-copy="VIP/FIND/email">Copy</button></div>
-<small>Example</small>
-<div class="vip-guide-row"><code>VIP/FIND/vip-001@chaynova.com</code><button type="button" data-vip-guide-copy="VIP/FIND/vip-001@chaynova.com">Copy</button></div>
-</div>
-<div class="vip-guide-item">
-<strong>Find by VIP code.</strong>
-<div class="vip-guide-row"><code>VIP/FIND/code</code><button type="button" data-vip-guide-copy="VIP/FIND/code">Copy</button></div>
-<small>Example</small>
-<div class="vip-guide-row"><code>VIP/FIND/EXAMPLE01</code><button type="button" data-vip-guide-copy="VIP/FIND/EXAMPLE01">Copy</button></div>
-</div>
-</details>
-<details><summary>Lists &amp; Help</summary>
-<div class="vip-guide-item">
-<strong>List all VIP codes.</strong>
-<div class="vip-guide-row"><code>VIP/LIST</code><button type="button" data-vip-guide-copy="VIP/LIST">Copy</button></div>
-</div>
-<div class="vip-guide-item">
-<strong>List PRIVATE codes.</strong>
-<div class="vip-guide-row"><code>VIP/LIST/P</code><button type="button" data-vip-guide-copy="VIP/LIST/P">Copy</button></div>
-</div>
-<div class="vip-guide-item">
-<strong>List TRAVEL codes.</strong>
-<div class="vip-guide-row"><code>VIP/LIST/T</code><button type="button" data-vip-guide-copy="VIP/LIST/T">Copy</button></div>
-</div>
-<div class="vip-guide-item">
-<strong>Display available VIP commands.</strong>
-<div class="vip-guide-row"><code>VIP/HELP</code><button type="button" data-vip-guide-copy="VIP/HELP">Copy</button></div>
-</div>
-</details>
-</div>
+        <section id="commandCenter" hidden aria-labelledby="ccTitle">
+    <div class="cc-head">
+        <div>
+            <h3 id="ccTitle">Administrator Command Center</h3>
+            <p id="ccIntro" class="muted">Search the command reference. Copy a command, replace placeholders, then use the existing command console only when ready.</p>
+        </div>
+        <div class="cc-languages" aria-label="Guide language / ภาษาคู่มือ">
+            <button type="button" id="ccEnglish" aria-pressed="true" lang="en">English</button>
+            <button type="button" id="ccThai" aria-pressed="false" lang="th">ภาษาไทย</button>
+        </div>
+    </div>
+    <p id="ccSafety"></p>
+    <div class="cc-controls">
+        <div><label id="ccSearchLabel" for="ccSearch">Search</label><input id="ccSearch" type="search" autocomplete="off" placeholder="Command, topic, keyword"></div>
+        <div><label id="ccCategoryLabel" for="ccCategory">Category</label><select id="ccCategory"></select></div>
+        <div><label id="ccRiskLabel" for="ccRisk">Action type</label><select id="ccRisk"></select></div>
+    </div>
+    <div class="cc-legend" id="ccLegend"></div>
+    <div class="cc-actions">
+        <strong id="ccCount" aria-live="polite"></strong>
+        <div><button type="button" id="ccExpand">Expand visible</button><button type="button" id="ccCollapse">Collapse all</button></div>
+    </div>
+    <p id="ccStatus" class="cc-status" role="status" aria-live="polite"></p>
+    <div id="ccResults"></div>
+    <div class="cc-note">
+        <strong id="ccToolsTitle">Other dashboard tools</strong>
+        <p class="muted" id="ccToolsText"></p>
+    </div>
+</section>
 <pre id="commandOutput">Ready.</pre>
     </section>
 
@@ -777,13 +713,7 @@ function installPhase1VIPControls(){
         <p>9-character, single-use codes. ALL SALES FINAL.</p>
         <p>Review inventory costs before issuing custom discounts.
         Discounts may result in a merchandise loss.</p>
-        <h3>Command examples</h3>
-        <pre style="white-space:pre-wrap">VIP/T/name/phone
-VIP/T/CUSTOM/50/name/phone
-VIP/EXISTINGCODE/T
-VIP/EXISTINGCODE/T/CUSTOM/50
-VIP/HELP</pre>
-        <p>Replace example values with customer information.
+        <p>See the Administrator Command Center for command examples.
         Send invitations manually to consenting customers.</p>
         <p>Choose personal delivery or manual USPS after payment.
         Automated shipping and packaging are postponed to Phase 2.</p>
@@ -2361,32 +2291,692 @@ deliveryHelpButton.addEventListener("click", () =>
     run(() => execute("DELIVERY/HELP", false))
 );
 
-// MCC VIP Command Guide — clipboard only
+// CHAYNOVA Administrator Command Center — static reference, no API calls.
 {
-    const guide = document.getElementById("vipCommandGuide");
-    const toggle = document.getElementById("vipGuideButton");
-    const status = document.getElementById("vipGuideStatus");
-
-    document.getElementById("helpButton")
-        .insertAdjacentElement("afterend", toggle);
-
+    const catalog = [
+  [
+    "VIP",
+    "change",
+    "VIP/T/<name>/<phone>/<email>/<street>/<city state ZIP>",
+    "VIP/T/<CUSTOMER NAME>/<US PHONE>/<EMAIL>/<STREET>/Albany NY 12206",
+    "Register a new TRAVEL customer and create a standard code.",
+    "ลงทะเบียนลูกค้า TRAVEL ใหม่และสร้างโค้ดส่วนลดมาตรฐาน",
+    "Name and valid US phone are required; email, street and city/state/ZIP are optional in that order. Example city format: Albany NY 12206. The phone must not already exist. An approved, unexpired opening and cost review are required. Creates a single-use code with free delivery; no SMS is sent.",
+    "ต้องมีชื่อและเบอร์โทรสหรัฐฯ ที่ถูกต้อง อีเมล ถนน และเมือง/รัฐ/รหัสไปรษณีย์เป็นข้อมูลเสริมตามลำดับ เบอร์โทรต้องไม่ซ้ำ ต้องมีช่วงเปิดขายที่อนุมัติและยังไม่หมดอายุ พร้อมตรวจต้นทุน สร้างโค้ดใช้ครั้งเดียวพร้อมส่งฟรี ไม่ส่ง SMS อัตโนมัติ"
+  ],
+  [
+    "VIP",
+    "caution",
+    "VIP/T/CUSTOM/<percent>/<name>/<phone>/<email>/<street>/<city state ZIP>",
+    "VIP/T/CUSTOM/73.33/<CUSTOMER NAME>/<US PHONE>/<EMAIL>/<STREET>/Albany NY 12206",
+    "Register a new TRAVEL customer with a custom discount.",
+    "ลงทะเบียนลูกค้า TRAVEL ใหม่พร้อมส่วนลดที่กำหนดเอง",
+    "Same requirements as VIP/T. Enter 0.01–99.99 without a percent sign, with up to two decimal places. Review the merchandise cost warning before sharing the code; the code is already created when the warning appears.",
+    "เงื่อนไขเหมือน VIP/T ระบุ 0.01–99.99 โดยไม่ใส่เครื่องหมาย % และทศนิยมไม่เกินสองตำแหน่ง ตรวจคำเตือนต้นทุนก่อนส่งโค้ด เมื่อคำเตือนปรากฏ โค้ดถูกสร้างแล้ว"
+  ],
+  [
+    "VIP",
+    "change",
+    "VIP/<code>/T",
+    "VIP/<EXISTING CODE>/T",
+    "Create a standard TRAVEL code for an existing VIP customer.",
+    "สร้างโค้ด TRAVEL มาตรฐานให้ลูกค้า VIP เดิม",
+    "Requires a real existing code linked to an active customer and an approved, unexpired opening. A new single-use code is created; the old code is not automatically disabled. No SMS is sent.",
+    "ใช้โค้ดเดิมที่เชื่อมกับลูกค้าที่ยังเปิดใช้งาน และช่วงเปิดขายที่อนุมัติและยังไม่หมดอายุ สร้างโค้ดใหม่ใช้ครั้งเดียว ไม่ปิดโค้ดเดิมและไม่ส่ง SMS อัตโนมัติ"
+  ],
+  [
+    "VIP",
+    "caution",
+    "VIP/<code>/T/CUSTOM/<percent>",
+    "VIP/<EXISTING CODE>/T/CUSTOM/73.33",
+    "Create a new custom TRAVEL code for an existing VIP customer.",
+    "สร้างโค้ด TRAVEL ส่วนลดกำหนดเองให้ลูกค้าเดิม",
+    "Requires an active registered customer and approved opening. Percent 0.01–99.99, no % sign. Check cost warning before sharing; old code is unchanged.",
+    "ลูกค้าต้องเปิดใช้งานและมีช่วงเปิดขายที่อนุมัติ ระบุส่วนลด 0.01–99.99 ไม่ใส่ % ตรวจต้นทุนก่อนส่ง โค้ดเดิมไม่เปลี่ยนแปลง"
+  ],
+  [
+    "VIP",
+    "read",
+    "VIP/<code>/INFO",
+    "VIP/<EXISTING CODE>/INFO",
+    "Inspect one VIP code.",
+    "ดูรายละเอียดโค้ด VIP หนึ่งรายการ",
+    "Use an existing code, not the customer ID. Returns code and customer data, including validity and usage. Keep customer details private.",
+    "ใช้โค้ดจริง ไม่ใช่รหัสลูกค้า แสดงข้อมูลโค้ดและลูกค้า รวมถึงอายุและการใช้งาน เก็บข้อมูลลูกค้าเป็นความลับ"
+  ],
+  [
+    "VIP",
+    "change",
+    "VIP/<code>/SEND",
+    "VIP/<EXISTING CODE>/SEND",
+    "Prepare a manual VIP invitation.",
+    "เตรียมข้อความเชิญ VIP สำหรับส่งด้วยตนเอง",
+    "Requires an active, unused, unexpired eligible TRAVEL code and customer SMS consent. Creates a PENDING invitation; it does not send SMS. Copy and send manually only with consent.",
+    "ต้องมีโค้ด TRAVEL ที่เปิดใช้งาน ยังไม่ถูกใช้ ไม่หมดอายุ และลูกค้ายินยอมรับ SMS สร้างรายการเชิญ PENDING แต่ไม่ส่ง SMS ให้คัดลอกและส่งเองเมื่อได้รับความยินยอม"
+  ],
+  [
+    "VIP",
+    "change",
+    "VIP/<code>/OFF",
+    "VIP/<EXISTING CODE>/OFF",
+    "Disable a VIP code.",
+    "ปิดการใช้งานโค้ด VIP",
+    "Check the code with INFO first. Changes the active flag; does not cancel orders, release checkout reservations or refund payments.",
+    "ตรวจโค้ดด้วย INFO ก่อน เปลี่ยนสถานะการเปิดใช้งาน ไม่ยกเลิกคำสั่งซื้อ ไม่ปล่อยการจองเช็กเอาต์ และไม่คืนเงิน"
+  ],
+  [
+    "VIP",
+    "change",
+    "VIP/<code>/ON",
+    "VIP/<EXISTING CODE>/ON",
+    "Enable an eligible existing TRAVEL code.",
+    "เปิดใช้งานโค้ด TRAVEL เดิมที่มีสิทธิ์",
+    "Requires an active customer and eligible unused, unexpired code whose dates match the approved opening. Does not clear a checkout reservation.",
+    "ลูกค้าต้องเปิดใช้งาน โค้ดยังไม่ถูกใช้ ไม่หมดอายุ และวันที่ตรงตามช่วงเปิดขายที่อนุมัติ ไม่ปลดการจองเช็กเอาต์"
+  ],
+  [
+    "VIP",
+    "read",
+    "VIP/FIND/<name>",
+    "VIP/FIND/Sample Customer",
+    "Find VIP records by name.",
+    "ค้นหา VIP ด้วยชื่อ",
+    "Enter at least two characters. This same FIND command searches name, email, normalized phone and code; at most 100 results.",
+    "ระบุอย่างน้อยสองตัวอักษร FIND ใช้ค้นชื่อ อีเมล เบอร์โทร และโค้ด แสดงสูงสุด 100 รายการ"
+  ],
+  [
+    "VIP",
+    "read",
+    "VIP/FIND/<phone>",
+    "VIP/FIND/2025550100",
+    "Find VIP records by US phone number.",
+    "ค้นหา VIP ด้วยเบอร์โทรสหรัฐฯ",
+    "Enter the customer's phone. The sample uses a fictional number. Search does not change codes.",
+    "ระบุเบอร์โทรลูกค้า ตัวอย่างเป็นเบอร์สมมติ การค้นหาไม่แก้ไขโค้ด"
+  ],
+  [
+    "VIP",
+    "read",
+    "VIP/FIND/<email>",
+    "VIP/FIND/customer@example.com",
+    "Find VIP records by email.",
+    "ค้นหา VIP ด้วยอีเมล",
+    "Use the customer's email; partial text may match several records. Confirm identity before taking action.",
+    "ใช้อีเมลลูกค้า ข้อความบางส่วนอาจพบหลายรายการ ตรวจสอบตัวตนก่อนดำเนินการ"
+  ],
+  [
+    "VIP",
+    "read",
+    "VIP/FIND/<code>",
+    "VIP/FIND/EXAMPLE01",
+    "Find VIP records by code.",
+    "ค้นหา VIP ด้วยโค้ด",
+    "Search by full or partial code; confirm the exact result. EXAMPLE01 is illustrative.",
+    "ค้นด้วยโค้ดเต็มหรือบางส่วน ตรวจสอบผลที่ตรงกัน EXAMPLE01 เป็นตัวอย่างเท่านั้น"
+  ],
+  [
+    "VIP",
+    "read",
+    "VIP/LIST",
+    "VIP/LIST",
+    "List VIP codes.",
+    "แสดงรายการโค้ด VIP",
+    "Shows up to 500 newest codes with customer details; does not create or change codes.",
+    "แสดงโค้ดล่าสุดสูงสุด 500 รายการพร้อมข้อมูลลูกค้า ไม่สร้างหรือแก้ไขโค้ด"
+  ],
+  [
+    "VIP",
+    "read",
+    "VIP/LIST/P",
+    "VIP/LIST/P",
+    "List existing PRIVATE codes.",
+    "แสดงโค้ด PRIVATE ที่มีอยู่",
+    "Read-only historical list. PRIVATE creation and invitations are disabled in Phase 1.",
+    "ดูรายการเดิมเท่านั้น การสร้างโค้ด PRIVATE และส่งคำเชิญถูกปิดใน Phase 1"
+  ],
+  [
+    "VIP",
+    "read",
+    "VIP/LIST/T",
+    "VIP/LIST/T",
+    "List TRAVEL codes.",
+    "แสดงรายการโค้ด TRAVEL",
+    "Lists up to 500 newest TRAVEL codes; use INFO for one code.",
+    "แสดงโค้ด TRAVEL ล่าสุดสูงสุด 500 รายการ ใช้ INFO เพื่อดูโค้ดเดียว"
+  ],
+  [
+    "VIP",
+    "read",
+    "VIP/HELP",
+    "VIP/HELP",
+    "Show the VIP command list returned by the server.",
+    "แสดงรายการคำสั่ง VIP จากเซิร์ฟเวอร์",
+    "CODE in server examples means the actual VIP code, not the literal word CODE.",
+    "คำว่า CODE ในตัวอย่างเซิร์ฟเวอร์หมายถึงโค้ด VIP จริง ไม่ใช่คำว่า CODE"
+  ],
+  [
+    "ORDER",
+    "read",
+    "ORDER/LIST",
+    "ORDER/LIST",
+    "List recent completed-order fulfillment records.",
+    "แสดงรายการจัดส่งของคำสั่งซื้อที่บันทึกเสร็จแล้ว",
+    "Returns up to 100 most recent orders, statuses, services and tracking references; use the IDs with INFO.",
+    "แสดงสูงสุด 100 คำสั่งซื้อล่าสุด พร้อมสถานะ บริการ และเลขติดตาม ใช้รหัสกับ INFO"
+  ],
+  [
+    "ORDER",
+    "read",
+    "ORDER/INFO/<ID>",
+    "ORDER/INFO/<ORDER ID>",
+    "Review a single order before acting.",
+    "ตรวจสอบคำสั่งซื้อก่อนดำเนินการ",
+    "Returns fulfillment, total, items and customer information, including approved delivery corrections when available. Verify final recipient and address, not just purchaser name.",
+    "แสดงการจัดส่ง ยอดเงิน สินค้า และข้อมูลลูกค้า รวมการแก้ไขการจัดส่งที่อนุมัติเมื่อมี ตรวจชื่อผู้รับและที่อยู่ปลายทาง ไม่ใช่แค่ชื่อผู้ซื้อ"
+  ],
+  [
+    "ORDER",
+    "change",
+    "ORDER/DIRECT/<ID>",
+    "ORDER/DIRECT/<ORDER ID>",
+    "Select CHAYNOVA manual direct delivery.",
+    "เลือกการจัดส่งด้วยตนเองของ CHAYNOVA",
+    "Completed order must be PENDING or PROCESSING with no tracking. Sets CHAYNOVA / MANUAL_DIRECT; does not charge or send mail.",
+    "คำสั่งซื้อต้องอยู่ PENDING หรือ PROCESSING และยังไม่มีเลขติดตาม ตั้งเป็น CHAYNOVA / MANUAL_DIRECT ไม่เก็บเงินหรือส่งอีเมล"
+  ],
+  [
+    "ORDER",
+    "change",
+    "ORDER/USPS/<ID>",
+    "ORDER/USPS/<ORDER ID>",
+    "Select manual USPS fulfillment.",
+    "เลือกการจัดส่ง USPS แบบดำเนินการเอง",
+    "PENDING or PROCESSING with no tracking. Sets USPS / MANUAL_USPS; purchase a real label separately. No postage purchase or customer charge here.",
+    "ต้องอยู่ PENDING หรือ PROCESSING และไม่มีเลขติดตาม ตั้งเป็น USPS / MANUAL_USPS ซื้อฉลากจริงแยกต่างหาก คำสั่งนี้ไม่ซื้อฉลากหรือเก็บเงินลูกค้า"
+  ],
+  [
+    "ORDER",
+    "change",
+    "ORDER/SWITCH-USPS/<ID>",
+    "ORDER/SWITCH-USPS/<ORDER ID>",
+    "Switch an untracked CHAYNOVA order to manual USPS.",
+    "เปลี่ยนคำสั่งซื้อ CHAYNOVA ที่ยังไม่มีเลขติดตามเป็น USPS",
+    "Only CHAYNOVA DIRECT/MANUAL_DIRECT in PENDING or PROCESSING and without tracking. No new charge or label purchase.",
+    "ใช้กับ CHAYNOVA DIRECT/MANUAL_DIRECT สถานะ PENDING หรือ PROCESSING ที่ไม่มีเลขติดตาม ไม่เก็บเงินหรือซื้อฉลากเพิ่ม"
+  ],
+  [
+    "ORDER",
+    "change",
+    "ORDER/PROCESS/<ID>",
+    "ORDER/PROCESS/<ORDER ID>",
+    "Start packing a paid completed order.",
+    "เริ่มจัดเตรียมและบรรจุคำสั่งซื้อที่ชำระแล้ว",
+    "Only PENDING with eligible manual USPS or CHAYNOVA delivery. Sets PROCESSING; normalizes DIRECT to MANUAL_DIRECT. Does not capture payment.",
+    "ใช้กับ PENDING ที่มีวิธีจัดส่ง USPS แบบดำเนินการเองหรือ CHAYNOVA ที่รองรับ เปลี่ยนเป็น PROCESSING และปรับ DIRECT เป็น MANUAL_DIRECT ไม่ตัดเงิน"
+  ],
+  [
+    "ORDER",
+    "change",
+    "ORDER/SHIP/<ID>/<TRACKING>",
+    "ORDER/SHIP/<ORDER ID>/<USPS TRACKING>",
+    "Record USPS tracking and mark shipped.",
+    "บันทึกเลขติดตาม USPS และเปลี่ยนเป็นจัดส่งแล้ว",
+    "Use when the package is actually dispatched. Requires PROCESSING / USPS / MANUAL_USPS with no saved tracking; valid unique uppercase letters/digits (10–40). Does not itself send email.",
+    "ใช้เมื่อส่งพัสดุจริง ต้องเป็น PROCESSING / USPS / MANUAL_USPS ไม่มีเลขเดิม ใช้ตัวอักษรพิมพ์ใหญ่หรือตัวเลข 10–40 ตัวและไม่ซ้ำ คำสั่งนี้ไม่ส่งอีเมลเอง"
+  ],
+  [
+    "ORDER",
+    "change",
+    "ORDER/SHIP/<ID>",
+    "ORDER/SHIP/<ORDER ID>",
+    "Mark shipped using an already saved tracking reference.",
+    "เปลี่ยนเป็นจัดส่งแล้วโดยใช้เลขติดตามที่บันทึกไว้",
+    "Requires PROCESSING and valid saved UPS/FedEx emergency or USPS manual tracking, including combined shipments. Mark only after dispatch; no new tracking or charge.",
+    "ต้องเป็น PROCESSING และมีเลข UPS/FedEx กรณีพิเศษหรือ USPS ที่ถูกต้อง รวมพัสดุที่รวมกัน เปลี่ยนสถานะหลังส่งจริงเท่านั้น ไม่เพิ่มเลขหรือเก็บเงิน"
+  ],
+  [
+    "ORDER",
+    "caution",
+    "ORDER/TRACK/<ID>/<UPS|FEDEX>/<TRACKING>",
+    "ORDER/TRACK/<ORDER ID>/UPS/<UPS TRACKING>",
+    "Save emergency UPS or FedEx tracking without marking shipped.",
+    "บันทึกเลขติดตาม UPS หรือ FedEx กรณีพิเศษโดยยังไม่เปลี่ยนเป็นจัดส่งแล้ว",
+    "Requires PENDING/PROCESSING, CHAYNOVA / MANUAL_DIRECT and no existing tracking; use customer-approved exceptional carrier. UPS: 1Z + 16 uppercase letters/digits; FedEx: 12–22 digits. Ordinary duplicate protection remains. Use SHIP later and tracking mail separately.",
+    "ต้องเป็น PENDING/PROCESSING, CHAYNOVA / MANUAL_DIRECT และไม่มีเลขเดิม ใช้ขนส่งกรณีพิเศษที่ลูกค้ายินยอม UPS: 1Z ตามด้วยอักษรใหญ่หรือตัวเลข 16 ตัว FedEx: ตัวเลข 12–22 ตัว ระบบยังป้องกันเลขซ้ำ ใช้ SHIP เมื่อส่งจริงและส่งอีเมลติดตามแยก"
+  ],
+  [
+    "ORDER",
+    "caution",
+    "ORDER/COMBINE/<FIRST-ID>/<SECOND-ID>/<USPS|UPS|FEDEX>/<TRACKING>",
+    "ORDER/COMBINE/<FIRST ORDER ID>/<SECOND ORDER ID>/USPS/<USPS TRACKING>",
+    "Assign one tracking number to two orders in the same parcel.",
+    "ใช้เลขติดตามเดียวกันกับสองคำสั่งซื้อในพัสดุเดียว",
+    "Use ORDER/INFO for both IDs first; the dashboard “Combine two orders before shipping” review is recommended. Both must be distinct, live PAID, PROCESSING, same eligible carrier service, exact shipping address, verified email and final recipient. First may be untracked or already have this exact reference; second must be untracked. No third order may use it; existing tracking notification records can block the change. Same physical parcel only. Does not mark shipped, charge, consume stock or email; dispatch then mark each shipped and review each email separately.",
+    "ใช้ ORDER/INFO ตรวจทั้งสองรหัสก่อน แนะนำหน้าตรวจสอบ Combine Orders ทั้งสองต้องเป็นคนละคำสั่งซื้อ ชำระเงินจริงแล้ว สถานะ PROCESSING บริการขนส่งเดียวกัน ที่อยู่ตรงกันทุกส่วน อีเมลและชื่อผู้รับที่ยืนยันแล้วตรงกัน รายการแรกไม่มีเลขหรือมีเลขเดียวกันนี้ รายการที่สองต้องไม่มีเลข ห้ามมีรายการที่สามใช้เลขนี้ ประวัติอีเมลติดตามอาจทำให้ไม่อนุญาต ใช้เมื่ออยู่ในพัสดุเดียวจริง ไม่เปลี่ยนสถานะส่ง ไม่เก็บเงิน ไม่ตัดสต็อก และไม่ส่งอีเมล หลังส่งจริงให้เปลี่ยนสถานะและตรวจอีเมลของแต่ละรายการแยกกัน"
+  ],
+  [
+    "ORDER",
+    "change",
+    "ORDER/DELIVERED/<ID>",
+    "ORDER/DELIVERED/<ORDER ID>",
+    "Mark an eligible order delivered.",
+    "เปลี่ยนสถานะคำสั่งซื้อเป็นส่งถึงแล้ว",
+    "Only after confirmed delivery. Manual direct can transition from PROCESSING; eligible tracked USPS/UPS/FedEx from SHIPPED. Does not charge or refund.",
+    "ใช้เมื่อยืนยันว่าถึงผู้รับจริงแล้ว MANUAL_DIRECT เปลี่ยนจาก PROCESSING ได้ และ USPS/UPS/FedEx ที่มีเลขติดตามเปลี่ยนจาก SHIPPED ได้ ไม่เก็บเงินหรือคืนเงิน"
+  ],
+  [
+    "ORDER",
+    "read",
+    "ORDER/HELP",
+    "ORDER/HELP",
+    "Show the available order commands.",
+    "แสดงคำสั่งจัดการคำสั่งซื้อ",
+    "Check server-supported syntax if uncertain; no order is changed.",
+    "ตรวจรูปแบบคำสั่งที่เซิร์ฟเวอร์รองรับเมื่อไม่แน่ใจ ไม่แก้ไขคำสั่งซื้อ"
+  ],
+  [
+    "DELIVERY",
+    "read",
+    "DELIVERY/ZIP/LIST",
+    "DELIVERY/ZIP/LIST",
+    "Show the configured local delivery ZIP codes.",
+    "แสดงรหัสไปรษณีย์สำหรับจัดส่งในพื้นที่",
+    "Lists the configured ZIPs; does not change eligibility.",
+    "แสดงรหัสที่ตั้งไว้ ไม่เปลี่ยนสิทธิ์การจัดส่ง"
+  ],
+  [
+    "DELIVERY",
+    "change",
+    "DELIVERY/ZIP/ADD <ZIP>",
+    "DELIVERY/ZIP/ADD <FIVE-DIGIT ZIP>",
+    "Add a local delivery ZIP.",
+    "เพิ่มรหัสไปรษณีย์ในพื้นที่จัดส่ง",
+    "Use a space after ADD, not a slash, followed by exactly five digits. Changes the local ZIP list; verify that you can serve the area first.",
+    "เว้นวรรคหลัง ADD ไม่ใช้เครื่องหมาย / ตามด้วยตัวเลขห้าหลัก เปลี่ยนรายการพื้นที่จัดส่ง ให้ตรวจว่าสามารถจัดส่งพื้นที่นั้นได้ก่อน"
+  ],
+  [
+    "DELIVERY",
+    "change",
+    "DELIVERY/ZIP/REMOVE <ZIP>",
+    "DELIVERY/ZIP/REMOVE <FIVE-DIGIT ZIP>",
+    "Remove a local delivery ZIP.",
+    "ลบรหัสไปรษณีย์ออกจากพื้นที่จัดส่ง",
+    "Use a space and exactly five digits. Changes local ZIP configuration; does not change existing order addresses.",
+    "ใช้เว้นวรรคและตัวเลขห้าหลัก เปลี่ยนการตั้งค่าพื้นที่ ไม่แก้ที่อยู่คำสั่งซื้อเดิม"
+  ],
+  [
+    "DELIVERY",
+    "read",
+    "DELIVERY/ZIP/CHECK <ZIP>",
+    "DELIVERY/ZIP/CHECK 12206",
+    "Check whether a ZIP is configured as local.",
+    "ตรวจว่ารหัสไปรษณีย์อยู่ในพื้นที่จัดส่งหรือไม่",
+    "Use a space before five digits. Returns proposed local direct or distant USPS method, subject to actual address verification and USPS eligibility. No record change.",
+    "เว้นวรรคก่อนตัวเลขห้าหลัก แสดงวิธีจัดส่งในพื้นที่หรือ USPS นอกพื้นที่ที่เสนอ ยังต้องตรวจที่อยู่และสิทธิ์ USPS ไม่แก้ข้อมูล"
+  ],
+  [
+    "DELIVERY",
+    "read",
+    "DELIVERY/INFO",
+    "DELIVERY/INFO",
+    "Show the delivery configuration and ZIP list.",
+    "แสดงการตั้งค่าจัดส่งและรายการรหัสไปรษณีย์",
+    "Displays TRAVEL delivery policy from this handler: direct or distant USPS, zero customer shipping charge, CHAYNOVA pays. Not a live carrier quote.",
+    "แสดงนโยบายจัดส่ง TRAVEL จากคำสั่งนี้: จัดส่งเองหรือ USPS นอกพื้นที่ ลูกค้าไม่เสียค่าจัดส่ง CHAYNOVA เป็นผู้จ่าย ไม่ใช่ราคาจริงจากขนส่ง"
+  ],
+  [
+    "DELIVERY",
+    "read",
+    "DELIVERY/HELP",
+    "DELIVERY/HELP",
+    "Show delivery command syntax.",
+    "แสดงรูปแบบคำสั่งจัดส่ง",
+    "ZIP arguments use a space, unlike most slash commands.",
+    "อาร์กิวเมนต์ ZIP ใช้เว้นวรรค ต่างจากคำสั่งส่วนใหญ่ที่ใช้ /"
+  ],
+  [
+    "EMAIL",
+    "read",
+    "EMAIL/HELP",
+    "EMAIL/HELP",
+    "Show order-email commands and processor readiness.",
+    "แสดงคำสั่งอีเมลคำสั่งซื้อและความพร้อมของระบบ",
+    "Displays available email commands and processor_ready. Does not send email.",
+    "แสดงคำสั่งและ processor_ready ไม่ส่งอีเมล"
+  ],
+  [
+    "EMAIL",
+    "read",
+    "EMAIL/INFO/<ORDER-ID>",
+    "EMAIL/INFO/<ORDER ID>",
+    "Check confirmation and administrator email records.",
+    "ตรวจสถานะอีเมลยืนยันลูกค้าและแจ้งผู้ดูแล",
+    "Returns CUSTOMER_CONFIRMATION and ADMIN_NEW_ORDER records when present, including status and attempts. SENT means recorded as sent, not guaranteed inbox delivery.",
+    "แสดงรายการ CUSTOMER_CONFIRMATION และ ADMIN_NEW_ORDER เมื่อมี พร้อมสถานะและจำนวนครั้งที่ลอง SENT หมายถึงระบบบันทึกว่าส่งแล้ว ไม่รับประกันว่าเข้ากล่องข้อความ"
+  ],
+  [
+    "EMAIL",
+    "caution",
+    "EMAIL/SEND/<ORDER-ID>",
+    "EMAIL/SEND/<ORDER ID>",
+    "Process the two existing order notification types.",
+    "ประมวลผลอีเมลแจ้งเตือนคำสั่งซื้อสองประเภท",
+    "Inspect EMAIL/INFO first. May send confirmation to customer and new-order notice to admin if eligible, using existing processing safeguards and active email configuration. Not a tracking email or unconditional resend. If uncertain, check INFO before retrying.",
+    "ตรวจ EMAIL/INFO ก่อน อาจส่งอีเมลยืนยันลูกค้าและแจ้งผู้ดูแลเมื่อมีสิทธิ์ ตามระบบป้องกันและการตั้งค่าอีเมลที่ใช้งาน ไม่ใช่อีเมลติดตามหรือส่งซ้ำโดยไม่มีเงื่อนไข หากไม่แน่ใจให้ตรวจ INFO ก่อนลองใหม่"
+  ],
+  [
+    "EMAIL",
+    "caution",
+    "EMAIL/RECOVER",
+    "—",
+    "Run the existing notification recovery process.",
+    "เรียกกระบวนการกู้คืนการแจ้งเตือนเดิม",
+    "This is not limited to one order and may process eligible email records. Review notification state and recovery scope first; do not use as routine resend. Type manually only if intentionally authorized.",
+    "คำสั่งนี้ไม่จำกัดคำสั่งซื้อเดียวและอาจประมวลผลอีเมลที่เข้าเงื่อนไข ตรวจสถานะและขอบเขตก่อน ไม่ใช้เป็นคำสั่งส่งซ้ำทั่วไป พิมพ์เองเมื่อได้รับอนุมัติให้ดำเนินการเท่านั้น"
+  ],
+  [
+    "TRACKING-MAIL",
+    "read",
+    "TRACKING-MAIL/INFO/<ID>",
+    "TRACKING-MAIL/INFO/<ORDER ID>",
+    "Preview tracking email or view its existing status.",
+    "ดูตัวอย่างอีเมลติดตามหรือสถานะเดิม",
+    "Requires a live order, live payment/email environments, eligible saved tracking and valid customer email. READY includes recipient, content and preview_hash. SENT/SENDING/REVIEW_REQUIRED may indicate previous processing; do not blindly retry.",
+    "ต้องเป็นคำสั่งซื้อจริง ระบบชำระเงินและอีเมล LIVE มีเลขติดตามที่รองรับและอีเมลลูกค้าถูกต้อง READY แสดงผู้รับ เนื้อหา และ preview_hash ส่วน SENT/SENDING/REVIEW_REQUIRED อาจหมายถึงเคยประมวลผลแล้ว ห้ามลองซ้ำโดยไม่ตรวจสอบ"
+  ],
+  [
+    "TRACKING-MAIL",
+    "caution",
+    "TRACKING-MAIL/SEND/<ID>/<preview_hash>",
+    "TRACKING-MAIL/SEND/<ORDER ID>/<PREVIEW HASH>",
+    "Send a tracking email matching the reviewed preview.",
+    "ส่งอีเมลติดตามตามตัวอย่างที่ตรวจแล้ว",
+    "Use INFO first, verify recipient and number, and use its exact 64-character lowercase hex preview_hash. Existing durable per-order claim prevents ordinary duplicate sends; if changed or uncertain, reopen INFO. Prefer the dashboard preview/send button. No shipment-status change.",
+    "ใช้ INFO ก่อน ตรวจผู้รับและเลขติดตาม ใช้ preview_hash จริง 64 ตัวอักษรเลขฐานสิบหกตัวพิมพ์เล็ก ระบบบันทึกสิทธิ์การส่งต่อคำสั่งซื้อเพื่อป้องกันการส่งซ้ำ หากเปลี่ยนหรือไม่แน่ใจให้เปิด INFO ใหม่ แนะนำปุ่มดูตัวอย่างและส่งบนแดชบอร์ด ไม่เปลี่ยนสถานะจัดส่ง"
+  ],
+  [
+    "RECOVERY",
+    "read",
+    "RECOVERY/HELP",
+    "RECOVERY/HELP",
+    "Show secure checkout recovery command syntax.",
+    "แสดงรูปแบบคำสั่งกู้คืนเช็กเอาต์อย่างปลอดภัย",
+    "Read the server's independent identity verification instructions. Never request card numbers, PINs or security codes.",
+    "อ่านคำแนะนำการยืนยันตัวตนแยกต่างหากจากเซิร์ฟเวอร์ ห้ามขอเลขบัตร PIN หรือรหัสความปลอดภัย"
+  ],
+  [
+    "RECOVERY",
+    "caution",
+    "RECOVERY/REVIEW/<customer checkout reference>",
+    "RECOVERY/REVIEW/<CHECKOUT UUID>",
+    "Review an interrupted checkout for recovery eligibility.",
+    "ตรวจสอบเช็กเอาต์ที่ติดขัดว่ากู้คืนได้หรือไม่",
+    "Use the customer's exact lowercase UUID checkout reference. Review is part of a sensitive recovery workflow; do not use a reference alone as identity proof. The review handler delegates to the existing recovery service.",
+    "ใช้รหัสอ้างอิงเช็กเอาต์ UUID ตัวพิมพ์เล็กของลูกค้าจริง เป็นส่วนหนึ่งของกระบวนการที่ละเอียดอ่อน ห้ามใช้รหัสอ้างอิงอย่างเดียวแทนการยืนยันตัวตน คำสั่งส่งต่อไปยังระบบกู้คืน"
+  ],
+  [
+    "RECOVERY",
+    "caution",
+    "RECOVERY/ISSUE/<order ID>/<checkout reference>/<review reference>/VERIFIED",
+    "RECOVERY/ISSUE/<ORDER UUID>/<CHECKOUT UUID>/<REVIEW HASH>/VERIFIED",
+    "Issue the secure recovery action after verification.",
+    "ดำเนินการกู้คืนอย่างปลอดภัยหลังยืนยันตัวตน",
+    "Requires the order and checkout UUIDs, exact 64-character lowercase hex review reference, and literal VERIFIED. Independently verify the registered VIP through contact information on file first; only then acknowledge VERIFIED. Do not use for payment capture, refund or order finalization.",
+    "ต้องใช้ UUID คำสั่งซื้อและเช็กเอาต์ รหัสอ้างอิงการตรวจ 64 ตัวอักษรเลขฐานสิบหกพิมพ์เล็ก และคำว่า VERIFIED ต้องยืนยันตัวตน VIP ผ่านช่องทางติดต่อที่ลงทะเบียนไว้โดยอิสระก่อน จึงใช้ VERIFIED ไม่ใช้เพื่อตัดเงิน คืนเงิน หรือปิดคำสั่งซื้อ"
+  ],
+  [
+    "FIT",
+    "read",
+    "FIT/HELP",
+    "FIT/HELP",
+    "Show packaging-fit certification commands.",
+    "แสดงคำสั่งรับรองความพอดีของบรรจุภัณฑ์",
+    "Physical testing is required. FIT commands do not authorize shipping or payment.",
+    "ต้องทดสอบบรรจุจริง คำสั่ง FIT ไม่อนุญาตให้จัดส่งหรือชำระเงิน"
+  ],
+  [
+    "FIT",
+    "read",
+    "FIT/LIST",
+    "FIT/LIST",
+    "List existing fit certifications.",
+    "แสดงรายการการรับรองความพอดี",
+    "Use the listed certification IDs to inspect individual certifications.",
+    "ใช้รหัสการรับรองในรายการเพื่อดูรายละเอียดแต่ละรายการ"
+  ],
+  [
+    "FIT",
+    "read",
+    "FIT/LIST/<before_id>",
+    "FIT/LIST/100",
+    "List an earlier page of fit certifications.",
+    "ดูรายการรับรองหน้าก่อนหน้า",
+    "Use the numeric before_id cursor from the list; 100 is only an example.",
+    "ใช้รหัส before_id แบบตัวเลขจากรายการ 100 เป็นเพียงตัวอย่าง"
+  ],
+  [
+    "FIT",
+    "read",
+    "FIT/INFO/<certification_id>",
+    "FIT/INFO/<CERTIFICATION ID>",
+    "Inspect one packaging-fit certification.",
+    "ตรวจรายละเอียดการรับรองความพอดีหนึ่งรายการ",
+    "Use a positive numeric certification ID, not an SKU, order ID or package ID.",
+    "ใช้รหัสการรับรองเป็นเลขจำนวนเต็มบวก ไม่ใช่ SKU รหัสคำสั่งซื้อหรือรหัสบรรจุภัณฑ์"
+  ],
+  [
+    "FIT",
+    "read",
+    "FIT/PREVIEW/<package_id>/<variant_id:quantity>",
+    "FIT/PREVIEW/1/101:2,102:1",
+    "Preview a package and exact item combination.",
+    "ดูตัวอย่างบรรจุภัณฑ์และชุดสินค้าที่ระบุ",
+    "Use positive numeric package and variant IDs; item quantities use colon, multiple items separated by commas. Example IDs are fictional; preview returns specification/digest for physical verification, not permission to ship.",
+    "ใช้รหัสบรรจุภัณฑ์และ variant เป็นตัวเลขบวก ใช้ : ระบุจำนวน และ , คั่นหลายรายการ รหัสตัวอย่างเป็นสมมติ ผลแสดงข้อกำหนด/digest สำหรับทดสอบจริง ไม่ใช่การอนุญาตส่ง"
+  ],
+  [
+    "FIT",
+    "caution",
+    "FIT/REVISION/<variant_id>/CONFIRM",
+    "FIT/REVISION/<VARIANT ID>/CONFIRM",
+    "Create a new fit revision for a merchandise variant.",
+    "สร้างรุ่นข้อมูลความพอดีใหม่ให้ variant สินค้า",
+    "Use only when physical fit-relevant product specifications change. Positive numeric variant ID and literal CONFIRM required. Invalidates previous fit assumptions; review affected certifications.",
+    "ใช้เมื่อคุณสมบัติสินค้าที่ส่งผลต่อความพอดีเปลี่ยนจริง ต้องใช้รหัส variant แบบตัวเลขบวกและ CONFIRM ทำให้ข้อมูลความพอดีเดิมใช้ไม่ได้ ตรวจรายการรับรองที่ได้รับผลกระทบ"
+  ],
+  [
+    "FIT",
+    "caution",
+    "FIT/CERTIFY/<package_id>/<cart>/<digest>/CONFIRM",
+    "FIT/CERTIFY/<PACKAGE ID>/<VARIANT ID>:<QTY>/<PREVIEW DIGEST>/CONFIRM",
+    "Certify a physically tested package and cart.",
+    "รับรองบรรจุภัณฑ์และชุดสินค้าที่ได้ทดสอบจริง",
+    "First perform FIT/PREVIEW and test packing physically. Use unchanged exact cart and lowercase 64-character hex digest, plus CONFIRM. Package must be active, verified, auto-select enabled and in stock. No shipping/payment is authorized.",
+    "ใช้ FIT/PREVIEW และทดสอบบรรจุจริงก่อน ใช้ชุดสินค้าเดิมและ digest เลขฐานสิบหกพิมพ์เล็ก 64 ตัว พร้อม CONFIRM บรรจุภัณฑ์ต้องเปิดใช้งาน ตรวจสอบแล้ว เปิดเลือกอัตโนมัติ และมีสต็อก ไม่อนุญาตให้จัดส่งหรือชำระเงิน"
+  ],
+  [
+    "FIT",
+    "caution",
+    "FIT/REVOKE/<certification_id>/CONFIRM",
+    "FIT/REVOKE/<CERTIFICATION ID>/CONFIRM",
+    "Revoke an existing fit certification.",
+    "เพิกถอนการรับรองความพอดีเดิม",
+    "Inspect FIT/INFO first. Use the exact positive numeric certification ID and CONFIRM; revoke only if the physical fit is no longer approved.",
+    "ตรวจ FIT/INFO ก่อน ใช้รหัสการรับรองตัวเลขบวกที่ถูกต้องและ CONFIRM เพิกถอนเมื่อความพอดีจริงไม่เป็นที่ยอมรับแล้ว"
+  ],
+  [
+    "RESTRICTED",
+    "restricted",
+    "EMAIL/RECOVER-APPROVED/CUSTOMER",
+    "—",
+    "Historical customer confirmation recovery.",
+    "คำสั่งกู้คืนอีเมลยืนยันลูกค้าสำหรับกรณีเดิม",
+    "Case-specific handler for a previously approved order, gated by a short-lived enable flag and strict eligibility. Not a general recovery tool. No runnable example or copy action; separate authorization required.",
+    "คำสั่งเฉพาะคำสั่งซื้อที่เคยได้รับอนุมัติ ต้องเปิดสิทธิ์ช่วงสั้นและผ่านเงื่อนไขเข้มงวด ไม่ใช่เครื่องมือกู้คืนทั่วไป ไม่มีตัวอย่างที่พร้อมรันหรือปุ่มคัดลอก ต้องอนุมัติแยก"
+  ],
+  [
+    "RESTRICTED",
+    "restricted",
+    "EMAIL/RECOVER-APPROVED/ADMIN",
+    "—",
+    "Historical administrator notification recovery.",
+    "คำสั่งกู้คืนอีเมลผู้ดูแลสำหรับกรณีเดิม",
+    "Same case-specific authorization and expiry gates; not a general resend command. Do not reuse for other orders.",
+    "มีข้อกำหนดการอนุมัติเฉพาะกรณีและวันหมดอายุเหมือนกัน ไม่ใช่คำสั่งส่งซ้ำทั่วไป ห้ามนำไปใช้กับคำสั่งซื้ออื่น"
+  ],
+  [
+    "RESTRICTED",
+    "restricted",
+    "EMAIL/DIAGNOSTIC/06D",
+    "—",
+    "Historical one-time live email diagnostic.",
+    "คำสั่งวินิจฉัยอีเมลจริงแบบครั้งเดียวในอดีต",
+    "Requires explicit temporary environment enablement, valid expiry, live configuration and a one-time database claim. May send live diagnostic email; not routine. Do not re-enable or run without separate approval.",
+    "ต้องเปิดสิทธิ์ชั่วคราวในระบบ มีเวลาหมดอายุที่ถูกต้อง การตั้งค่า LIVE และการบันทึกการเรียกใช้ครั้งเดียว อาจส่งอีเมลจริง ไม่ใช่คำสั่งประจำ ห้ามเปิดหรือเรียกใหม่โดยไม่อนุมัติแยก"
+  ]
+];
+    const groups = {
+        VIP:["VIP customers & discounts","ลูกค้า VIP และส่วนลด"],
+        ORDER:["Orders & combined shipping","คำสั่งซื้อและรวมพัสดุ"],
+        DELIVERY:["Delivery areas","พื้นที่จัดส่ง"],
+        EMAIL:["Order notifications","อีเมลแจ้งเตือนคำสั่งซื้อ"],
+        "TRACKING-MAIL":["Tracking emails","อีเมลเลขติดตาม"],
+        RECOVERY:["Secure checkout recovery","กู้คืนเช็กเอาต์อย่างปลอดภัย"],
+        FIT:["Packaging fit","ความพอดีของบรรจุภัณฑ์"],
+        RESTRICTED:["Restricted historical commands","คำสั่งเฉพาะกรณีในอดีต"]
+    };
+    const risks = {
+        read:["Read only","อ่านอย่างเดียว"],
+        change:["Changes records","แก้ไขข้อมูล"],
+        caution:["Extra caution","ต้องตรวจสอบเป็นพิเศษ"],
+        restricted:["Restricted","จำกัดสิทธิ์"]
+    };
+    const words = {
+        title:["Administrator Command Center","ศูนย์คำสั่งผู้ดูแลระบบ"],
+        intro:["Search in either language. Copy the command format or example, replace placeholders, then use the existing command console above only when ready.","ค้นหาได้ทั้งสองภาษา คัดลอกรูปแบบคำสั่งหรือตัวอย่าง แทนที่ข้อมูลในวงเล็บมุมด้วยข้อมูลจริง แล้วใช้ช่องคำสั่งด้านบนเมื่อพร้อมเท่านั้น"],
+        safety:["Reference only — nothing runs when you open this guide or copy a command. Text inside < > must be replaced; example names, IDs and numbers are illustrative. Do not run changes simply to test. Use uppercase command words and preserve the separators.","คู่มือเท่านั้น การเปิดหรือคัดลอกไม่รันคำสั่ง ต้องแทนที่ข้อความใน < > ด้วยข้อมูลจริง ชื่อ รหัส และตัวเลขตัวอย่างใช้ประกอบการอธิบาย ห้ามทดลองคำสั่งที่แก้ข้อมูลจริงโดยไม่จำเป็น ใช้คำสั่งตัวพิมพ์ใหญ่และคงเครื่องหมายคั่นไว้"],
+        search:["Search","ค้นหา"],
+        placeholder:["Command, topic, keyword","คำสั่ง หัวข้อ หรือคำค้น"],
+        category:["Category","หมวดหมู่"],
+        risk:["Action type","ประเภทการดำเนินการ"],
+        allGroups:["All categories","ทุกหมวดหมู่"],
+        allRisks:["All action types","ทุกประเภท"],
+        expand:["Expand visible","ขยายรายการที่แสดง"],
+        collapse:["Collapse all","ย่อทั้งหมด"],
+        format:["Command format","รูปแบบคำสั่ง"],
+        example:["Example / replace placeholders","ตัวอย่าง / แทนที่ข้อมูล"],
+        details:["When to use and what happens","วิธีใช้ เงื่อนไข และผลลัพธ์"],
+        copy:["Copy","คัดลอก"],
+        copied:["Copied. Paste into the command console only after reviewing.","คัดลอกแล้ว วางในช่องคำสั่งหลังตรวจสอบเท่านั้น"],
+        failed:["Clipboard unavailable. Select and copy the text manually.","ไม่สามารถเข้าถึงคลิปบอร์ด เลือกข้อความและคัดลอกด้วยตนเอง"],
+        noResults:["No commands match. Try another keyword or filter.","ไม่พบคำสั่ง ลองคำค้นหรือตัวกรองอื่น"],
+        restrictedNote:["Manual authorization required; no copy button for this command.","ต้องอนุมัติด้วยตนเอง ไม่มีปุ่มคัดลอกสำหรับคำสั่งนี้"],
+        toolsTitle:["Other dashboard tools (not slash commands)","เครื่องมืออื่นบนแดชบอร์ด (ไม่ใช่คำสั่งแบบ /)"],
+        toolsText:["Use the existing Inventory, Packaging, Product Photos and store settings controls for their own workflows. For pick lists, packing slips and delivery sheets use the order document preview/share buttons. For combined shipments use the existing order review panel to inspect both orders before confirming. This guide does not change any of those controls.","ใช้ปุ่มและแบบฟอร์มเดิมของสต็อก บรรจุภัณฑ์ รูปสินค้า และการตั้งค่าร้าน สำหรับใบหยิบสินค้า ใบจัดสินค้า และใบส่งสินค้า ให้ใช้ปุ่มดูตัวอย่าง/แชร์เอกสารคำสั่งซื้อ สำหรับการรวมพัสดุ ใช้หน้าตรวจสอบคำสั่งซื้อทั้งสองก่อนยืนยัน คู่มือนี้ไม่เปลี่ยนแปลงเครื่องมือเหล่านั้น"]
+    };
+    const get = id => document.getElementById(id);
+    const root = get("commandCenter");
+    const toggle = get("commandCenterButton");
+    let lang = 0;
+    const tr = key => words[key][lang];
+    const element = (tag, content, klass) => {
+        const e = document.createElement(tag);
+        if (content !== undefined) e.textContent = content;
+        if (klass) e.className = klass;
+        return e;
+    };
+    function options(id, entries, first) {
+        const control = get(id);
+        const current = control.value;
+        const opts = [["", first], ...Object.entries(entries).map(([key, values]) => [key, values[lang]])];
+        control.replaceChildren(...opts.map(([value, label]) => {
+            const opt = element("option", label);
+            opt.value = value;
+            return opt;
+        }));
+        control.value = opts.some(([value]) => value === current) ? current : "";
+    }
+    function badge(type) { return element("span", risks[type][lang], "cc-risk cc-" + type); }
+    function codeBox(text, copyable) {
+        const wrap = element("div", undefined, "cc-codebox");
+        wrap.append(element("code", text));
+        if (copyable) {
+            const button = element("button", tr("copy"));
+            button.type = "button";
+            button.dataset.ccCopy = text;
+            button.title = tr("copy");
+            button.setAttribute("aria-label", tr("copy") + " " + text);
+            wrap.append(button);
+        }
+        return wrap;
+    }
+    function render() {
+        const query = get("ccSearch").value.trim().toLowerCase();
+        const category = get("ccCategory").value;
+        const risk = get("ccRisk").value;
+        const matches = catalog.filter(row => {
+            const searchable = [row.join(" "),groups[row[0]].join(" "),risks[row[1]].join(" ")].join(" ").toLowerCase();
+            return (!category || row[0] === category) && (!risk || row[1] === risk) &&
+                query.split(/\s+/).every(term => searchable.includes(term));
+        });
+        get("ccCount").textContent = lang ? "แสดง " + matches.length + " จาก " + catalog.length + " รายการ" : matches.length + " of " + catalog.length + " entries";
+        get("ccStatus").textContent = "";
+        const nodes = [];
+        Object.keys(groups).forEach(group => {
+            const rows = matches.filter(row => row[0] === group);
+            if (!rows.length) return;
+            nodes.push(element("h4", groups[group][lang], "cc-group"));
+            rows.forEach(([cat, risk, format, example, en, th, enDetails, thDetails]) => {
+                const details = element("details", undefined, "cc-card");
+                const summary = element("summary");
+                const line = element("span", undefined, "cc-summary");
+                line.append(element("code", format), badge(risk));
+                summary.append(line, element("span", lang ? th : en, "cc-title"));
+                const body = element("div", undefined, "cc-body");
+                body.append(element("div", tr("details"), "cc-label"), element("p", lang ? thDetails : enDetails));
+                const allowCopy = risk !== "restricted" && example !== "—";
+                body.append(element("div", tr("format"), "cc-label"), codeBox(format, allowCopy));
+                if (example !== "—" && example !== format) body.append(element("div", tr("example"), "cc-label"), codeBox(example, allowCopy));
+                if (!allowCopy) body.append(element("p", tr("restrictedNote"), "muted"));
+                details.append(summary,body); nodes.push(details);
+            });
+        });
+        if (!nodes.length) nodes.push(element("p", tr("noResults")));
+        get("ccResults").replaceChildren(...nodes);
+    }
+    function setLanguage(next) {
+        lang = next;
+        root.lang = lang ? "th" : "en";
+        get("ccEnglish").setAttribute("aria-pressed", String(!lang));
+        get("ccThai").setAttribute("aria-pressed", String(!!lang));
+        const labels = {ccTitle:"title", ccIntro:"intro", ccSafety:"safety", ccSearchLabel:"search", ccCategoryLabel:"category", ccRiskLabel:"risk", ccExpand:"expand", ccCollapse:"collapse", ccToolsTitle:"toolsTitle", ccToolsText:"toolsText"};
+        Object.entries(labels).forEach(([id,key]) => { get(id).textContent = tr(key); });
+        get("ccSearch").placeholder = tr("placeholder");
+        options("ccCategory",groups,tr("allGroups"));
+        options("ccRisk",risks,tr("allRisks"));
+        get("ccLegend").replaceChildren(...Object.keys(risks).map(badge));
+        render();
+    }
     toggle.addEventListener("click", () => {
-        guide.hidden = !guide.hidden;
-        toggle.setAttribute("aria-expanded", String(!guide.hidden));
-        status.textContent = "";
+        root.hidden = !root.hidden;
+        toggle.setAttribute("aria-expanded", String(!root.hidden));
+        if (!root.hidden && !get("ccResults").children.length) setLanguage(lang);
     });
-
-    guide.addEventListener("click", async event => {
-        const button = event.target.closest("[data-vip-guide-copy]");
-        if (!button) return;
+    get("ccEnglish").addEventListener("click", () => setLanguage(0));
+    get("ccThai").addEventListener("click", () => setLanguage(1));
+    get("ccSearch").addEventListener("input", render);
+    get("ccCategory").addEventListener("change", render);
+    get("ccRisk").addEventListener("change", render);
+    get("ccExpand").addEventListener("click", () => root.querySelectorAll(".cc-card").forEach(card => { card.open = true; }));
+    get("ccCollapse").addEventListener("click", () => root.querySelectorAll(".cc-card").forEach(card => { card.open = false; }));
+    root.addEventListener("click", async event => {
+        const button = event.target.closest("[data-cc-copy]");
+        if (!button || !root.contains(button)) return;
         try {
-            await navigator.clipboard.writeText(
-                button.dataset.vipGuideCopy
-            );
-            status.textContent = "Command copied.";
+            await navigator.clipboard.writeText(button.dataset.ccCopy);
+            get("ccStatus").textContent = tr("copied");
         } catch {
-            status.textContent =
-                "Unable to copy. Select the command manually.";
+            get("ccStatus").textContent = tr("failed");
         }
     });
 }
