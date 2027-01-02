@@ -932,6 +932,8 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
                 <button class="primary full" type="submit">
                     Register & Generate Code
                 </button>
+                <button class="full" type="button" id="registerVipClear"
+                        title="Reset entered registration fields only">Reset</button>
 
             </form>
         </section>
@@ -947,6 +949,7 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
                 <button type="button" id="allButton">All</button>
                 <button type="button" id="privateButton">PRIVATE</button>
                 <button type="button" id="travelButton">TRAVEL</button>
+                <button type="button" id="vipSearchClear" title="Reset search and hide customer results">Reset</button>
             </form>
 
             <div id="vipCustomerListControls">
@@ -994,6 +997,7 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
             <button type="button" id="helpButton">
                 Command Help
             </button>
+            <button type="button" id="manualCommandClear" title="Reset the command input and displayed output only">Reset</button>
             <button type="button" id="commandCenterButton" aria-expanded="false" aria-controls="commandCenter">Administrator Command Center / ศูนย์คำสั่ง</button>
 
         </form>
@@ -1103,6 +1107,7 @@ const $ = id => document.getElementById(id);
 let adminSecret = "";
 let sessionVersion = 0;
 let busy = false;
+let vipAllRows = [];
 
 const API = "/api/admin/vip";
 
@@ -2216,6 +2221,7 @@ function logout() {
     $("loginMessage").textContent = "";
     $("customerList").replaceChildren();
     setVipCustomerListVisible(false);
+    vipAllRows = [];
     $("commandOutput").textContent = "Ready.";
     $("commandNotice").textContent = "";
     $("commandNotice").hidden = true;
@@ -2554,6 +2560,7 @@ async function refresh() {
     const data = await api("VIP/LIST");
     const rows = data.codes || [];
 
+    vipAllRows = rows;
     updateStats(rows);
     renderCustomers(rows);
 }
@@ -2662,6 +2669,13 @@ $("loginForm").addEventListener("submit", async event => {
 
 $("logoutButton").addEventListener("click", logout);
 
+$("registerVipClear").addEventListener("click", () => {
+    if (busy) return;
+    $("registerForm").reset();
+    $("discountType").value = "T";
+    $("fullName").focus();
+});
+
 $("registerForm").addEventListener("submit", event => {
     event.preventDefault();
 
@@ -2721,6 +2735,23 @@ $("privateButton").addEventListener("click", () =>
 $("travelButton").addEventListener("click", () =>
     run(() => filterCustomers("VIP/LIST/T"))
 );
+
+$("vipSearchClear").addEventListener("click", () => {
+    if (busy) return;
+    $("searchForm").reset();
+    setVipCustomerListVisible(false);
+    renderCustomers(vipAllRows);
+    $("searchInput").focus();
+});
+
+$("manualCommandClear").addEventListener("click", () => {
+    if (busy) return;
+    $("commandForm").reset();
+    $("commandOutput").textContent = "Ready.";
+    $("commandNotice").textContent = "";
+    $("commandNotice").hidden = true;
+    $("commandInput").focus();
+});
 
 $("commandForm").addEventListener("submit", event => {
     event.preventDefault();
@@ -5371,6 +5402,15 @@ function installOrderPrinting(){
         };
         panel.append(button);
     }
+    const clear=document.createElement("button");clear.type="button";clear.textContent="Reset";clear.id="orderDocumentsClear";
+    clear.title="Reset order ID and document details";
+    clear.onclick=()=>{
+        generation++;
+        if(typeof inventoryNestedTarget!=="undefined"&&inventoryNestedTarget&&panel.contains(inventoryNestedTarget))clearInventoryNested();
+        input.value="";reference.replaceChildren();status.textContent="";
+        input.focus();
+    };
+    panel.append(clear);
     panel.append(reference,status);installOrderSearch(host,mount);mount.append(panel);
 }
 function shortOrderDate(n){
@@ -5459,7 +5499,7 @@ function installOrderSearch(host,mount){
     const viewport=el('div');viewport.className='order-results-wrap';
     const table=el('table'),head=el('thead'),row=el('tr'),body=el('tbody');for(const t of ['Order ID','Created (ET)','Status updated (ET)','Delivery method','Status','Action']){const th=el('th',t);th.scope='col';row.append(th);}head.append(row);table.append(head,body);viewport.append(table);
     section.append(heading,controls,viewport,more,feedback);mount.append(section);
-    let version=0,offset=null;
+    let version=0,offset=null,cleared=false;
     const fullHistory=createOrderDateHistoryOpener({request:params=>combinedStatusRequest(params),sessionValid:()=>!!adminSecret,sessionToken:()=>sessionVersion,report:message=>{feedback.textContent=message;}});
     const historyTip=el('div');historyTip.id='cn-order-date-history-tip';historyTip.hidden=true;historyTip.setAttribute('role','tooltip');host.append(historyTip);
     let activeHistory=null,historySequence=0;
@@ -5507,7 +5547,7 @@ function installOrderSearch(host,mount){
         document.getElementById(subsectionId)?.addEventListener('toggle',hideHistory);
     }
     async function load(append=false){
-      if(!adminSecret)return;hideHistory();const token=++version,session=sessionVersion;more.hidden=true;
+      if(!adminSecret)return;cleared=false;hideHistory();const token=++version,session=sessionVersion;more.hidden=true;
       if(!append){body.replaceChildren();offset=null;}feedback.textContent='Loading orders…';
       try{
        const data=await combinedStatusRequest({list:1,query:q.value.trim(),status:filter.value,offset:append?offset:0});
@@ -5520,9 +5560,15 @@ function installOrderSearch(host,mount){
        offset=data.next_offset;more.hidden=offset==null;feedback.textContent=body.children.length?'':'No matching completed orders.';
       }catch(e){if(token===version&&session===sessionVersion)feedback.textContent=e.message||'Unable to load orders.';}
     }
-    search.onclick=()=>load();q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();load();}});filter.onchange=()=>load();reset.onclick=()=>{q.value='';filter.value='';load();};more.onclick=()=>load(true);
-    host.addEventListener('phase1-clear',()=>{hideHistory();fullHistory.close();version++;body.replaceChildren();q.value='';filter.value='';offset=null;more.hidden=true;feedback.textContent='';});
-    document.addEventListener('cn-order-status-updated',()=>load());
+    function clearOrderSearch(){
+        hideHistory();fullHistory.close();version++;cleared=true;
+        if(typeof inventoryNestedTarget!=="undefined"&&inventoryNestedTarget&&section.contains(inventoryNestedTarget))clearInventoryNested();
+        body.replaceChildren();q.value='';filter.value='';offset=null;more.hidden=true;feedback.textContent='';
+    }
+    search.onclick=()=>load();q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();load();}});filter.onchange=()=>load();
+    reset.title='Reset order search, filters and results';reset.onclick=()=>{clearOrderSearch();q.focus();};more.onclick=()=>load(true);
+    host.addEventListener('phase1-clear',clearOrderSearch);
+    document.addEventListener('cn-order-status-updated',()=>{if(!cleared)load();});
 }
 const phase1PrintObserver=new MutationObserver(()=>{
     installOrderPrinting();
