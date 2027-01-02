@@ -501,6 +501,42 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
 #inventoryPanel .inventory-table-wrap th,#inventoryPanel .inventory-table-wrap td {text-align:left;vertical-align:top;border-bottom:1px solid #dce6d8;padding:8px;white-space:nowrap;overflow-wrap:normal;word-break:normal;}
 #inventoryPanel .inventory-table-wrap td.inventory-text-cell {white-space:normal;overflow-wrap:break-word;min-width:18ch;max-width:46ch;}
 #inventoryPanel .inventory-table-wrap .inventory-row-link {white-space:nowrap;overflow-wrap:normal;word-break:normal;max-width:none;}
+
+/* Order results mirror the compact genuine inventory model table. */
+#cn-order-search .order-search-controls {display:flex;align-items:center;flex-wrap:wrap;gap:6px;}
+#cn-order-search .order-search-controls input {flex:1 1 180px;width:auto;min-width:0;padding:7px 9px;font-size:13px;}
+#cn-order-search .order-search-controls select {flex:0 1 auto;width:auto;max-width:100%;padding:7px 9px;font-size:13px;}
+#cn-order-search .order-search-controls button,#cn-order-search .order-action {min-height:32px;margin:0;padding:5px 10px;font-size:12px;}
+#cn-order-search .order-action {min-height:24px;padding:3px 8px;}
+#cn-order-search .order-results-wrap {overflow:auto;max-width:100%;min-width:0;margin:10px 0;max-height:280px;overscroll-behavior:contain;}
+#cn-order-search .order-results-wrap table {border-collapse:collapse;table-layout:auto;width:100%;font-size:13px;}
+#cn-order-search .order-results-wrap th,#cn-order-search .order-results-wrap td {text-align:left;vertical-align:middle;border-bottom:1px solid #dce6d8;padding:8px;white-space:nowrap;overflow-wrap:normal;word-break:normal;}
+#cn-order-search .order-results-wrap thead th {position:sticky;top:0;z-index:1;background:#f3f5ef;}
+#cn-order-search .order-results-wrap tbody tr:hover {background:#f3f5ef;}
+#cn-order-search .hover-short {display:inline-block;padding:1px 3px!important;margin:0!important;min-height:0!important;border:0!important;background:transparent!important;color:#3f6890!important;font:inherit;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px;cursor:pointer;white-space:nowrap;}
+#cn-order-search .hover-short:hover,#cn-order-search .hover-short:focus-visible {color:#244c6a!important;background:#eaf1f6!important;outline:1px solid #a7bccb;outline-offset:1px;}
+#phase1-combine-orders[hidden] {display:none!important;}
+/* The shared order ID tooltip remains visible even when Inventory is collapsed. */
+#phase1-order-panel #inventoryHoverNested .hover-identity {display:inline;padding:0 1px!important;margin:0!important;min-height:0!important;border:0!important;background:transparent!important;color:inherit!important;font:inherit;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px;cursor:pointer;text-align:left;white-space:inherit;}
+#phase1-order-panel #inventoryHoverNested .hover-identity:hover,#phase1-order-panel #inventoryHoverNested .hover-identity:focus-visible {color:#244c6a!important;background:#eaf1f6!important;outline:1px solid #a7bccb;outline-offset:1px;}
+#phase1-order-panel #inventoryHoverNested .compact-item {display:flex;align-items:flex-start;gap:6px;}
+#phase1-order-panel #inventoryHoverNested .compact-info {flex:1;min-width:0;overflow-wrap:anywhere;}
+#phase1-order-panel #inventoryHoverNested .compact-meta {margin:1px 0;color:#53615b;font-size:11px;line-height:1.2;overflow-wrap:anywhere;}
+#phase1-order-panel #inventoryHoverNested .compact-photo {width:46px;height:46px;flex:0 0 46px;margin:0;border-radius:4px;font-size:9px;line-height:1.1;}
+#phase1-order-panel #inventoryHoverNested .identity-select {margin-top:4px!important;}
+#phase1-order-panel #inventoryHoverNested .hover-head {display:flex;align-items:flex-start;gap:8px;justify-content:space-between;}
+#phase1-order-panel #inventoryHoverNested .hover-actions {display:flex;align-items:center;gap:3px;flex:none;}
+#phase1-order-panel #inventoryHoverNested .hover-action {width:auto;min-height:0!important;padding:3px 7px!important;margin:0!important;font-size:11px!important;line-height:1.3;border:1px solid #cfdbce;background:#f4f6f1;border-radius:4px;white-space:nowrap;cursor:pointer;}
+#phase1-order-panel #inventoryHoverNested {position:fixed;z-index:10001;width:max-content;max-width:min(240px,calc(100vw - 16px));max-height:min(45vh,300px);overflow:auto;box-sizing:border-box;padding:6px 7px;border:1px solid #bfcec1;border-radius:5px;background:#fdfefc;box-shadow:0 3px 12px #26332f2b;white-space:normal;text-align:left;font-size:12px;pointer-events:auto;}
+#phase1-order-panel #inventoryHoverNested .hover-full-text {white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text;margin:4px 0 0;color:#26332f;line-height:1.3;}
+#phase1-order-panel #inventoryHoverNested strong {font-size:12px;line-height:1.25;display:block;}
+#phase1-order-panel #inventoryHoverNested .hover-head {gap:5px;align-items:center;}
+#phase1-order-panel #inventoryHoverNested .hover-actions {gap:3px;}
+#phase1-order-panel #inventoryHoverNested .hover-action {padding:2px 5px!important;font-size:11px!important;line-height:1.15;}
+#phase1-order-panel #inventoryHoverNested .hover-copy-status {display:block;font-size:10px;margin-top:3px;color:#53615b;}
+#phase1-order-panel #inventoryHoverNested .hover-copy-status:empty {display:none;}
+#phase1-order-panel #inventoryHoverNested .compact-photo img{width:46px;height:46px;object-fit:contain;border-radius:4px;}
+
 #inventoryPanel #inventoryHover {position:fixed;z-index:10000;width:min(250px,calc(100vw - 16px));max-width:calc(100vw - 16px);box-sizing:border-box;padding:10px 12px;border:1px solid #cbd5c8;border-radius:8px;background:#fdfefc;box-shadow:0 6px 18px #26332f26;pointer-events:none;white-space:normal;overflow-wrap:break-word;text-align:left;font-size:13px;}
 #inventoryPanel #inventoryHover.inventory-history-tooltip {width:max-content;max-width:min(690px,calc(100vw - 16px));max-height:min(65vh,520px);overflow:auto;pointer-events:auto;}
 #inventoryPanel #inventoryHover .hover-history-wrap {overflow-x:auto;margin-top:8px;}
@@ -1099,7 +1135,7 @@ function installPhase1OrderPanel(){
                 Switch to USPS
             </button>
 
-            <button type="button" id="phase1-combine-open">
+            <button type="button" id="phase1-combine-open" aria-controls="phase1-combine-orders" aria-expanded="false">
                 Combine Orders
             </button>
 
@@ -1153,7 +1189,7 @@ function installPhase1OrderPanel(){
             <p class="muted">The order retains CHAYNOVA Direct delivery. Confirm customer agreement before saving.</p>
         </section>
 
-        <details id="phase1-combine-orders" style="margin:12px 0;padding:12px;border:1px solid #c8d1c8;border-radius:8px;">
+        <details id="phase1-combine-orders" hidden style="margin:12px 0;padding:12px;border:1px solid #c8d1c8;border-radius:8px;">
             <summary>Combine Orders</summary>
             <p class="muted">Review both orders before combining. They must be paid and processing, with the same customer, recipient, delivery address and eligible delivery service.</p>
             <label for="phase1-combine-first-id">First order ID</label>
@@ -1254,7 +1290,7 @@ function installPhase1OrderPanel(){
             ({
                 "phase1-order-mail-load":"Register UPS or FedEx tracking and prepare a manual customer email.",
                 "phase1-order-track-save":"Save the confirmed carrier tracking reference without changing delivery method.",
-                "phase1-combine-open":"Open Combine Orders and use the entered order ID. No orders are changed.",
+                "phase1-combine-open":"Show or hide Combine Orders. Uses the entered order ID when opening. No orders are changed.",
                 "phase1-combine-review":"Read and compare both orders before assigning a shared tracking number.",
                 "phase1-combine-save":"Assign one tracking number to two matching paid processing orders before carrier handoff.",
                 "phase1-tracking-email-open":"Review the stored carrier tracking, customer email and notification history before sending.",
@@ -1653,10 +1689,15 @@ function installPhase1OrderPanel(){
         combineGeneration++;reviewedPair=null;combineSave.disabled=true;
         combinePreview.replaceChildren();combinePreview.hidden=true;combineStatus.textContent=message;
     }
+    function setCombineVisible(show){
+        combineRoot.hidden=!show;
+        combineRoot.open=show;
+        combineOpen.setAttribute("aria-expanded",String(show));
+    }
     function clearCombine(){
         invalidateCombineReview();
         combineFirst.value="";combineSecond.value="";
-        combineCarrier.value="USPS";combineTracking.value="";combineRoot.open=false;
+        combineCarrier.value="USPS";combineTracking.value="";setCombineVisible(false);
     }
     idInput.addEventListener("input",()=>{
         invalidateCombineReview();
@@ -1665,10 +1706,11 @@ function installPhase1OrderPanel(){
     });
     combineOpen.addEventListener("click",()=>{
         if(busy||!adminSecret)return;
+        if(!combineRoot.hidden){setCombineVisible(false);return;}
         const id=idInput.value.trim();
         if(id&&!validCombineId(id)){
             invalidateCombineReview("Enter a valid first order ID.");
-            combineRoot.open=true;
+            setCombineVisible(true);
             combineRoot.scrollIntoView({block:"start",behavior:"auto"});
             idInput.focus({preventScroll:true});
             return;
@@ -1679,11 +1721,12 @@ function installPhase1OrderPanel(){
             combineSecond.value="";
             combineTracking.value="";
         }
-        combineRoot.open=true;
+        setCombineVisible(true);
         combineRoot.scrollIntoView({block:"start",behavior:"auto"});
         (combineFirst.value.trim()&&!combineSecond.value.trim()?combineSecond:combineFirst).focus({preventScroll:true});
     });
     combineRoot.addEventListener("toggle",()=>{
+        if(!combineRoot.open){setCombineVisible(false);return;}
         const id=idInput.value.trim();
         if(combineRoot.open&&!combineFirst.value.trim()&&validCombineId(id))combineFirst.value=id;
     });
@@ -3653,7 +3696,7 @@ let inventoryHoverTarget=null,inventoryHoverPinned=false,inventoryHoverCloseTime
 let inventoryHoverVersion=0,inventoryNestedVersion=0,inventoryHoverRequestTimer=null,inventoryNestedRequestTimer=null,inventoryHoverUrl=null,inventoryNestedUrl=null;
 function cancelInventoryHoverClose(){if(inventoryHoverCloseTimer!==null){clearTimeout(inventoryHoverCloseTimer);inventoryHoverCloseTimer=null;}}
 function cancelInventoryNestedClose(){if(inventoryNestedCloseTimer!==null){clearTimeout(inventoryNestedCloseTimer);inventoryNestedCloseTimer=null;}}
-function clearInventoryNested(){inventoryNestedVersion++;if(inventoryNestedRequestTimer!==null){clearTimeout(inventoryNestedRequestTimer);inventoryNestedRequestTimer=null;}if(inventoryNestedUrl){URL.revokeObjectURL(inventoryNestedUrl);inventoryNestedUrl=null;}cancelInventoryNestedClose();if(inventoryNestedTarget){inventoryNestedTarget.setAttribute('aria-expanded','false');inventoryNestedTarget=null;}inventoryNestedPinned=false;$('inventoryHoverNested').hidden=true;$('inventoryHoverNestedContent').replaceChildren();}
+function clearInventoryNested(){inventoryNestedVersion++;if(inventoryNestedRequestTimer!==null){clearTimeout(inventoryNestedRequestTimer);inventoryNestedRequestTimer=null;}if(inventoryNestedUrl){URL.revokeObjectURL(inventoryNestedUrl);inventoryNestedUrl=null;}cancelInventoryNestedClose();if(inventoryNestedTarget){inventoryNestedTarget.setAttribute('aria-expanded','false');inventoryNestedTarget=null;}inventoryNestedPinned=false;const tip=$('inventoryHoverNested');tip.hidden=true;$('inventoryHoverNestedContent').replaceChildren();if(tip.parentElement!==$('inventoryPanel'))$('inventoryPanel').append(tip);}
 function clearInventoryHover(){inventoryHoverVersion++;if(inventoryHoverRequestTimer!==null){clearTimeout(inventoryHoverRequestTimer);inventoryHoverRequestTimer=null;}if(inventoryHoverUrl){URL.revokeObjectURL(inventoryHoverUrl);inventoryHoverUrl=null;}cancelInventoryHoverClose();clearInventoryNested();if(inventoryHoverTarget)inventoryHoverTarget.removeAttribute('aria-describedby');inventoryHoverTarget=null;inventoryHoverPinned=false;$('inventoryHover').hidden=true;$('inventoryHoverContent').replaceChildren();}
 function scheduleInventoryHoverClose(){cancelInventoryHoverClose();if(!inventoryHoverPinned&&!inventoryNestedPinned)inventoryHoverCloseTimer=setTimeout(clearInventoryHover,650);}
 function scheduleInventoryNestedClose(){cancelInventoryNestedClose();if(!inventoryNestedPinned)inventoryNestedCloseTimer=setTimeout(clearInventoryNested,400);}
@@ -3683,6 +3726,7 @@ function showInventoryNested(target,label,value,pin=false){
  if(inventoryNestedTarget===target&&!$('inventoryHoverNested').hidden){if(pin)inventoryNestedPinned=true;return;}
  clearInventoryNested();inventoryNestedTarget=target;inventoryNestedPinned=pin;target.setAttribute('aria-expanded','true');
  const tip=$('inventoryHoverNested'),host=$('inventoryHoverNestedContent'),head=makeElement('div','','hover-head'),actions=makeElement('div','','hover-actions');
+ const orderPanel=$('phase1-order-panel');if(orderPanel?.contains(target))orderPanel.append(tip);
  const close=makeElement('button','×','hover-action');close.type='button';close.setAttribute('aria-label','Close field details');close.onclick=()=>{clearInventoryNested();cancelInventoryHoverClose();};
  head.append(makeElement('strong',label),actions);
  const full=makeElement(label==='Order ID'?'button':'div',value,'hover-full-text'+(label==='Order ID'?' hover-identity':'')),copy=makeElement('button','Copy','hover-action'),status=makeElement('span','','hover-copy-status');
@@ -3805,8 +3849,8 @@ $('inventoryHoverNested').onmouseenter=()=>{cancelInventoryHoverClose();cancelIn
 $('inventoryHoverNested').onmouseleave=e=>{if(!inventoryInside(e?.relatedTarget,inventoryNestedTarget))scheduleInventoryNestedClose();if(!inventoryInside(e?.relatedTarget,$('inventoryHover'))&&!inventoryInside(e?.relatedTarget,inventoryHoverTarget))scheduleInventoryHoverClose();};
 document.addEventListener('pointerdown',e=>{if(inventoryHoverTarget&&!inventoryInside(e.target,inventoryHoverTarget)&&!inventoryInside(e.target,$('inventoryHover'))&&!inventoryInside(e.target,$('inventoryHoverNested')))clearInventoryHover();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(inventoryNestedTarget)clearInventoryNested();else if(inventoryHoverTarget)clearInventoryHover();}});
-window.addEventListener('resize',()=>{if(inventoryHoverTarget)clearInventoryHover();});
-window.addEventListener('scroll',e=>{if(inventoryHoverTarget){if(inventoryInside(e.target,$('inventoryHover'))||inventoryInside(e.target,$('inventoryHoverNested'))){if(inventoryNestedTarget&&inventoryInside(e.target,$('inventoryHover')))positionInventoryPopup($('inventoryHoverNested'),inventoryNestedTarget,3);}else clearInventoryHover();}},true);
+window.addEventListener('resize',()=>{if(inventoryHoverTarget)clearInventoryHover();else if(inventoryNestedTarget&&$('phase1-order-panel')?.contains(inventoryNestedTarget))clearInventoryNested();});
+window.addEventListener('scroll',e=>{if(inventoryHoverTarget){if(inventoryInside(e.target,$('inventoryHover'))||inventoryInside(e.target,$('inventoryHoverNested'))){if(inventoryNestedTarget&&inventoryInside(e.target,$('inventoryHover')))positionInventoryPopup($('inventoryHoverNested'),inventoryNestedTarget,3);}else clearInventoryHover();}else if(inventoryNestedTarget&&$('phase1-order-panel')?.contains(inventoryNestedTarget)&&!inventoryInside(e.target,$('inventoryHoverNested')))clearInventoryNested();},true);
 
 function inventoryHoverActive(target,version,session,nested=false){
  return adminSecret&&session===sessionVersion&&target?.isConnected&&(nested?inventoryNestedVersion===version&&inventoryNestedTarget===target:inventoryHoverVersion===version&&inventoryHoverTarget===target);
@@ -5256,7 +5300,7 @@ function installOrderPrinting(){
         };
         panel.append(button);
     }
-    panel.append(reference,status);host.append(panel);installOrderSearch(host);
+    panel.append(reference,status);installOrderSearch(host);host.append(panel);
 }
 function installOrderSearch(host){
     if(document.getElementById('cn-order-search'))return;
@@ -5266,9 +5310,10 @@ function installOrderSearch(host){
     q.placeholder='Full or partial order ID';q.setAttribute('aria-label','Search order ID');q.maxLength=128;
     filter.setAttribute('aria-label','Order status');for(const value of ['','PENDING','PROCESSING','SHIPPED','DELIVERED','REVIEW_REQUIRED']){const o=el('option',value||'All statuses');o.value=value;filter.append(o);}
     for(const b of [search,reset,more])b.type='button';more.hidden=true;feedback.setAttribute('role','status');
-    const viewport=el('div');viewport.style.cssText='max-height:340px;overflow:auto;margin-top:8px';
-    const table=el('table'),head=el('thead'),row=el('tr'),body=el('tbody');for(const t of ['Order ID','Delivery method','Status','Action'])row.append(el('th',t));head.append(row);table.append(head,body);viewport.append(table);
-    section.append(heading,q,filter,search,reset,viewport,more,feedback);host.append(section);
+    const controls=el('div');controls.className='order-search-controls';controls.append(q,filter,search,reset);
+    const viewport=el('div');viewport.className='order-results-wrap';
+    const table=el('table'),head=el('thead'),row=el('tr'),body=el('tbody');for(const t of ['Order ID','Delivery method','Status','Action']){const th=el('th',t);th.scope='col';row.append(th);}head.append(row);table.append(head,body);viewport.append(table);
+    section.append(heading,controls,viewport,more,feedback);host.append(section);
     let version=0,offset=null;
     async function load(append=false){
       if(!adminSecret)return;const token=++version,session=sessionVersion;more.hidden=true;
@@ -5278,7 +5323,7 @@ function installOrderSearch(host){
        if(token!==version||session!==sessionVersion||!adminSecret)return;
        for(const o of data.orders){
         const tr=el('tr'),id=el('td'),carrier=el('td',o.carrier||(o.delivery_method==='CHAYNOVA'?'CHAYNOVA Direct':o.delivery_method)),status=el('td'),action=el('td'),statusLink=el('button',o.status),edit=el('button','Update status');
-        id.append(inventoryShortDetail('Order ID',o.order_id));statusLink.type=edit.type='button';statusLink.className='hover-short';statusLink.title=Number.isSafeInteger(o.status_changed_at)&&o.status_changed_at>0?new Date(o.status_changed_at*1000).toLocaleString('en-US',{timeZone:'America/New_York'})+' ET':'Timestamp not recorded';
+        id.append(inventoryShortDetail('Order ID',o.order_id));statusLink.type=edit.type='button';statusLink.className='hover-short';edit.className='order-action';statusLink.title=Number.isSafeInteger(o.status_changed_at)&&o.status_changed_at>0?new Date(o.status_changed_at*1000).toLocaleString('en-US',{timeZone:'America/New_York'})+' ET':'Timestamp not recorded';
         statusLink.onclick=edit.onclick=()=>openInventoryOrderPreview(o.order_id);status.append(statusLink);action.append(edit);tr.append(id,carrier,status,action);body.append(tr);
        }
        offset=data.next_offset;more.hidden=offset==null;feedback.textContent=body.children.length?'':'No matching completed orders.';
