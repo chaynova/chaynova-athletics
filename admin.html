@@ -516,6 +516,11 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
 #cn-order-search .hover-short {display:inline-block;padding:1px 3px!important;margin:0!important;min-height:0!important;border:0!important;background:transparent!important;color:#3f6890!important;font:inherit;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px;cursor:pointer;white-space:nowrap;}
 #cn-order-search .hover-short:hover,#cn-order-search .hover-short:focus-visible {color:#244c6a!important;background:#eaf1f6!important;outline:1px solid #a7bccb;outline-offset:1px;}
 #phase1-combine-orders[hidden] {display:none!important;}
+#phase1-order-panel > .order-subsection {margin:10px 0;border:1px solid #c8d1c8;border-radius:8px;background:#fdfefc;}
+#phase1-order-panel > .order-subsection > summary {cursor:pointer;padding:12px 14px;font-weight:700;color:#26332f;background:#f0f2ed;border-radius:7px;}
+#phase1-order-panel > .order-subsection > summary:hover {background:#e2e8e1;}
+#phase1-order-panel > .order-subsection[open] > summary {border-bottom:1px solid #c8d1c8;border-radius:7px 7px 0 0;}
+#phase1-order-panel > .order-subsection > .order-subsection-content {padding:12px 14px;min-width:0;}
 #phase1-order-panel .phase1-order-secondary-actions {display:flex;justify-content:flex-start;margin:-4px 0 8px;}
 #phase1-order-panel .phase1-order-secondary-actions button {margin:0;padding:6px 10px;min-height:30px;font-size:12px;font-weight:600;background:#f3f5ef;border-color:#c8d1c8;color:#53615b;}
 #phase1-order-panel .phase1-order-secondary-actions button:hover,#phase1-order-panel .phase1-order-secondary-actions button:focus-visible {background:#e2e8e1;color:#26332f;}
@@ -1104,7 +1109,9 @@ function installPhase1OrderPanel(){
 
     panel.innerHTML=`
         <h2>Order Management</h2>
-        <p>Phase 1 — Manual fulfillment</p>
+        <details id="phase1-manual-fulfillment" class="order-subsection">
+            <summary>Phase 1 — Manual fulfillment</summary>
+            <div class="order-subsection-content">
         <p>Customer delivery is free.
         Personal delivery is the default. Switch to USPS only when needed.
         Emergency UPS/FedEx tracking preserves CHAYNOVA Direct.</p>
@@ -1264,6 +1271,12 @@ function installPhase1OrderPanel(){
         <pre id="phase1-order-result"
              style="white-space:pre-wrap;
                     overflow-wrap:anywhere"></pre>
+            </div>
+        </details>
+        <details id="phase1-orders-documents" class="order-subsection" open>
+            <summary>Orders &amp; Order Documents</summary>
+            <div id="phase1-orders-documents-content" class="order-subsection-content"></div>
+        </details>
     `;
 
     const host=document.getElementById("dashboard-orders");
@@ -2603,6 +2616,9 @@ $("loginForm").addEventListener("submit", async event => {
         for(const section of document.querySelectorAll("#dashboard > details[data-dashboard-section]")){
             section.open=section.hasAttribute("data-default-open");
         }
+        const manual=$("phase1-manual-fulfillment"),documents=$("phase1-orders-documents");
+        if(manual)manual.open=false;
+        if(documents)documents.open=true;
         $("loginPanel").hidden = true;
         $("dashboard").hidden = false;
 
@@ -5301,7 +5317,7 @@ document.getElementById('phase1-order-panel')?.addEventListener('phase1-clear',(
 
 function installOrderPrinting(){
     if(document.getElementById("phase1-print-controls"))return;
-    const host=document.getElementById("phase1-order-panel");if(!host)return;
+    const host=document.getElementById("phase1-order-panel"),mount=document.getElementById("phase1-orders-documents-content");if(!host||!mount)return;
     const panel=document.createElement("section");panel.id="phase1-print-controls";
     const title=document.createElement("h3");title.textContent="Order Documents";panel.append(title);
     const input=document.createElement("input");input.placeholder="Completed order ID";input.autocomplete="off";input.setAttribute("aria-label","Completed order ID");panel.append(input);
@@ -5323,9 +5339,9 @@ function installOrderPrinting(){
         };
         panel.append(button);
     }
-    panel.append(reference,status);installOrderSearch(host);host.append(panel);
+    panel.append(reference,status);installOrderSearch(host,mount);mount.append(panel);
 }
-function installOrderSearch(host){
+function installOrderSearch(host,mount){
     if(document.getElementById('cn-order-search'))return;
     const section=document.createElement('section');section.id='cn-order-search';
     const el=(tag,t)=>{const n=document.createElement(tag);if(t!=null)n.textContent=t;return n;};
@@ -5336,7 +5352,7 @@ function installOrderSearch(host){
     const controls=el('div');controls.className='order-search-controls';controls.append(q,filter,search,reset);
     const viewport=el('div');viewport.className='order-results-wrap';
     const table=el('table'),head=el('thead'),row=el('tr'),body=el('tbody');for(const t of ['Order ID','Delivery method','Status','Action']){const th=el('th',t);th.scope='col';row.append(th);}head.append(row);table.append(head,body);viewport.append(table);
-    section.append(heading,controls,viewport,more,feedback);host.append(section);
+    section.append(heading,controls,viewport,more,feedback);mount.append(section);
     let version=0,offset=null;
     async function load(append=false){
       if(!adminSecret)return;const token=++version,session=sessionVersion;more.hidden=true;
