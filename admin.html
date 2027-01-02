@@ -5354,7 +5354,7 @@ function shortOrderDate(n){
 function fullOrderDate(n){return shortOrderDate(n)==='—'?'Timestamp not recorded':orderTime(n);}
 function orderStatusDateLabel(createdAt,statusAt){
     const updated=shortOrderDate(statusAt),created=shortOrderDate(createdAt);
-    return updated!=='—'?updated:created!=='—'?created+' · Created only':'—';
+    return updated!=='—'?updated:created;
 }
 function orderStatusDateDescription(createdAt,statusAt){
     if(shortOrderDate(statusAt)!=='—')return 'Last status update: '+fullOrderDate(statusAt);
