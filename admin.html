@@ -275,6 +275,9 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
 #photoViewerImage {display:block;width:100%;height:auto;max-height:65vh;object-fit:contain;margin:12px auto;}
 
 /* VIP customer list: compact disclosures, presentation only. */
+#vipCustomerListControls {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;}
+#vipCustomerListControls #resultCount {margin:5px 0;}
+#vipCustomerListControls button {font-size:13px;padding:7px 12px;margin-right:0;}
 #customerList .customer {padding:0;margin-top:8px;}
 #customerList .vip-customer-summary {
     display:flex;align-items:center;justify-content:space-between;
@@ -946,9 +949,13 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
                 <button type="button" id="travelButton">TRAVEL</button>
             </form>
 
-            <p id="resultCount" class="muted"></p>
+            <div id="vipCustomerListControls">
+                <p id="resultCount" class="muted"></p>
+                <button type="button" id="vipCustomerListToggle"
+                        aria-expanded="false" aria-controls="customerList">Show customers</button>
+            </div>
 
-            <div id="customerList"></div>
+            <div id="customerList" hidden></div>
         </section>
 
     </div>
@@ -2208,6 +2215,7 @@ function logout() {
     $("secret").value = "";
     $("loginMessage").textContent = "";
     $("customerList").replaceChildren();
+    setVipCustomerListVisible(false);
     $("commandOutput").textContent = "Ready.";
     $("commandNotice").textContent = "";
     $("commandNotice").hidden = true;
@@ -2331,6 +2339,17 @@ function updateStats(rows) {
     $("travelCount").textContent =
         vipRows.filter(row => row.type === "TRAVEL").length;
 }
+
+function setVipCustomerListVisible(visible) {
+    $("customerList").hidden = !visible;
+    const toggle = $("vipCustomerListToggle");
+    toggle.setAttribute("aria-expanded", String(visible));
+    toggle.textContent = visible ? "Hide customers" : "Show customers";
+}
+
+$("vipCustomerListToggle").addEventListener("click", () => {
+    setVipCustomerListVisible($("customerList").hidden);
+});
 
 function renderCustomers(rows) {
     const list = $("customerList");
@@ -2542,6 +2561,7 @@ async function refresh() {
 async function filterCustomers(command) {
     const data = await api(command);
     renderCustomers(data.codes || []);
+    setVipCustomerListVisible(true);
 }
 
 async function execute(command, reload = true) {
@@ -2619,6 +2639,7 @@ $("loginForm").addEventListener("submit", async event => {
         await refresh();
 
         // Restore only the presentation defaults after each successful sign-in.
+        setVipCustomerListVisible(false);
         for(const section of document.querySelectorAll("#dashboard > details[data-dashboard-section]")){
             section.open=section.hasAttribute("data-default-open");
         }
@@ -2687,7 +2708,10 @@ $("searchForm").addEventListener("submit", event => {
 });
 
 $("allButton").addEventListener("click", () =>
-    run(refresh)
+    run(async () => {
+        await refresh();
+        setVipCustomerListVisible(true);
+    })
 );
 
 $("privateButton").addEventListener("click", () =>
@@ -2708,6 +2732,7 @@ $("commandForm").addEventListener("submit", event => {
 
         if (Array.isArray(data.codes)) {
             renderCustomers(data.codes);
+            setVipCustomerListVisible(true);
         } else {
             await refresh();
         }
