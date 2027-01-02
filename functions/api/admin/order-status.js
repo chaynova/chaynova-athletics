@@ -47,7 +47,7 @@ export async function onRequest({request,env}){
   if(url.searchParams.get('list')==='1'){
    const q=url.searchParams.get('query')||'',filter=url.searchParams.get('status')||'',offset=Number(url.searchParams.get('offset')||0);
    if(q.length>128||!/^[-A-Za-z0-9_]*$/.test(q)||filter&&!states.has(filter)&&filter!=='REVIEW_REQUIRED'||!Number.isSafeInteger(offset)||offset<0||offset>1000000)return fail('Invalid order search.');
-   const result=await db.prepare(`SELECT f.order_id,f.status,f.delivery_method,f.service,
+   const result=await db.prepare(`SELECT f.order_id,f.status,f.delivery_method,f.service,f.created_at AS created_at,
      CASE WHEN upper(f.tracking_number) LIKE 'UPS%' THEN 'UPS' WHEN upper(f.tracking_number) LIKE 'FEDEX%' THEN 'FedEx' ELSE NULL END AS carrier,
      (SELECT recorded_at FROM chaynova_order_audit_events WHERE order_id=f.order_id AND kind='STATUS' AND new_value=f.status ORDER BY event_id DESC LIMIT 1) AS status_changed_at
      FROM order_fulfillment f JOIN completed_orders c ON c.order_id=f.order_id

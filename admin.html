@@ -508,6 +508,12 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
 #cn-order-search .order-search-controls select {flex:0 1 auto;width:auto;max-width:100%;padding:7px 9px;font-size:13px;}
 #cn-order-search .order-search-controls button,#cn-order-search .order-action {min-height:32px;margin:0;padding:5px 10px;font-size:12px;}
 #cn-order-search .order-action {min-height:24px;padding:3px 8px;}
+#cn-order-search .order-date-cell {font-variant-numeric:tabular-nums;white-space:nowrap;color:#53615b;}
+#cn-order-search .order-date-created {white-space:nowrap;cursor:help;}
+#cn-order-search .order-date-history {font:inherit;min-height:0!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;color:#3f6890;text-decoration:underline dotted;text-underline-offset:2px;white-space:nowrap;cursor:pointer;}
+#cn-order-search .order-date-history:hover,#cn-order-search .order-date-history:focus-visible {color:#244c6a;background:#eaf1f6!important;outline:1px solid #a7bccb;outline-offset:1px;}
+#cn-order-date-history-tip {position:fixed;z-index:10002;box-sizing:border-box;width:max-content;max-width:min(440px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;padding:10px 12px;border:1px solid #bfcec1;border-radius:7px;background:#fdfefc;color:#26332f;box-shadow:0 4px 12px #26332f26;font-size:12px;line-height:1.45;pointer-events:none;}
+#cn-order-date-history-tip[hidden] {display:none!important;}
 #cn-order-search .order-results-wrap {overflow:auto;max-width:100%;min-width:0;margin:10px 0;max-height:280px;overscroll-behavior:contain;}
 #cn-order-search .order-results-wrap table {border-collapse:collapse;table-layout:auto;width:100%;font-size:13px;}
 #cn-order-search .order-results-wrap th,#cn-order-search .order-results-wrap td {text-align:left;vertical-align:middle;border-bottom:1px solid #dce6d8;padding:8px;white-space:nowrap;overflow-wrap:normal;word-break:normal;}
@@ -5271,6 +5277,7 @@ if(document.readyState==="loading"){
 <script type="module">
 import {createCombinedOrderOpener} from "./admin-combined-order.mjs";
 import {createOrderDocumentOpener} from "./order-hover-documents.mjs";
+import {orderTime,eventSummary} from "./order-hover-state.mjs";
 async function combinedChecklistRequest(id,body=null){
     const version=sessionVersion;
     if(!adminSecret)throw Error('Please sign in.');
@@ -5341,6 +5348,61 @@ function installOrderPrinting(){
     }
     panel.append(reference,status);installOrderSearch(host,mount);mount.append(panel);
 }
+function shortOrderDate(n){
+    return Number.isSafeInteger(n)&&n>0&&Number.isFinite(new Date(n*1000).getTime()) ? new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',month:'numeric',day:'numeric',year:'2-digit',hour:'numeric',minute:'2-digit',hour12:true}).format(new Date(n*1000)) : '—';
+}
+function fullOrderDate(n){return shortOrderDate(n)==='—'?'Timestamp not recorded':orderTime(n);}
+// Standalone read-only history viewer; no order mutations and no photo requests.
+function createOrderDateHistoryOpener(deps){
+    let popup=null,generation=0;
+    function close(){generation++;if(popup&&!popup.closed)popup.close();popup=null;}
+    function open(id){
+        if(!/^[A-Za-z0-9_-]{1,128}$/.test(id)||!deps.sessionValid())return;
+        close();
+        const win=window.open('about:blank','_blank','width=800,height=820');
+        if(!win){deps.report('Allow popups to view full history.');return;}
+        win.opener=null;popup=win;
+        const token=++generation,session=deps.sessionToken();
+        const current=()=>token===generation&&popup===win&&!win.closed&&deps.sessionValid()&&deps.sessionToken()===session;
+        win.addEventListener('pagehide',()=>{if(popup===win){popup=null;generation++;}},{once:true});
+        const doc=win.document,el=(tag,t)=>{const n=doc.createElement(tag);if(t!=null)n.textContent=String(t);return n;};
+        doc.title='CHAYNOVA · Order history';
+        const style=el('style',`*{box-sizing:border-box}body{font:14px/1.45 Arial,sans-serif;color:#26332f;background:#f6f8f4;margin:18px}main{max-width:900px;margin:auto}h1{font-size:21px;margin:0 0 6px}p{margin:5px 0;overflow-wrap:anywhere}button{font:600 13px Arial;border:1px solid #bfcec1;background:#e2e8e1;color:#26332f;border-radius:6px;padding:7px 11px;cursor:pointer}button:disabled{opacity:.55;cursor:default}.heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.muted{color:#53615b;font-size:12px}.events{margin:12px 0}.event{background:#fdfefc;border:1px solid #c8d1c8;border-radius:6px;padding:10px 12px;margin:6px 0;overflow-wrap:anywhere}.event strong{display:block}.event p{margin:3px 0}button[hidden]{display:none!important}`);
+        doc.head.append(style);
+        const main=el('main'),heading=el('div'),title=el('h1','Order history'),closeButton=el('button','Close'),reference=el('p','Order ID: '+id),status=el('p'),list=el('div'),more=el('button','Load older events');
+        heading.className='heading';heading.append(title,closeButton);closeButton.type=more.type='button';closeButton.onclick=close;
+        reference.className='muted';status.setAttribute('role','status');list.className='events';more.hidden=true;
+        main.append(heading,reference,status,list,more);doc.body.replaceChildren(main);
+        let cursor=null,busy=false,count=0,started=false;
+        async function load(){
+            if(!current()||busy||(started&&cursor==null))return;
+            busy=true;more.disabled=true;status.textContent='Loading history…';
+            try{
+                const params={order_id:id};if(cursor!=null)params.before_event_id=cursor;
+                const data=await deps.request(params);
+                if(!current())return;
+                if(data.order_id!==id||!Array.isArray(data.events))throw Error('History unavailable');
+                const next=data.next_before_event_id;
+                if(next!=null&&(!Number.isSafeInteger(next)||next<=0||(cursor!=null&&next>=cursor)))throw Error('Invalid history cursor');
+                const entries=[];
+                for(const e of data.events){
+                    const article=el('article');article.className='event';
+                    const meta=el('p',fullOrderDate(e.recorded_at)+' · '+(e.source||'Source not recorded')+' · Event #'+e.event_id);meta.className='muted';
+                    article.append(el('strong',eventSummary(e)),meta,el('p','Reason: '+(e.reason||'Not recorded')));
+                    if(e.completed_at!=null)article.append(el('p','Completion: '+fullOrderDate(e.completed_at)));
+                    entries.push(article);
+                }
+                list.append(...entries);count+=entries.length;cursor=next??null;started=true;
+                status.textContent=count?count+' recorded event'+(count===1?'':'s')+(cursor==null?' · All history shown':' · Older events available'):'No recorded edits yet.';
+                more.hidden=cursor==null;more.textContent='Load older events';
+            }catch{
+                if(current()){status.textContent='History could not be loaded. Try again.';more.hidden=false;more.textContent='Retry history';}
+            }finally{if(current()){busy=false;more.disabled=false;}}
+        }
+        more.onclick=load;load();
+    }
+    return {open,close};
+}
 function installOrderSearch(host,mount){
     if(document.getElementById('cn-order-search'))return;
     const section=document.createElement('section');section.id='cn-order-search';
@@ -5351,11 +5413,58 @@ function installOrderSearch(host,mount){
     for(const b of [search,reset,more])b.type='button';more.hidden=true;feedback.setAttribute('role','status');
     const controls=el('div');controls.className='order-search-controls';controls.append(q,filter,search,reset);
     const viewport=el('div');viewport.className='order-results-wrap';
-    const table=el('table'),head=el('thead'),row=el('tr'),body=el('tbody');for(const t of ['Order ID','Delivery method','Status','Action']){const th=el('th',t);th.scope='col';row.append(th);}head.append(row);table.append(head,body);viewport.append(table);
+    const table=el('table'),head=el('thead'),row=el('tr'),body=el('tbody');for(const t of ['Order ID','Created (ET)','Status updated (ET)','Delivery method','Status','Action']){const th=el('th',t);th.scope='col';row.append(th);}head.append(row);table.append(head,body);viewport.append(table);
     section.append(heading,controls,viewport,more,feedback);mount.append(section);
     let version=0,offset=null;
+    const fullHistory=createOrderDateHistoryOpener({request:params=>combinedStatusRequest(params),sessionValid:()=>!!adminSecret,sessionToken:()=>sessionVersion,report:message=>{feedback.textContent=message;}});
+    const historyTip=el('div');historyTip.id='cn-order-date-history-tip';historyTip.hidden=true;historyTip.setAttribute('role','tooltip');host.append(historyTip);
+    let activeHistory=null,historySequence=0;
+    function hideHistory(){
+        historySequence++;activeHistory=null;historyTip.hidden=true;historyTip.textContent='';
+    }
+    function positionHistory(target){
+        const r=target.getBoundingClientRect(),w=historyTip.offsetWidth,h=historyTip.offsetHeight;
+        historyTip.style.left=Math.max(8,Math.min(r.left,window.innerWidth-w-8))+'px';
+        historyTip.style.top=Math.max(8,Math.min(r.bottom+5+h>window.innerHeight-8?r.top-h-5:r.bottom+5,window.innerHeight-h-8))+'px';
+    }
+    async function showHistory(target,o){
+        if(!adminSecret||activeHistory===target)return;
+        const token=++historySequence,session=sessionVersion,queryVersion=version;
+        activeHistory=target;
+        const current=()=>token===historySequence&&activeHistory===target&&session===sessionVersion&&queryVersion===version&&!!adminSecret;
+        const line='Last status update: '+fullOrderDate(o.status_changed_at);
+        historyTip.textContent=line+'\nRecent history · Loading…';historyTip.hidden=false;positionHistory(target);
+        try{
+            const h=await combinedStatusRequest({order_id:o.order_id});
+            if(!current())return;
+            if(!Array.isArray(h.events))throw Error('History unavailable');
+            const entries=h.events.slice(0,6).map(e=>eventSummary(e)+'\n'+fullOrderDate(e.recorded_at));
+            historyTip.textContent='Last status update: '+fullOrderDate(h.status_changed_at)+'\nRecent history (up to 6)'+(entries.length?'\n\n'+entries.join('\n\n'):'\nNo recorded edits yet.');
+            positionHistory(target);
+        }catch{
+            if(current()){historyTip.textContent=line+'\nRecent history unavailable. Open order details or try again.';positionHistory(target);}
+        }
+    }
+    function orderDateCells(o){
+        const createdCell=el('td'),updatedCell=el('td');createdCell.className=updatedCell.className='order-date-cell';
+        const created=el('span',shortOrderDate(o.created_at));created.className='order-date-created';created.tabIndex=0;created.title='Created: '+fullOrderDate(o.created_at);created.setAttribute('aria-label',created.title);
+        const updated=el('button',shortOrderDate(o.status_changed_at));updated.type='button';updated.className='order-date-history';
+        updated.setAttribute('aria-label','Last status update: '+fullOrderDate(o.status_changed_at)+'. Recent history; open full history.');
+        updated.setAttribute('aria-describedby',historyTip.id);
+        updated.onmouseenter=updated.onfocus=()=>showHistory(updated,o);
+        updated.onmouseleave=updated.onblur=()=>{if(activeHistory===updated)hideHistory();};
+        updated.onclick=()=>{hideHistory();fullHistory.open(o.order_id);};
+        createdCell.append(created);updatedCell.append(updated);return [createdCell,updatedCell];
+    }
+    viewport.addEventListener('scroll',hideHistory);
+    window.addEventListener('resize',hideHistory);
+    window.addEventListener('scroll',hideHistory,true);
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')hideHistory();});
+    for(const subsectionId of ['phase1-orders-documents','dashboard-orders']){
+        document.getElementById(subsectionId)?.addEventListener('toggle',hideHistory);
+    }
     async function load(append=false){
-      if(!adminSecret)return;const token=++version,session=sessionVersion;more.hidden=true;
+      if(!adminSecret)return;hideHistory();const token=++version,session=sessionVersion;more.hidden=true;
       if(!append){body.replaceChildren();offset=null;}feedback.textContent='Loading orders…';
       try{
        const data=await combinedStatusRequest({list:1,query:q.value.trim(),status:filter.value,offset:append?offset:0});
@@ -5363,13 +5472,13 @@ function installOrderSearch(host,mount){
        for(const o of data.orders){
         const tr=el('tr'),id=el('td'),carrier=el('td',o.carrier||(o.delivery_method==='CHAYNOVA'?'CHAYNOVA Direct':o.delivery_method)),status=el('td'),action=el('td'),statusLink=el('button',o.status),edit=el('button','Update status');
         id.append(inventoryShortDetail('Order ID',o.order_id));statusLink.type=edit.type='button';statusLink.className='hover-short';edit.className='order-action';statusLink.title=Number.isSafeInteger(o.status_changed_at)&&o.status_changed_at>0?new Date(o.status_changed_at*1000).toLocaleString('en-US',{timeZone:'America/New_York'})+' ET':'Timestamp not recorded';
-        statusLink.onclick=edit.onclick=()=>openInventoryOrderPreview(o.order_id);status.append(statusLink);action.append(edit);tr.append(id,carrier,status,action);body.append(tr);
+        statusLink.onclick=edit.onclick=()=>openInventoryOrderPreview(o.order_id);status.append(statusLink);action.append(edit);tr.append(id,...orderDateCells(o),carrier,status,action);body.append(tr);
        }
        offset=data.next_offset;more.hidden=offset==null;feedback.textContent=body.children.length?'':'No matching completed orders.';
       }catch(e){if(token===version&&session===sessionVersion)feedback.textContent=e.message||'Unable to load orders.';}
     }
     search.onclick=()=>load();q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();load();}});filter.onchange=()=>load();reset.onclick=()=>{q.value='';filter.value='';load();};more.onclick=()=>load(true);
-    host.addEventListener('phase1-clear',()=>{version++;body.replaceChildren();q.value='';filter.value='';offset=null;more.hidden=true;feedback.textContent='';});
+    host.addEventListener('phase1-clear',()=>{hideHistory();fullHistory.close();version++;body.replaceChildren();q.value='';filter.value='';offset=null;more.hidden=true;feedback.textContent='';});
     document.addEventListener('cn-order-status-updated',()=>load());
 }
 const phase1PrintObserver=new MutationObserver(()=>{
