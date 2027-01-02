@@ -5159,10 +5159,8 @@ if(document.readyState==="loading"){
 
 
 <script type="module">
-import {
-    buildOrderDocument, loadPickPhotos, renderFormattedOrder, waitForPrintImages, installOrderPdfActions
-} from "./order-print-documents.mjs";
 import {createCombinedOrderOpener} from "./admin-combined-order.mjs";
+import {createOrderDocumentOpener} from "./order-hover-documents.mjs";
 async function combinedChecklistRequest(id,body=null){
     const version=sessionVersion;
     if(!adminSecret)throw Error('Please sign in.');
@@ -5174,10 +5172,23 @@ async function combinedChecklistRequest(id,body=null){
     if(!response.ok||data.status!=='success')throw Error(data.message||'Order checklist unavailable.');
     return data;
 }
-const combinedOrder=createCombinedOrderOpener({
+async function combinedStatusRequest(params,body=null){
+    const version=sessionVersion;
+    if(!adminSecret)throw Error('Please sign in.');
+    const response=await fetch('/api/admin/order-status'+(body?'':'?'+new URLSearchParams(params)),{cache:'no-store',credentials:'same-origin',headers:{Authorization:'Bearer '+adminSecret,...(body?{'Content-Type':'application/json'}:{})},...(body?{method:'POST',body:JSON.stringify(body)}:{})});
+    if(version!==sessionVersion)throw Error('Session ended.');
+    if(response.status===401){logout();throw Error('Please sign in.');}
+    const data=await response.json();
+    if(version!==sessionVersion||!adminSecret)throw Error('Session ended.');
+    if(!response.ok||data.status!=='success')throw Error(data.message||'Order history unavailable.');
+    return data;
+}
+const orderDocumentDeps={
     sessionValid:()=>!!adminSecret,sessionToken:()=>sessionVersion,
     report:message=>{$('inventoryStatus').textContent=message;},
     getState:id=>combinedChecklistRequest(id),
+    getHistory:(id,cursor,only)=>combinedStatusRequest({order_id:id,...(cursor?{before_event_id:cursor}:{}),...(only?{kind:'STATUS'}:{})}),
+    setStatus:async body=>{const result=await combinedStatusRequest({},body);document.dispatchEvent(new Event('cn-order-status-updated'));return result;},
     setState:body=>combinedChecklistRequest(body.order_id,body),
     getOrder:id=>api("ORDER/INFO/"+id),
     getProducts:async()=>(await inventoryGet()).products,
@@ -5188,278 +5199,68 @@ const combinedOrder=createCombinedOrderOpener({
         return data.images.filter(p=>!angleIds.has(String(p.id))).map(p=>({...p,is_primary:selected.has(String(p.id))?1:0}));
     },
     getPreview:id=>photoRequest('?id='+encodeURIComponent(id)+'&preview=1',null,true)
-});
+};
+const orderDocuments=createOrderDocumentOpener(orderDocumentDeps);
+const combinedOrder=createCombinedOrderOpener({...orderDocumentDeps,openDocument:(id,kind)=>orderDocuments.open(id,kind)});
 window.cnOpenCombinedOrder=combinedOrder.open;
-document.getElementById('phase1-order-panel')?.addEventListener('phase1-clear',combinedOrder.close);
+document.getElementById('phase1-order-panel')?.addEventListener('phase1-clear',()=>{combinedOrder.close();orderDocuments.close();});
 
 function installOrderPrinting(){
-
     if(document.getElementById("phase1-print-controls"))return;
-
-    const host=document.getElementById("phase1-order-panel");
-    if(!host){
-        if(document.readyState==="loading"){
-            document.addEventListener(
-                "DOMContentLoaded",
-                installOrderPrinting,
-                {once:true}
-            );
-        }
-        return;
-    }
-
-    const panel=document.createElement("section");
-    panel.id="phase1-print-controls";
-
-    const title=document.createElement("h3");
-    title.textContent="Order Documents";
-    panel.append(title);
-
-    const input=document.createElement("input");
-    input.placeholder="Completed order ID";
-    input.autocomplete="off";
-    input.setAttribute("aria-label","Completed order ID");
-    panel.append(input);
-
-    const status=document.createElement("p");
-    status.setAttribute("role","status");
-
+    const host=document.getElementById("phase1-order-panel");if(!host)return;
+    const panel=document.createElement("section");panel.id="phase1-print-controls";
+    const title=document.createElement("h3");title.textContent="Order Documents";panel.append(title);
+    const input=document.createElement("input");input.placeholder="Completed order ID";input.autocomplete="off";input.setAttribute("aria-label","Completed order ID");panel.append(input);
+    const reference=document.createElement("p"),status=document.createElement("p");reference.setAttribute("aria-label","Loaded order ID");status.setAttribute("role","status");
     let generation=0;
-    let pendingPopup=null;
-    let pendingCleanup=null;
-
-    const clear=()=>{
-        generation++;
-        if(pendingCleanup)pendingCleanup();
-        if(pendingPopup && !pendingPopup.closed)pendingPopup.close();
-        pendingPopup=null;
-        pendingCleanup=null;
-        input.value="";
-        status.textContent="";
-    };
-
-    host.addEventListener("phase1-clear",clear);
-
-    for(const [kind,label] of [
-        ["PICK","View Pick List"],
-        ["PACK","View Packing Slip"],
-        ["DELIVERY","View Delivery Sheet"]
-    ]){
-
-        const button=document.createElement("button");
-        button.type="button";
-        button.textContent=label;
-
-        button.addEventListener("click",async()=>{
-
-            if(!adminSecret){
-                status.textContent="Please sign in.";
-                return;
-            }
-            const id=input.value.trim();
-
-            if(!/^[A-Za-z0-9_-]{1,128}$/.test(id)){
-                status.textContent="Enter a valid order ID.";
-                return;
-            }
-
-            const popup=window.open(
-                "about:blank","_blank",
-                "width=720,height=800"
-            );
-
-            if(!popup){
-                status.textContent="Allow popups to view order documents.";
-                return;
-            }
-
-            popup.opener=null;
-
-            if(pendingCleanup)pendingCleanup();
-            if(pendingPopup && !pendingPopup.closed)pendingPopup.close();
-            pendingPopup=popup;
-            const requestGeneration=++generation, requestSession=sessionVersion;
-            const current=()=>requestGeneration===generation &&
-                requestSession===sessionVersion && !!adminSecret && !popup.closed;
-            const urls=[];
-            let keepPreview=false;
-            let disposePdf=()=>{};
-            const releaseURLs=()=>{
-                disposePdf();
-                for(const url of urls.splice(0))URL.revokeObjectURL(url);
-            };
-            pendingCleanup=releaseURLs;
-            button.disabled=true;
-            status.textContent="Preparing document preview...";
-
-
-            try{
-
-                if(typeof api!=="function"){
-                    throw Error("Administrator API unavailable");
-                }
-
-                const data=await api("ORDER/INFO/"+id);
-
-                if(!current()){popup.close();return;}
-                if(String(data.order?.order_id||"").toLowerCase()!==id.toLowerCase())
-                    throw Error("Order ID mismatch");
-
-                // The legacy delivery sheet keeps its original content and style.
-                const doc=popup.document;
-                if(kind==="DELIVERY"){
-                    doc.title="CHAYNOVA Delivery Sheet";
-                    const pre=doc.createElement("pre");
-                    pre.style.cssText=
-                        "font:14px Arial,sans-serif;"+
-                        "white-space:pre-wrap;"+
-                        "overflow-wrap:anywhere;padding:24px";
-                    pre.textContent=buildOrderDocument(data,kind);
-                    doc.body.replaceChildren(pre);
-                }else{
-                    buildOrderDocument(data,kind);
-                    let photos=new Map();
-                    if(kind==="PICK"){
-                        status.textContent="Loading matching product photos...";
-                        // Reuse the authenticated read-only API helpers. Limit waiting
-                        // for unavailable photos without changing order or photo data.
-                        let timer,expired=false;
-                        try{
-                            photos=await Promise.race([
-                                loadPickPhotos(data.items,{
-                                    getProducts:async()=>(await inventoryGet()).products,
-                                    getImages:async id=>(await photoRequest("?product_id="+encodeURIComponent(id))).images,
-                                    getPreview:id=>photoRequest("?id="+encodeURIComponent(id)+"&preview=1",null,true),
-                                    isCurrent:()=>!expired && current(),
-                                    photos
-                                }),
-                                new Promise(resolve=>{
-                                    timer=setTimeout(()=>{expired=true;resolve(photos);},15000);
-                                })
-                            ]);
-                        }finally{
-                            expired=true;
-                            clearTimeout(timer);
-                        }
-                    }
-                    if(!current()){popup.close();return;}
-                    renderFormattedOrder(doc,data,kind,photos,blob=>{
-                        const url=URL.createObjectURL(blob);
-                        urls.push(url);
-                        return url;
-                    });
-                    await waitForPrintImages(doc);
-                }
-                if(!current()){popup.close();return;}
-                // Only the on-screen controls change; every printed document
-                // retains its existing layout and page margins.
-                const style=doc.createElement("style");
-                style.textContent=`
-@media screen {
-    #phase1-document-preview-toolbar {
-        display:flex;align-items:center;justify-content:space-between;
-        flex-wrap:wrap;gap:8px;padding:10px 12px;margin:0 auto 18px;
-        max-width:7.54in;border:1px solid #b7c5ba;border-radius:8px;
-        background:#f1f5f0;color:#20342a;font:600 14px/1.4 Arial,sans-serif;
-    }
-    #phase1-document-preview-toolbar .preview-actions{display:flex;gap:8px;flex-wrap:wrap}
-    #phase1-document-preview-toolbar button {
-        appearance:none;min-height:44px;border:1px solid #355346;border-radius:6px;
-        background:#fff;color:#20342a;padding:8px 14px;font:600 14px Arial,sans-serif;cursor:pointer;
-    }
-    #phase1-document-preview-toolbar .preview-print {background:#355346;color:white}
-    #phase1-document-preview-toolbar button:disabled{opacity:.55;cursor:wait}
-    #phase1-document-preview-toolbar .preview-feedback{flex-basis:100%;font:12px/1.4 Arial,sans-serif;color:#355346;margin:0}
-    #phase1-document-preview-toolbar button:focus-visible{outline:2px solid #20342a;outline-offset:2px}
-}
-@media print {#phase1-document-preview-toolbar,.phase1-pdf-workspace{display:none!important}}
-`;
-                doc.head.append(style);
-                const toolbar=doc.createElement("div");
-                toolbar.id="phase1-document-preview-toolbar";
-                toolbar.setAttribute("role","toolbar");
-                toolbar.setAttribute("aria-label","Document preview controls");
-                const previewLabel=doc.createElement("span");
-                previewLabel.textContent=label.replace("View ","")+" Preview";
-                const actions=doc.createElement("div");
-                actions.className="preview-actions";
-                const printButton=doc.createElement("button");
-                printButton.type="button";
-                printButton.className="preview-print";
-                printButton.textContent="Print";
-                const shareButton=doc.createElement("button");
-                shareButton.type="button";
-                shareButton.textContent="Share";
-                shareButton.title="Share the PDF using your device's share options";
-                shareButton.disabled=true;
-                const saveButton=doc.createElement("button");
-                saveButton.type="button";
-                saveButton.textContent="Save PDF";
-                saveButton.title="Save a PDF copy to your device";
-                saveButton.disabled=true;
-                const feedback=doc.createElement("p");
-                feedback.className="preview-feedback";
-                feedback.setAttribute("role","status");
-                const closeButton=doc.createElement("button");
-                closeButton.type="button";
-                closeButton.textContent="Close Preview";
-
-                const finish=()=>{
-                    releaseURLs();
-                    if(pendingPopup===popup){pendingPopup=null;pendingCleanup=null;}
-                };
-                const closePreview=()=>{
-                    finish();
-                    if(!popup.closed)popup.close();
-                };
-                printButton.addEventListener("click",()=>{
-                    if(!current()){closePreview();return;}
-                    // Do not discard photos or close the preview after printing.
-                    // A canceled print or a second print remains possible.
-                    try{
-                        popup.focus();
-                        popup.print();
-                    }catch{
-                        if(current())status.textContent="Unable to open print dialog. Try Print again.";
-                    }
-                });
-                closeButton.addEventListener("click",closePreview);
-                popup.addEventListener("pagehide",finish,{once:true});
-                actions.append(printButton,shareButton,saveButton,closeButton);
-                toolbar.append(previewLabel,actions,feedback);
-                doc.body.prepend(toolbar);
-                disposePdf=installOrderPdfActions({
-                    popup,kind,id,isCurrent:current,shareButton,saveButton,feedback
-                });
-                keepPreview=true;
-                popup.focus();
-                if(requestGeneration===generation && requestSession===sessionVersion){
-                    status.textContent="Document preview opened.";
-                }
-
-            }catch(error){
-                keepPreview=false;
-                popup.close();
-                if(requestGeneration===generation && requestSession===sessionVersion){
-                    status.textContent=
-                        "Unable to prepare order document.";
-                }
-            }finally{
-                if(!keepPreview){
-                    releaseURLs();
-                    if(pendingPopup===popup){pendingPopup=null;pendingCleanup=null;}
-                }
-                button.disabled=false;
-            }
-        });
-
+    input.addEventListener("input",()=>{generation++;reference.replaceChildren();status.textContent="";});
+    host.addEventListener("phase1-clear",()=>{generation++;input.value="";reference.replaceChildren();status.textContent="";orderDocuments.close();});
+    for(const [kind,label] of [["PICK","View Pick List"],["PACK","View Packing Slip"],["DELIVERY","View Delivery Sheet"]]){
+        const button=document.createElement("button");button.type="button";button.textContent=label;
+        button.onclick=()=>{
+            if(!adminSecret){status.textContent="Please sign in.";return;}
+            const id=input.value.trim();if(!/^[A-Za-z0-9_-]{1,128}$/.test(id)){status.textContent="Enter a valid order ID.";return;}
+            const token=++generation,session=sessionVersion;reference.replaceChildren();
+            const opened=orderDocuments.open(id,kind,loaded=>{
+                if(token!==generation||session!==sessionVersion||!adminSecret||input.value.trim()!==id)return;
+                reference.replaceChildren(document.createTextNode("Order ID: "),inventoryShortDetail("Order ID",loaded));status.textContent="Document preview opened.";
+            });
+            status.textContent=opened?"Preparing current order document…":"Allow popups to view order documents.";
+        };
         panel.append(button);
     }
-
-    panel.append(status);
-    host.append(panel);
+    panel.append(reference,status);host.append(panel);installOrderSearch(host);
 }
-
+function installOrderSearch(host){
+    if(document.getElementById('cn-order-search'))return;
+    const section=document.createElement('section');section.id='cn-order-search';
+    const el=(tag,t)=>{const n=document.createElement(tag);if(t!=null)n.textContent=t;return n;};
+    const heading=el('h3','Orders'),q=el('input'),filter=el('select'),search=el('button','Search'),reset=el('button','Reset'),more=el('button','Load more'),feedback=el('p');
+    q.placeholder='Full or partial order ID';q.setAttribute('aria-label','Search order ID');q.maxLength=128;
+    filter.setAttribute('aria-label','Order status');for(const value of ['','PENDING','PROCESSING','SHIPPED','DELIVERED','REVIEW_REQUIRED']){const o=el('option',value||'All statuses');o.value=value;filter.append(o);}
+    for(const b of [search,reset,more])b.type='button';more.hidden=true;feedback.setAttribute('role','status');
+    const viewport=el('div');viewport.style.cssText='max-height:340px;overflow:auto;margin-top:8px';
+    const table=el('table'),head=el('thead'),row=el('tr'),body=el('tbody');for(const t of ['Order ID','Delivery method','Status','Action'])row.append(el('th',t));head.append(row);table.append(head,body);viewport.append(table);
+    section.append(heading,q,filter,search,reset,viewport,more,feedback);host.append(section);
+    let version=0,offset=null;
+    async function load(append=false){
+      if(!adminSecret)return;const token=++version,session=sessionVersion;more.hidden=true;
+      if(!append){body.replaceChildren();offset=null;}feedback.textContent='Loading orders…';
+      try{
+       const data=await combinedStatusRequest({list:1,query:q.value.trim(),status:filter.value,offset:append?offset:0});
+       if(token!==version||session!==sessionVersion||!adminSecret)return;
+       for(const o of data.orders){
+        const tr=el('tr'),id=el('td'),carrier=el('td',o.carrier||(o.delivery_method==='CHAYNOVA'?'CHAYNOVA Direct':o.delivery_method)),status=el('td'),action=el('td'),statusLink=el('button',o.status),edit=el('button','Update status');
+        id.append(inventoryShortDetail('Order ID',o.order_id));statusLink.type=edit.type='button';statusLink.className='hover-short';statusLink.title=Number.isSafeInteger(o.status_changed_at)&&o.status_changed_at>0?new Date(o.status_changed_at*1000).toLocaleString('en-US',{timeZone:'America/New_York'})+' ET':'Timestamp not recorded';
+        statusLink.onclick=edit.onclick=()=>openInventoryOrderPreview(o.order_id);status.append(statusLink);action.append(edit);tr.append(id,carrier,status,action);body.append(tr);
+       }
+       offset=data.next_offset;more.hidden=offset==null;feedback.textContent=body.children.length?'':'No matching completed orders.';
+      }catch(e){if(token===version&&session===sessionVersion)feedback.textContent=e.message||'Unable to load orders.';}
+    }
+    search.onclick=()=>load();q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();load();}});filter.onchange=()=>load();reset.onclick=()=>{q.value='';filter.value='';load();};more.onclick=()=>load(true);
+    host.addEventListener('phase1-clear',()=>{version++;body.replaceChildren();q.value='';filter.value='';offset=null;more.hidden=true;feedback.textContent='';});
+    document.addEventListener('cn-order-status-updated',()=>load());
+}
 const phase1PrintObserver=new MutationObserver(()=>{
     installOrderPrinting();
     if(document.getElementById("phase1-print-controls")){

@@ -1,3 +1,4 @@
+// ORDER-HOVER-01D offline candidate: STATUS-controlled checks cannot be manually edited.
 // PHOTO-11B: authenticated internal fulfillment checklist only.
 // Never changes order status, stock, reservations, payment, VIP or delivery settings.
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
@@ -11,6 +12,7 @@ async function authorized(request,env){
 }
 const validId=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(id);
 const validVariant=v=>Number.isSafeInteger(v)&&v>0;
+const manualAllowed=(status,check)=>status==='PENDING'||(status==='PROCESSING'&&check!=='PICKED');
 const itemChecks=new Set(['PICKED','INSPECTED']),orderChecks=new Set(['PACKED','LABEL_VERIFIED']);
 async function boundedJSON(request){
   if(Number(request.headers.get('Content-Length'))>4096||!request.body)return null;
@@ -59,20 +61,22 @@ export async function onRequest({request,env}){
     const item=itemChecks.has(check);
     if(item?!validVariant(variant):variant!==undefined&&variant!==null)return fail('Invalid checklist item.');
     const order=await completed(db,id);if(!order)return fail('Fulfillment checks require a completed order.',409);
+    if(!manualAllowed(order.status,check))return fail('This checklist item is controlled by the current order status.',409);
     if(item&&!await db.prepare('SELECT variant_id FROM order_items WHERE order_id=? AND variant_id=?').bind(id,variant).first())return fail('Item does not belong to this order.',404);
     const now=Math.floor(Date.now()/1000),value=checked?1:0,at=checked?now:null;
     const stmt=item?db.prepare(`INSERT INTO chaynova_order_item_checks(order_id,variant_id,check_type,checked,completed_at,updated_at)
       SELECT i.order_id,i.variant_id,?,?,?,? FROM order_items i JOIN order_fulfillment f ON f.order_id=i.order_id JOIN completed_orders c ON c.order_id=i.order_id
-      WHERE i.order_id=? AND i.variant_id=?
+      WHERE i.order_id=? AND i.variant_id=? AND (f.status='PENDING' OR (f.status='PROCESSING' AND ?<>'PICKED'))
       ON CONFLICT(order_id,variant_id,check_type) DO UPDATE SET checked=excluded.checked,completed_at=excluded.completed_at,updated_at=MAX(updated_at,excluded.updated_at)
-      WHERE checked<>excluded.checked`).bind(check,value,at,now,id,variant)
+      WHERE checked<>excluded.checked`).bind(check,value,at,now,id,variant,check)
       :db.prepare(`INSERT INTO chaynova_order_checks(order_id,check_type,checked,completed_at,updated_at)
-      SELECT f.order_id,?,?,?,? FROM order_fulfillment f JOIN completed_orders c ON c.order_id=f.order_id WHERE f.order_id=?
+      SELECT f.order_id,?,?,?,? FROM order_fulfillment f JOIN completed_orders c ON c.order_id=f.order_id WHERE f.order_id=? AND f.status IN ('PENDING','PROCESSING')
       ON CONFLICT(order_id,check_type) DO UPDATE SET checked=excluded.checked,completed_at=excluded.completed_at,updated_at=MAX(updated_at,excluded.updated_at)
       WHERE checked<>excluded.checked`).bind(check,value,at,now,id);
     const result=await stmt.run();if(result.success!==true)throw Error('Checklist write failed');
+    const latest=await completed(db,id);if(!latest||!manualAllowed(latest.status,check))return fail('Order status changed. Refresh before retrying.',409);
     const state=await getChecks(db,id),row=(item?state.item_checks:state.order_checks).find(r=>r.check_type===check&&(!item||r.variant_id===variant));
     if(!row||row.checked!==value)return fail('Checklist changed concurrently. Refresh before retrying.',409);
-    return json({status:'success',completed:true,order_id:id,order_status:order.status,...state});
+    return json({status:'success',completed:true,order_id:id,order_status:latest.status,...state});
   }catch(e){console.error('Order checklist request failed');return fail('Order checklist unavailable. Refresh before retrying.',503);}
 }
