@@ -5352,12 +5352,27 @@ function shortOrderDate(n){
     return Number.isSafeInteger(n)&&n>0&&Number.isFinite(new Date(n*1000).getTime()) ? new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',month:'numeric',day:'numeric',year:'2-digit',hour:'numeric',minute:'2-digit',hour12:true}).format(new Date(n*1000)) : '—';
 }
 function fullOrderDate(n){return shortOrderDate(n)==='—'?'Timestamp not recorded':orderTime(n);}
+function orderStatusDateLabel(createdAt,statusAt){
+    const updated=shortOrderDate(statusAt),created=shortOrderDate(createdAt);
+    return updated!=='—'?updated:created!=='—'?created+' · Created only':'—';
+}
+function orderStatusDateDescription(createdAt,statusAt){
+    if(shortOrderDate(statusAt)!=='—')return 'Last status update: '+fullOrderDate(statusAt);
+    if(shortOrderDate(createdAt)==='—')return 'No order creation or status-change timestamp recorded.';
+    return 'Created only: '+fullOrderDate(createdAt)+'\nNo status-change timestamp recorded.';
+}
+function orderRecentHistoryText(createdAt,events){
+    const entries=events.slice(0,6).map(e=>eventSummary(e)+'\n'+fullOrderDate(e.recorded_at));
+    // The creation date is existing order metadata, not an additional database audit event.
+    if(entries.length<6&&shortOrderDate(createdAt)!=='—')entries.push('Order created · Original record\n'+fullOrderDate(createdAt));
+    return entries.length?'\n\n'+entries.join('\n\n'):'\nNo recorded history timestamps yet.';
+}
 // Standalone read-only history viewer; no order mutations and no photo requests.
 function createOrderDateHistoryOpener(deps){
     let popup=null,generation=0;
     function close(){generation++;if(popup&&!popup.closed)popup.close();popup=null;}
-    function open(id){
-        if(!/^[A-Za-z0-9_-]{1,128}$/.test(id)||!deps.sessionValid())return;
+    function open(id,createdAt){
+        if(typeof id!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(id)||!deps.sessionValid())return;
         close();
         const win=window.open('about:blank','_blank','width=800,height=820');
         if(!win){deps.report('Allow popups to view full history.');return;}
@@ -5372,7 +5387,11 @@ function createOrderDateHistoryOpener(deps){
         const main=el('main'),heading=el('div'),title=el('h1','Order history'),closeButton=el('button','Close'),reference=el('p','Order ID: '+id),status=el('p'),list=el('div'),more=el('button','Load older events');
         heading.className='heading';heading.append(title,closeButton);closeButton.type=more.type='button';closeButton.onclick=close;
         reference.className='muted';status.setAttribute('role','status');list.className='events';more.hidden=true;
-        main.append(heading,reference,status,list,more);doc.body.replaceChildren(main);
+        const origin=el('article');origin.className='event';
+        const originMeta=el('p','Original order record · First history date');originMeta.className='muted';
+        origin.append(el('strong','Order created'),el('p',fullOrderDate(createdAt)),originMeta);
+        const changesHeading=el('p','Recorded changes · Newest first');changesHeading.className='muted';
+        main.append(heading,reference,origin,changesHeading,status,list,more);doc.body.replaceChildren(main);
         let cursor=null,busy=false,count=0,started=false;
         async function load(){
             if(!current()||busy||(started&&cursor==null))return;
@@ -5393,7 +5412,7 @@ function createOrderDateHistoryOpener(deps){
                     entries.push(article);
                 }
                 list.append(...entries);count+=entries.length;cursor=next??null;started=true;
-                status.textContent=count?count+' recorded event'+(count===1?'':'s')+(cursor==null?' · All history shown':' · Older events available'):'No recorded edits yet.';
+                status.textContent=count?count+' recorded event'+(count===1?'':'s')+(cursor==null?' · All history shown':' · Older events available'):'No later recorded edits yet.';
                 more.hidden=cursor==null;more.textContent='Load older events';
             }catch{
                 if(current()){status.textContent='History could not be loaded. Try again.';more.hidden=false;more.textContent='Retry history';}
@@ -5432,14 +5451,13 @@ function installOrderSearch(host,mount){
         const token=++historySequence,session=sessionVersion,queryVersion=version;
         activeHistory=target;
         const current=()=>token===historySequence&&activeHistory===target&&session===sessionVersion&&queryVersion===version&&!!adminSecret;
-        const line='Last status update: '+fullOrderDate(o.status_changed_at);
+        const line=orderStatusDateDescription(o.created_at,o.status_changed_at);
         historyTip.textContent=line+'\nRecent history · Loading…';historyTip.hidden=false;positionHistory(target);
         try{
             const h=await combinedStatusRequest({order_id:o.order_id});
             if(!current())return;
             if(!Array.isArray(h.events))throw Error('History unavailable');
-            const entries=h.events.slice(0,6).map(e=>eventSummary(e)+'\n'+fullOrderDate(e.recorded_at));
-            historyTip.textContent='Last status update: '+fullOrderDate(h.status_changed_at)+'\nRecent history (up to 6)'+(entries.length?'\n\n'+entries.join('\n\n'):'\nNo recorded edits yet.');
+            historyTip.textContent=orderStatusDateDescription(o.created_at,h.status_changed_at)+'\nRecent history (up to 6)'+orderRecentHistoryText(o.created_at,h.events);
             positionHistory(target);
         }catch{
             if(current()){historyTip.textContent=line+'\nRecent history unavailable. Open order details or try again.';positionHistory(target);}
@@ -5448,12 +5466,12 @@ function installOrderSearch(host,mount){
     function orderDateCells(o){
         const createdCell=el('td'),updatedCell=el('td');createdCell.className=updatedCell.className='order-date-cell';
         const created=el('span',shortOrderDate(o.created_at));created.className='order-date-created';created.tabIndex=0;created.title='Created: '+fullOrderDate(o.created_at);created.setAttribute('aria-label',created.title);
-        const updated=el('button',shortOrderDate(o.status_changed_at));updated.type='button';updated.className='order-date-history';
-        updated.setAttribute('aria-label','Last status update: '+fullOrderDate(o.status_changed_at)+'. Recent history; open full history.');
+        const updated=el('button',orderStatusDateLabel(o.created_at,o.status_changed_at));updated.type='button';updated.className='order-date-history';
+        updated.setAttribute('aria-label',orderStatusDateDescription(o.created_at,o.status_changed_at)+'. Recent history; open full history.');
         updated.setAttribute('aria-describedby',historyTip.id);
         updated.onmouseenter=updated.onfocus=()=>showHistory(updated,o);
         updated.onmouseleave=updated.onblur=()=>{if(activeHistory===updated)hideHistory();};
-        updated.onclick=()=>{hideHistory();fullHistory.open(o.order_id);};
+        updated.onclick=()=>{hideHistory();fullHistory.open(o.order_id,o.created_at);};
         createdCell.append(created);updatedCell.append(updated);return [createdCell,updatedCell];
     }
     viewport.addEventListener('scroll',hideHistory);
