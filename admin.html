@@ -705,6 +705,22 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
 #vipLockPanel th{background:#e8ece5}
 #vipLockPanel label input[type=checkbox]{margin-right:6px}
 #vipLockPanel [hidden]{display:none!important}
+#vipMessagePanel{margin-top:12px}
+#vipMessagePanel .vip-msg-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#vipMessagePanel h3{margin:0;font-size:17px}
+#vipMessagePanel button{margin:0;padding:6px 10px;min-height:34px;font-size:13px;line-height:1.35}
+#vipMessagePanel .vip-msg-tools{margin:12px 0 8px}
+#vipMessagePanel .vip-guide-languages{display:flex;gap:4px}
+#vipMessagePanel .vip-guide-languages button[aria-pressed=true]{background:#365e50;color:white;border-color:#365e50}
+#vipMessagePanel .vip-msg-item{padding:6px 0;border-bottom:1px solid #d3d7d0}
+#vipMessagePanel .vip-msg-row{display:flex;align-items:center;gap:8px;justify-content:space-between}
+#vipMessagePanel .vip-msg-title{flex:1;min-width:0;text-align:left;background:transparent;border-color:transparent;color:#26332f;display:flex;align-items:center;gap:8px}
+#vipMessagePanel .vip-msg-title::before{content:"▸";display:inline-block;min-width:12px}
+#vipMessagePanel .vip-msg-title[aria-expanded=true]::before{content:"▾"}
+#vipMessagePanel .vip-msg-copy{flex:none;min-width:62px}
+#vipMessagePanel .vip-msg-body{margin:6px 0 2px;padding:12px;border:1px solid #d3d7d0;border-radius:6px;background:#f4f5f1;font-size:14px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+#vipMessagePanel #vipMessageCaution{font-size:12px;line-height:1.45;margin:6px 0}
+#vipMessagePanel #vipMessageFeedback{font-size:12px;line-height:1.4;min-height:1.4em;margin:4px 0}
 #vipLockGuide .vip-guide-languages{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
 #vipLockGuide .vip-guide-languages button{margin:0;padding:7px 14px;font-size:13px;min-height:44px}
 #vipLockGuide .vip-guide-languages button[aria-pressed="true"]{background:#365e50;color:white;border-color:#365e50}
@@ -1018,6 +1034,24 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
         <button type="button" id="vipLockCancel">Cancel</button>
       </div>
       <details><summary>Override history (latest 100)</summary><div id="vipLockHistory"></div></details>
+      <section class="panel" id="vipMessagePanel">
+        <div class="vip-msg-head">
+          <h3 id="vipMessageHeading">Customer Message Templates</h3>
+          <button type="button" id="vipMessageTitles" aria-expanded="true" aria-controls="vipMessageList">Collapse all titles</button>
+        </div>
+        <div id="vipMessageList">
+          <div class="vip-msg-head vip-msg-tools">
+            <div class="vip-guide-languages" role="group" aria-label="Message language / ภาษาข้อความ">
+              <button type="button" id="vipMessageEn" lang="en" aria-pressed="true">English</button>
+              <button type="button" id="vipMessageTh" lang="th" aria-pressed="false">ไทย</button>
+            </div>
+            <button type="button" id="vipMessageAllText" aria-expanded="false" aria-controls="vipMessageRows">Expand all text</button>
+          </div>
+          <p id="vipMessageCaution" class="muted">Verify the actual payment, order or VIP status before copying a status-specific message. Use “Safe to retry” only after confirming restart eligibility. Messages are never sent automatically.</p>
+          <p id="vipMessageFeedback" class="muted" role="status" aria-live="polite" aria-atomic="true"></p>
+          <div id="vipMessageRows"></div>
+        </div>
+      </section>
     </details>
     </section>
     </details>
@@ -5749,5 +5783,74 @@ if(document.getElementById("phase1-print-controls")){
 }
 </script>
 
+<script>
+// Customer message templates: presentation and local clipboard only.
+(function initVipMessageTemplates(){
+ const byId=id=>document.getElementById(id);
+ const panel=byId('vipMessagePanel');
+ if(!panel)return;
+ const messages=[["Payment authorized but uncaptured", "การชำระเงินได้รับอนุมัติแต่ยังไม่ตัดยอด", "Your payment has been authorized but has not yet been finalized. You may see a temporary hold on your account. Please do not submit another payment while we review your order.", "การชำระเงินของคุณได้รับอนุมัติแล้ว แต่ยังไม่ได้ตัดยอดจริง ยอดเงินอาจถูกกันไว้ชั่วคราว กรุณาอย่าชำระเงินซ้ำระหว่างที่เราตรวจสอบคำสั่งซื้อ"], ["Payment declined", "การชำระเงินถูกปฏิเสธ", "Your payment attempt was declined. We are checking your checkout status. Please wait for our confirmation before trying again.", "การชำระเงินของคุณถูกปฏิเสธ เรากำลังตรวจสอบสถานะ กรุณารอการยืนยันก่อนลองชำระเงินอีกครั้ง"], ["Payment pending review", "การชำระเงินอยู่ระหว่างตรวจสอบ", "Your payment is currently under review. Please do not make another payment. We will contact you once the status is confirmed.", "การชำระเงินของคุณอยู่ระหว่างตรวจสอบ กรุณาอย่าชำระเงินซ้ำ เราจะแจ้งให้ทราบเมื่อยืนยันสถานะแล้ว"], ["Payment status unknown", "ไม่สามารถยืนยันสถานะการชำระเงิน", "We have not yet been able to confirm your payment status. Please do not submit another payment until we complete our review.", "ขณะนี้เรายังไม่สามารถยืนยันสถานะการชำระเงินได้ กรุณาอย่าชำระเงินซ้ำจนกว่าจะตรวจสอบเสร็จ"], ["Payment successfully captured", "ตัดยอดชำระเงินสำเร็จ", "Your payment has been successfully processed. No additional payment is required. Thank you for your patience.", "การชำระเงินของคุณสำเร็จแล้ว ไม่จำเป็นต้องชำระเงินเพิ่มเติม ขอบคุณที่รอครับ"], ["Payment received — order under review", "ได้รับเงินแล้ว กำลังตรวจสอบคำสั่งซื้อ", "Your payment has been received. We are reviewing your order details before completing your order. Please do not pay again.", "เราได้รับเงินของคุณแล้ว และกำลังตรวจสอบรายละเอียดคำสั่งซื้อ กรุณาอย่าชำระเงินซ้ำ"], ["Authorization canceled", "ยกเลิกการกันยอดเงินแล้ว", "Your previous payment authorization has been canceled. Any temporary hold may take additional time to disappear, depending on your card issuer.", "การกันยอดเงินครั้งก่อนถูกยกเลิกแล้ว ระยะเวลาที่เงินจะกลับมาใช้ได้ขึ้นอยู่กับผู้ออกบัตร"], ["Confirm abandoned checkout", "ยืนยันการออกจากหน้าชำระเงิน", "Did you leave the payment page before completing your payment? Please let us know whether you received a successful payment confirmation.", "คุณออกจากหน้าชำระเงินก่อนชำระเงินสำเร็จหรือไม่ กรุณาแจ้งว่าได้รับข้อความยืนยันการชำระเงินสำเร็จหรือไม่"], ["VIP code temporarily locked", "รหัส VIP ถูกล็อกชั่วคราว", "Your VIP code is temporarily locked because of a previous checkout attempt. We are checking the payment status before releasing it.", "รหัส VIP ของคุณถูกล็อกชั่วคราวเนื่องจากการชำระเงินครั้งก่อน เรากำลังตรวจสอบก่อนปลดล็อก"], ["VIP code unlocked", "ปลดล็อกรหัส VIP สำเร็จ", "Your VIP code has been unlocked. Please close your previous checkout page, reopen https://chaynova.com/shop.html and enter your original VIP code again.", "รหัส VIP ของคุณถูกปลดล็อกแล้ว กรุณาปิดหน้าชำระเงินเดิม เปิด https://chaynova.com/shop.html ใหม่ และใช้รหัส VIP เดิม"], ["VIP code already used", "รหัส VIP ถูกใช้งานแล้ว", "Our records show that your VIP code has already been used. Please contact us if you believe this is incorrect.", "ระบบแสดงว่ารหัส VIP ของคุณถูกใช้งานแล้ว กรุณาติดต่อเราหากคุณคิดว่าข้อมูลไม่ถูกต้อง"], ["VIP code expired", "รหัส VIP หมดอายุ", "Your VIP code has expired. Please contact CHAYNOVA Athletics for further assistance.", "รหัส VIP ของคุณหมดอายุแล้ว กรุณาติดต่อ CHAYNOVA Athletics เพื่อขอความช่วยเหลือ"], ["Safe to retry payment", "สามารถลองชำระเงินใหม่ได้", "We have verified that your previous checkout is closed and unpaid, and you are cleared to retry with your original valid VIP code. You may now return to https://chaynova.com/shop.html and try again.", "เราตรวจสอบแล้วว่าการชำระเงินครั้งก่อนสิ้นสุดลงโดยไม่มีการชำระเงิน และคุณสามารถใช้รหัส VIP เดิมที่ยังมีผลเพื่อทำรายการใหม่ได้ กรุณากลับไปที่ https://chaynova.com/shop.html และลองอีกครั้ง"], ["Prepaid card payment issue", "ปัญหาการชำระเงินด้วยบัตรเติมเงิน", "Your prepaid card payment could not be completed. Please check your available balance and card restrictions with your card issuer. Wait for our confirmation before trying another payment.", "ไม่สามารถชำระเงินด้วยบัตรเติมเงินของคุณได้ กรุณาตรวจสอบยอดเงินและข้อจำกัดของบัตรกับผู้ออกบัตร และรอการยืนยันก่อนชำระเงินอีกครั้ง"], ["Delivery address mismatch", "ที่อยู่จัดส่งไม่ตรงกัน", "We noticed that your delivery information does not match the information associated with your VIP code. Please confirm your correct delivery address so we can review your order.", "เราพบว่าข้อมูลที่อยู่จัดส่งไม่ตรงกับข้อมูลของรหัส VIP กรุณายืนยันที่อยู่จัดส่งที่ถูกต้องเพื่อให้เราตรวจสอบ"], ["Customer verification required", "ต้องยืนยันข้อมูลลูกค้า", "We need to confirm some order information before proceeding. Please confirm your name and delivery address. Do not send your full card number, security code or password.", "เราจำเป็นต้องยืนยันข้อมูลคำสั่งซื้อ กรุณายืนยันชื่อและที่อยู่จัดส่ง โดยไม่ต้องส่งหมายเลขบัตรเต็ม รหัสความปลอดภัย หรือรหัสผ่าน"], ["Possible duplicate payment", "อาจมีการชำระเงินซ้ำ", "We are reviewing a possible duplicate payment. Please do not submit another payment while we investigate.", "เรากำลังตรวจสอบความเป็นไปได้ของการชำระเงินซ้ำ กรุณาอย่าชำระเงินเพิ่มเติมระหว่างการตรวจสอบ"], ["Order successfully recovered", "กู้คืนคำสั่งซื้อสำเร็จ", "Your order has been successfully recovered and confirmed. No additional payment is required. Thank you for your patience and support.", "คำสั่งซื้อของคุณได้รับการกู้คืนและยืนยันเรียบร้อยแล้ว ไม่จำเป็นต้องชำระเงินเพิ่มเติม ขอบคุณที่รอและสนับสนุนเราครับ"], ["Order canceled", "ยกเลิกคำสั่งซื้อแล้ว", "Your order has been canceled. If you see a temporary authorization or completed charge, please contact us so we can confirm its status.", "คำสั่งซื้อของคุณถูกยกเลิกแล้ว หากพบยอดกันเงินหรือยอดตัดเงินจริง กรุณาติดต่อเราเพื่อตรวจสอบสถานะ"], ["Refund issued", "ดำเนินการคืนเงินแล้ว", "Your refund has been issued to your original payment method. The time required for the funds to appear depends on your card issuer.", "เราได้ดำเนินการคืนเงินไปยังช่องทางชำระเงินเดิมแล้ว ระยะเวลาที่ได้รับเงินขึ้นอยู่กับผู้ออกบัตร"], ["Technical issue — apology", "ขออภัยสำหรับปัญหาทางเทคนิค", "We apologize for the inconvenience. We are investigating a technical issue affecting your checkout. Thank you for your patience and understanding.", "ขออภัยในความไม่สะดวก เรากำลังตรวจสอบปัญหาทางเทคนิคที่ส่งผลต่อการชำระเงินของคุณ ขอบคุณที่รอและเข้าใจครับ"]];
+ const rows=byId('vipMessageRows'),titles=byId('vipMessageTitles'),all=byId('vipMessageAllText');
+ const list=byId('vipMessageList'),feedback=byId('vipMessageFeedback');
+ let lang='en',visible=true,open=new Set(),refs=[],copyGeneration=0;
+ const words={en:{heading:'Customer Message Templates',hideTitles:'Collapse all titles',showTitles:'Expand all titles',hideText:'Collapse all text',showText:'Expand all text',copy:'Copy',copied:'Copied to clipboard.',copyFailed:'Copy unavailable. Select the expanded message and copy manually.',caution:'Verify the actual payment, order or VIP status before copying a status-specific message. Use “Safe to retry” only after confirming restart eligibility. Messages are never sent automatically.'},
+ th:{heading:'ข้อความสำหรับลูกค้า',hideTitles:'ย่อหัวข้อทั้งหมด',showTitles:'แสดงหัวข้อทั้งหมด',hideText:'ย่อข้อความทั้งหมด',showText:'แสดงข้อความทั้งหมด',copy:'คัดลอก',copied:'คัดลอกข้อความแล้ว',copyFailed:'ไม่สามารถคัดลอกอัตโนมัติได้ กรุณาเลือกข้อความที่เปิดอยู่แล้วคัดลอกด้วยตนเอง',caution:'ตรวจสอบสถานะการชำระเงิน คำสั่งซื้อ หรือรหัส VIP จริงก่อนคัดลอกข้อความตามสถานะ ใช้ข้อความให้ลองชำระเงินใหม่เฉพาะเมื่อยืนยันว่าดำเนินการใหม่ได้อย่างปลอดภัย ระบบไม่ส่งข้อความให้ลูกค้าโดยอัตโนมัติ'}};
+ const messageText=i=>messages[i][lang==='th'?3:2]+'\n\n— CHAYNOVA Athletics';
+ const heading=i=>messages[i][lang==='th'?1:0];
+ function render(){
+  const w=words[lang];panel.lang=lang;
+  byId('vipMessageHeading').textContent=w.heading;
+  byId('vipMessageCaution').textContent=w.caution;
+  byId('vipMessageEn').setAttribute('aria-pressed',String(lang==='en'));
+  byId('vipMessageTh').setAttribute('aria-pressed',String(lang==='th'));
+  list.hidden=!visible;
+  titles.textContent=visible?w.hideTitles:w.showTitles;titles.setAttribute('aria-expanded',String(visible));
+  const complete=open.size===messages.length;
+  all.textContent=complete?w.hideText:w.showText;all.setAttribute('aria-expanded',String(complete));
+  refs.forEach((ref,i)=>{
+   ref.title.textContent=heading(i);ref.title.setAttribute('aria-expanded',String(open.has(i)));
+   ref.copy.textContent=w.copy;ref.copy.setAttribute('aria-label',w.copy+' — '+heading(i));
+   ref.body.textContent=messageText(i);ref.body.hidden=!open.has(i);
+  });
+ }
+ function fallbackCopy(text){
+  const selection=document.getSelection?.(),saved=[];
+  if(selection)for(let i=0;i<selection.rangeCount;i++)saved.push(selection.getRangeAt(i).cloneRange());
+  const focus=document.activeElement;
+  const input=document.createElement('textarea');input.value=text;input.setAttribute('readonly','');
+  input.style.position='fixed';input.style.left='-9999px';input.style.top='0';
+  document.body.append(input);
+  try{input.select();return typeof document.execCommand==='function'&&document.execCommand('copy')===true;}
+  catch{return false;}
+  finally{input.remove();if(focus?.focus)focus.focus({preventScroll:true});if(selection){selection.removeAllRanges();saved.forEach(r=>selection.addRange(r));}}
+ }
+ async function copy(i){
+  const text=messageText(i),gen=++copyGeneration;
+  let ok=false;
+  try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);ok=true;}else ok=fallbackCopy(text);}
+  catch{ok=fallbackCopy(text);}
+  if(gen!==copyGeneration)return;
+  if(!ok){visible=true;open.add(i);render();}
+  feedback.textContent=ok?words[lang].copied:words[lang].copyFailed;
+ }
+ messages.forEach((_,i)=>{
+  const item=document.createElement('div');item.className='vip-msg-item';
+  const row=document.createElement('div');row.className='vip-msg-row';
+  const title=document.createElement('button');title.type='button';title.className='vip-msg-title';
+  title.setAttribute('aria-controls','vipMessageBody'+i);
+  title.addEventListener('click',()=>{open.has(i)?open.delete(i):open.add(i);render();});
+  const button=document.createElement('button');button.type='button';button.className='vip-msg-copy';
+  button.addEventListener('click',()=>copy(i));
+  const body=document.createElement('div');body.className='vip-msg-body';body.id='vipMessageBody'+i;body.hidden=true;
+  row.append(title,button);item.append(row,body);rows.append(item);refs.push({title,copy:button,body});
+ });
+ titles.addEventListener('click',()=>{visible=!visible;open.clear();render();});
+ all.addEventListener('click',()=>{open=open.size===messages.length?new Set():new Set(messages.map((_,i)=>i));render();});
+ for(const [id,value] of [['vipMessageEn','en'],['vipMessageTh','th']]){
+  byId(id).addEventListener('click',()=>{lang=value;copyGeneration++;feedback.textContent='';render();});
+ }
+ render();
+})();
+</script>
 </body>
 </html>
