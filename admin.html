@@ -516,6 +516,15 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
 #cn-order-search .hover-short {display:inline-block;padding:1px 3px!important;margin:0!important;min-height:0!important;border:0!important;background:transparent!important;color:#3f6890!important;font:inherit;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px;cursor:pointer;white-space:nowrap;}
 #cn-order-search .hover-short:hover,#cn-order-search .hover-short:focus-visible {color:#244c6a!important;background:#eaf1f6!important;outline:1px solid #a7bccb;outline-offset:1px;}
 #phase1-combine-orders[hidden] {display:none!important;}
+#phase1-order-panel .phase1-order-secondary-actions {display:flex;justify-content:flex-start;margin:-4px 0 8px;}
+#phase1-order-panel .phase1-order-secondary-actions button {margin:0;padding:6px 10px;min-height:30px;font-size:12px;font-weight:600;background:#f3f5ef;border-color:#c8d1c8;color:#53615b;}
+#phase1-order-panel .phase1-order-secondary-actions button:hover,#phase1-order-panel .phase1-order-secondary-actions button:focus-visible {background:#e2e8e1;color:#26332f;}
+#phase1-order-button-guide {margin:8px 0 12px;padding:10px 12px;border:1px solid #c8d1c8;border-radius:8px;background:#f3f5ef;font-size:13px;}
+#phase1-order-button-guide[hidden] {display:none!important;}
+#phase1-order-button-guide dl {margin:0;}
+#phase1-order-button-guide dt {font-weight:700;margin:8px 0 2px;}
+#phase1-order-button-guide dt:first-child {margin-top:0;}
+#phase1-order-button-guide dd {margin:0;color:#53615b;}
 /* The shared order ID tooltip remains visible even when Inventory is collapsed. */
 #phase1-order-panel #inventoryHoverNested .hover-identity {display:inline;padding:0 1px!important;margin:0!important;min-height:0!important;border:0!important;background:transparent!important;color:inherit!important;font:inherit;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px;cursor:pointer;text-align:left;white-space:inherit;}
 #phase1-order-panel #inventoryHoverNested .hover-identity:hover,#phase1-order-panel #inventoryHoverNested .hover-identity:focus-visible {color:#244c6a!important;background:#eaf1f6!important;outline:1px solid #a7bccb;outline-offset:1px;}
@@ -1162,17 +1171,26 @@ function installPhase1OrderPanel(){
                 Mark delivered
             </button>
 
+            <button type="button" id="phase1-order-button-guide-open"
+                    aria-controls="phase1-order-button-guide" aria-expanded="false">
+                Button guide
+            </button>
+
             <button type="button"
                     data-order-action="HELP">
                 Order help
             </button>
         </div>
+        <div class="phase1-order-secondary-actions">
+            <button type="button" id="phase1-order-clear">
+                Clear customer details
+            </button>
+        </div>
 
         <p id="phase1-order-button-hint" class="muted" aria-live="polite" style="box-sizing:border-box; height:3.5em; min-height:3.5em; max-height:3.5em; overflow:auto; margin:8px 0; overflow-anchor:none;"></p>
-        <details id="phase1-order-button-guide">
-            <summary>Button guide</summary>
+        <section id="phase1-order-button-guide" aria-label="Button guide" hidden>
             <dl id="phase1-order-button-guide-list"></dl>
-        </details>
+        </section>
         <p id="phase1-order-mail-load-status" role="status"
            aria-live="polite"></p>
         <section id="phase1-order-track-form" hidden
@@ -1209,10 +1227,6 @@ function installPhase1OrderPanel(){
             <button type="button" id="phase1-combine-save" disabled>Save combined tracking</button>
             <p id="phase1-combine-status" role="status" aria-live="polite"></p>
         </details>
-
-        <button type="button" id="phase1-order-clear">
-            Clear customer details
-        </button>
 
         <p id="phase1-order-status"
            role="status"
@@ -1285,6 +1299,14 @@ function installPhase1OrderPanel(){
     };
     const hint=panel.querySelector("#phase1-order-button-hint");
     const guide=panel.querySelector("#phase1-order-button-guide-list");
+    const guidePanel=panel.querySelector("#phase1-order-button-guide");
+    const guideButton=panel.querySelector("#phase1-order-button-guide-open");
+    function setGuideVisible(show){
+        guidePanel.hidden=!show;
+        guideButton.setAttribute("aria-expanded",String(show));
+    }
+    guideButton.addEventListener("click",()=>setGuideVisible(guidePanel.hidden));
+    panel.addEventListener("phase1-clear",()=>setGuideVisible(false));
     for(const b of panel.querySelectorAll("button")){
         const words=hints[b.dataset.orderAction] ||
             ({
@@ -1295,6 +1317,7 @@ function installPhase1OrderPanel(){
                 "phase1-combine-save":"Assign one tracking number to two matching paid processing orders before carrier handoff.",
                 "phase1-tracking-email-open":"Review the stored carrier tracking, customer email and notification history before sending.",
                 "phase1-tracking-email-send":"Confirm and send this tracking email through Resend once. Does not change the order.",
+                "phase1-order-button-guide-open":"Show or hide descriptions of the Order Management buttons.",
                 "phase1-order-clear":"Clear customer and order details."
             })[b.id] ||
             ({to:"Copy the customer email address.",subject:"Copy the email subject.",body:"Copy the email message."})[b.dataset.orderMailCopy];
