@@ -698,6 +698,13 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
 #photoPanel .cn-photo-empty{display:grid;place-items:center;min-height:52px;border:1px dashed #d9ded5;background:#f4f5f1;border-radius:6px;color:#69746e;font-size:12px;text-align:center;padding:7px}
 @media(max-width:820px){#photoPanel .cn-photo-main-grid,#photoPanel .cn-photo-other-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:540px){#photoPanel .cn-photo-main-grid,#photoPanel .cn-photo-other-grid{grid-template-columns:1fr}#photoPanel .cn-photo-angle-grid{grid-template-columns:1fr}#photoPanel .cn-photo-slot{padding:8px}#photoPanel .cn-photo-section-head{display:block}#photoPanel .cn-photo-section-head .cn-photo-sub{display:block}}
+
+#vipLockPanel summary{cursor:pointer}
+#vipLockPanel table{width:100%;border-collapse:collapse;font-size:13px}
+#vipLockPanel td,#vipLockPanel th{padding:9px;text-align:left;border-bottom:1px solid #d3d7d0;overflow-wrap:anywhere}
+#vipLockPanel th{background:#e8ece5}
+#vipLockPanel label input[type=checkbox]{margin-right:6px}
+#vipLockPanel [hidden]{display:none!important}
 </style>
 </head>
 
@@ -962,6 +969,34 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
         </section>
 
     </div>
+    <details class="panel" id="vipLockPanel">
+      <summary><strong>Locked VIP Codes</strong></summary>
+      <p class="muted">Review reserved invitations before releasing an abandoned checkout.
+        <button type="button" id="vipLockHelp" title="An open Stripe page alone does not prove abandonment." aria-label="VIP lock override guide" aria-expanded="false" aria-controls="vipLockGuide" style="border-radius:50%;padding:0;width:1.7em;height:1.7em;line-height:1">ⓘ</button>
+      </p>
+      <div id="vipLockGuide" class="panel" hidden>
+        <h3>Safe VIP override</h3>
+        <ol><li>Contact the customer using known contact details and verify their identity. Confirm they stopped checkout and did not pay.</li>
+        <li>Refresh, select the exact order, and review fresh Stripe evidence. An open page alone is not proof of abandonment.</li>
+        <li>Only an unpaid, uncompleted session without a payment intent is eligible. Do not override authorized, declined-with-intent, paid or uncertain payments.</li>
+        <li>Confirm both statements and type the visible phrase. The system expires that specific session and releases its reservations only after terminal evidence.</li>
+        <li>After Release is verified, ask the customer to reopen the shop and enter the same VIP code. If necessary, use Check Payment Status. No extra unlock code is needed for this approved operation.</li>
+        <li>If reconciliation is required, do not submit another payment or attempt another override. Reconcile checks existing evidence without repeating the Stripe expiration request.</li></ol>
+      </div>
+      <button type="button" id="vipLockRefresh">Refresh locks &amp; history</button>
+      <button type="button" id="vipLockReset">Reset</button>
+      <p id="vipLockStatus" class="muted" role="status" aria-live="polite">Select Refresh to load reserved VIP codes.</p>
+      <div id="vipLockRows"></div><div id="vipLockReview" class="panel" hidden>
+        <h3>Review abandoned checkout</h3><p id="vipLockEvidence"></p>
+        <label><input type="checkbox" id="vipLockIdentity" style="width:auto"> I independently verified the customer identity.</label>
+        <label><input type="checkbox" id="vipLockAbandoned" style="width:auto"> Customer confirmed they abandoned checkout without paying.</label>
+        <label for="vipLockPhrase">Type Alex2010 to confirm the override</label>
+        <input id="vipLockPhrase" autocomplete="off" placeholder="Alex2010">
+        <button type="button" class="primary" id="vipLockConfirm" disabled>Override VIP Lock</button>
+        <button type="button" id="vipLockCancel">Cancel</button>
+      </div>
+      <details><summary>Override history (latest 100)</summary><div id="vipLockHistory"></div></details>
+    </details>
     </section>
     </details>
 
@@ -2142,6 +2177,96 @@ if(document.readyState==="loading"){
     installPhase1PromotionControls();
 }
 
+// VIP override is independent of the original VIP search/registration controls.
+let vipLockGeneration=0,vipLockBusy=false,vipLockReviewed=null;
+function vipLockText(id,text){$(id).textContent=text;}
+function clearVipLockReview(){
+ vipLockReviewed=null;$('vipLockReview').hidden=true;$('vipLockIdentity').checked=false;
+ $('vipLockAbandoned').checked=false;$('vipLockPhrase').value='';vipLockText('vipLockEvidence','');vipLockControls();
+}
+function vipLockControls(){
+ $('vipLockConfirm').disabled=vipLockBusy||!vipLockReviewed||!$('vipLockIdentity').checked||
+  !$('vipLockAbandoned').checked||$('vipLockPhrase').value!=='Alex2010';
+ $('vipLockRefresh').disabled=vipLockBusy;$('vipLockReset').disabled=vipLockBusy;
+ $('vipLockRows').querySelectorAll('button').forEach(b=>b.disabled=vipLockBusy);
+ $('vipLockHistory').querySelectorAll('button').forEach(b=>b.disabled=vipLockBusy);
+}
+function resetVipLocks(signout=false){
+ if(vipLockBusy&&!signout)return;
+ vipLockGeneration++;vipLockBusy=false;clearVipLockReview();
+ $('vipLockRows').replaceChildren();$('vipLockHistory').replaceChildren();
+ $('vipLockGuide').hidden=true;$('vipLockHelp').setAttribute('aria-expanded','false');
+ if(signout)$('vipLockPanel').open=false;
+ vipLockText('vipLockStatus','Select Refresh to load reserved VIP codes.');vipLockControls();
+}
+const vipLockTime=t=>Number.isSafeInteger(t)?new Date(t*1000).toLocaleString('en-US',{timeZone:'America/New_York'}):'Not recorded';
+async function vipLockApi(body){
+ const version=sessionVersion,gen=vipLockGeneration;
+ if(!adminSecret)throw Error('Sign in required.');
+ const res=await fetch('/api/admin/vip-locks',{method:'POST',cache:'no-store',credentials:'same-origin',
+   headers:{Authorization:'Bearer '+adminSecret,'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const data=await res.json();
+ if(version!==sessionVersion||gen!==vipLockGeneration)throw Error('Session ended.');
+ if(res.status===401){logout();throw Error('Sign in required.');}
+ if(!res.ok||data.status!=='success')throw Error(data.message||'Review unavailable.');
+ return data;
+}
+function vipLockTable(target,head,records,renderRow){
+ const table=document.createElement('table'),thead=table.createTHead(),tr=thead.insertRow();
+ head.forEach(x=>{const th=document.createElement('th');th.textContent=x;tr.append(th);});
+ const tbody=table.createTBody();records.forEach(r=>renderRow(tbody.insertRow(),r));
+ const wrap=document.createElement('div');wrap.style.overflowX='auto';wrap.append(table);
+ $(target).replaceChildren(wrap);
+}
+function vipLockCell(row,value){const td=row.insertCell();td.textContent=value??'—';return td;}
+function vipLockAction(row,label,fn){const td=row.insertCell(),b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);td.append(b);}
+async function vipLockRun(fn){
+ if(vipLockBusy||!adminSecret)return;const gen=vipLockGeneration;vipLockBusy=true;vipLockControls();
+ try{await fn();}catch(e){if(gen===vipLockGeneration)vipLockText('vipLockStatus',e.message+' Refresh before retrying.');}
+ finally{if(gen===vipLockGeneration){vipLockBusy=false;vipLockControls();}}
+}
+async function vipLockRenderList(){
+ clearVipLockReview();const d=await vipLockApi({action:'list'});
+ vipLockTable('vipLockRows',['VIP code','Customer','Order ID','Payment','Scheduled expiry','Action'],d.locks,(row,r)=>{
+  vipLockCell(row,r.code);vipLockCell(row,r.full_name);vipLockCell(row,r.order_id);vipLockCell(row,r.payment_status);vipLockCell(row,vipLockTime(r.session_expires_at));
+  if(r.operation_state==='CLAIMED')vipLockAction(row,'Reconcile',()=>vipLockReconcile(r.order_id));
+  else if(r.review_available===true)vipLockAction(row,'Review',()=>vipLockReview(r.order_id));
+  else vipLockCell(row,'Protected');
+ });
+ vipLockTable('vipLockHistory',['VIP code','Order ID','Outcome','Requested (ET)','Verified (ET)','Actor','Action'],d.history,(row,r)=>{
+  vipLockCell(row,r.code);vipLockCell(row,r.order_id);vipLockCell(row,r.state==='CLAIMED'?'Reconciliation required':r.state);
+  vipLockCell(row,vipLockTime(r.claimed_at));vipLockCell(row,vipLockTime(r.verified_at));vipLockCell(row,r.actor==='SHARED_ADMIN'?'Administrator (shared login)':r.actor);
+  if(r.state==='CLAIMED')vipLockAction(row,'Reconcile',()=>vipLockReconcile(r.order_id));else vipLockCell(row,'—');
+ });
+ vipLockText('vipLockStatus',d.locks.length?d.locks.length+' reserved VIP code(s) shown.':'No reserved VIP codes found.');
+}
+function vipLockLoad(){return vipLockRun(vipLockRenderList);}
+function vipLockReview(id){return vipLockRun(async()=>{
+ clearVipLockReview();const r=await vipLockApi({action:'review',order_id:id});vipLockReviewed=r;
+ vipLockText('vipLockEvidence',r.code+' · '+r.customer+' · '+r.phone+' · '+r.order_id+' · $'+(r.total_cents/100).toFixed(2)+' · Stripe OPEN, unpaid, no payment intent. Review valid for 2 minutes.');
+ $('vipLockReview').hidden=false;vipLockText('vipLockStatus','Review verified. Customer confirmation is still required.');
+});}
+function vipLockReconcile(id){return vipLockRun(async()=>{
+ clearVipLockReview();const r=await vipLockApi({action:'reconcile',order_id:id});
+ const generation=vipLockGeneration;try{await vipLockRenderList();}catch{}
+ if(generation!==vipLockGeneration||!adminSecret)return;
+ vipLockText('vipLockStatus',r.outcome==='RECONCILIATION_REQUIRED'?'Still protected. No second expiration request sent.':'Release verified. Customer may retry the original valid code. Refresh for current history.');
+});}
+$('vipLockRefresh').addEventListener('click',vipLockLoad);
+$('vipLockReset').addEventListener('click',()=>resetVipLocks());
+$('vipLockCancel').addEventListener('click',clearVipLockReview);
+$('vipLockHelp').addEventListener('click',()=>{const open=$('vipLockGuide').hidden;$('vipLockGuide').hidden=!open;$('vipLockHelp').setAttribute('aria-expanded',String(open));});
+for(const id of ['vipLockIdentity','vipLockAbandoned','vipLockPhrase'])$(id).addEventListener('input',vipLockControls);
+$('vipLockConfirm').addEventListener('click',()=>vipLockRun(async()=>{
+ const r=vipLockReviewed;if(!r)return;
+ const body={action:'confirm',order_id:r.order_id,reviewed_at:r.reviewed_at,review_proof:r.review_proof,
+ phrase:$('vipLockPhrase').value,identity_verified:$('vipLockIdentity').checked,abandonment_confirmed:$('vipLockAbandoned').checked};
+ clearVipLockReview();const d=await vipLockApi(body);
+ const generation=vipLockGeneration;try{await vipLockRenderList();}catch{}
+ if(generation!==vipLockGeneration||!adminSecret)return;
+ vipLockText('vipLockStatus',d.outcome==='RELEASED'?'Release verified. Customer may reopen the shop and enter their original valid code. Refresh history.':'Outcome requires reconciliation. Do not retry payment. Refresh history and select Reconcile.');
+}));
+
 async function api(command) {
     const version = sessionVersion;
 
@@ -2193,6 +2318,7 @@ function notifyCommand(message, error = false) {
 }
 
 function logout() {
+    resetVipLocks(true);
     document.getElementById("phase1-order-panel")
         ?.dispatchEvent(new Event("phase1-clear"));
 

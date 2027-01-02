@@ -473,7 +473,7 @@ footer {
         <summary>Need help after your invitation session expires?</summary>
         <p>Give CHAYNOVA Support this checkout reference:</p>
         <p><code id="checkoutRecoveryReference" style="overflow-wrap:anywhere;"></code></p>
-        <p>After Support independently verifies your checkout, re-apply your original TRAVEL invitation above. Then paste the one-time recovery code supplied privately by Support.</p>
+        <p>If Support has released an abandoned checkout, re-apply your original TRAVEL invitation above and check payment status. Other recovery situations may still require the one-time recovery code supplied privately by Support.</p>
         <label for="checkoutRecoveryCode">One-time recovery code</label>
         <input id="checkoutRecoveryCode" type="password" maxlength="64"
                autocomplete="off" autocapitalize="none" spellcheck="false"
@@ -782,6 +782,7 @@ function checkoutSafetyBlocked(){
 }
 
 let customerRecoveryController=null;
+let checkRecoveryAfterVip=null;
 
 function refreshCustomerRecovery(){
     if(customerRecoveryController){
@@ -887,6 +888,12 @@ function initializeCustomerRecovery(){
         }
         syncSecurePaymentButton();
     }
+
+    checkRecoveryAfterVip=async()=>{
+        if(navigator.onLine===false || !checkoutSafety.snapshot().recoverable ||
+           customerRecoveryController.snapshot().busy) return;
+        await checkRecovery();
+    };
 
     button.addEventListener("click",async()=>{
         if(button.disabled)return;
@@ -1606,6 +1613,9 @@ async function applyDiscount() {
     if (!accepted && !vipShoppingAllowed()) {
       message.textContent =
         "Unable to apply invitation. Please check your code.";
+    }
+    if(accepted && vipShoppingAllowed() && typeof checkRecoveryAfterVip==="function"){
+      await checkRecoveryAfterVip();
     }
   }
 }

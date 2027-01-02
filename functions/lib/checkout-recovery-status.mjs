@@ -1,3 +1,4 @@
+import {auditedVipRestart} from "./vip-lock-override.mjs";
 import {verifyOpenCheckoutResume} from "./stripe-resume-verification.mjs";
 import {verifyTerminalPayment} from "./stripe-terminal-verification.mjs";
 import {authorizeTravelCheckout} from "./travel-checkout-access.mjs";
@@ -33,6 +34,7 @@ export function createCheckoutRecoveryStatus({
     readSession=getSession,
     verifyIdentity=verifyReservationRequestIdentity,
     verifyTerminal=verifyTerminalPayment,
+    verifyAuditedRestart=auditedVipRestart,
     verifyResume=verifyOpenCheckoutResume,
     readPurchasing=publicCheckoutState,
     authorizeTravel=authorizeTravelCheckout,
@@ -140,6 +142,12 @@ export function createCheckoutRecoveryStatus({
             session.owner,
             requestKey
         ).first();
+
+        // Only an audited, verified early-expiration operation can bypass the
+        // old token binding (VIP re-application rotates the session token).
+        // Existing ordinary recovery stays unchanged if no exact proof exists.
+        const audited=await verifyAuditedRestart(db,env,token,requestKey,session);
+        if(audited?.state==="RESTART_AUTHORIZED") return audited;
 
         const row=await readRow();
 
