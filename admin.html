@@ -705,6 +705,11 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
 #vipLockPanel th{background:#e8ece5}
 #vipLockPanel label input[type=checkbox]{margin-right:6px}
 #vipLockPanel [hidden]{display:none!important}
+#vipLockGuide .vip-guide-languages{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+#vipLockGuide .vip-guide-languages button{margin:0;padding:7px 14px;font-size:13px;min-height:44px}
+#vipLockGuide .vip-guide-languages button[aria-pressed="true"]{background:#365e50;color:white;border-color:#365e50}
+#vipLockGuide ol{line-height:1.6;padding-inline-start:24px}
+#vipLockGuide li+li{margin-top:6px}
 </style>
 </head>
 
@@ -975,6 +980,11 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
         <button type="button" id="vipLockHelp" title="An open Stripe page alone does not prove abandonment." aria-label="VIP lock override guide" aria-expanded="false" aria-controls="vipLockGuide" style="border-radius:50%;padding:0;width:1.7em;height:1.7em;line-height:1">ⓘ</button>
       </p>
       <div id="vipLockGuide" class="panel" hidden>
+        <div class="vip-guide-languages" role="group" aria-label="Guide language / ภาษาคู่มือ">
+          <button type="button" id="vipLockGuideEn" lang="en" aria-pressed="true" aria-controls="vipLockGuideEnglish">English</button>
+          <button type="button" id="vipLockGuideTh" lang="th" aria-pressed="false" aria-controls="vipLockGuideThai">ไทย</button>
+        </div>
+        <div id="vipLockGuideEnglish" lang="en">
         <h3>Safe VIP override</h3>
         <ol><li>Contact the customer using known contact details and verify their identity. Confirm they stopped checkout and did not pay.</li>
         <li>Refresh, select the exact order, and review fresh Stripe evidence. An open page alone is not proof of abandonment.</li>
@@ -982,6 +992,18 @@ summary {min-height:44px;padding:10px 0;cursor:pointer;}
         <li>Confirm both statements and type the visible phrase. The system expires that specific session and releases its reservations only after terminal evidence.</li>
         <li>After Release is verified, ask the customer to reopen the shop and enter the same VIP code. If necessary, use Check Payment Status. No extra unlock code is needed for this approved operation.</li>
         <li>If reconciliation is required, do not submit another payment or attempt another override. Reconcile checks existing evidence without repeating the Stripe expiration request.</li></ol>
+        </div>
+        <div id="vipLockGuideThai" lang="th" hidden>
+          <h3>การปลดล็อก VIP อย่างปลอดภัย</h3>
+          <ol>
+            <li>ติดต่อลูกค้าผ่านข้อมูลติดต่อที่ทราบอยู่แล้วและยืนยันตัวตนของลูกค้า ตรวจสอบว่าลูกค้าหยุดขั้นตอนการสั่งซื้อจริงและยังไม่ได้ชำระเงิน</li>
+            <li>กด Refresh เลือกคำสั่งซื้อที่ตรงกัน และตรวจสอบหลักฐานการชำระเงินล่าสุดจาก Stripe การที่หน้าชำระเงินยังเปิดอยู่เพียงอย่างเดียวไม่ใช่หลักฐานว่าลูกค้ายกเลิกการชำระเงินแล้ว</li>
+            <li>ปลดล็อกได้เฉพาะเซสชันที่ยังไม่ได้ชำระเงิน ยังไม่เสร็จสมบูรณ์ และไม่มี Payment Intent เท่านั้น ห้ามปลดล็อกรายการที่ได้รับการอนุมัติวงเงินแล้ว ถูกปฏิเสธแต่มี Payment Intent ชำระเงินแล้ว หรือยังไม่ทราบสถานะที่แน่ชัด</li>
+            <li>ยืนยันทั้งสองช่องและพิมพ์ข้อความยืนยันที่แสดงบนหน้าจอ ระบบจะทำให้เซสชันนั้นหมดอายุ และปล่อยการจองสินค้าและรหัส VIP เฉพาะเมื่อมีหลักฐานยืนยันสถานะสิ้นสุดแล้วเท่านั้น</li>
+            <li>หลังจากระบบยืนยัน Release สำเร็จ ให้ลูกค้าเปิดหน้าร้านใหม่และกรอกรหัส VIP เดิม หากจำเป็น ให้ใช้ Check Payment Status ไม่ต้องสร้างรหัสปลดล็อกเพิ่มเติมสำหรับการดำเนินการที่ได้รับอนุมัตินี้</li>
+            <li>หากระบบแจ้งว่าต้องตรวจสอบกระทบยอด (Reconciliation required) ห้ามให้ลูกค้าชำระเงินซ้ำหรือปลดล็อกอีกครั้ง ปุ่ม Reconcile ใช้ตรวจสอบหลักฐานเดิมโดยไม่ส่งคำขอให้เซสชัน Stripe หมดอายุซ้ำ</li>
+          </ol>
+        </div>
       </div>
       <button type="button" id="vipLockRefresh">Refresh locks &amp; history</button>
       <button type="button" id="vipLockReset">Reset</button>
@@ -2256,6 +2278,18 @@ $('vipLockRefresh').addEventListener('click',vipLockLoad);
 $('vipLockReset').addEventListener('click',()=>resetVipLocks());
 $('vipLockCancel').addEventListener('click',clearVipLockReview);
 $('vipLockHelp').addEventListener('click',()=>{const open=$('vipLockGuide').hidden;$('vipLockGuide').hidden=!open;$('vipLockHelp').setAttribute('aria-expanded',String(open));});
+// Guide language is presentation only; never call the VIP API or change review state.
+function setVipLockGuideLanguage(language){
+ const thai=language==='th';
+ $('vipLockGuideEnglish').hidden=thai;
+ $('vipLockGuideThai').hidden=!thai;
+ $('vipLockGuideEn').setAttribute('aria-pressed',String(!thai));
+ $('vipLockGuideTh').setAttribute('aria-pressed',String(thai));
+ $('vipLockHelp').setAttribute('title',thai?'การที่หน้า Stripe ยังเปิดอยู่เพียงอย่างเดียว ไม่ได้ยืนยันว่าลูกค้ายกเลิกการชำระเงินแล้ว':'An open Stripe page alone does not prove abandonment.');
+ $('vipLockHelp').setAttribute('aria-label',thai?'คู่มือการปลดล็อก VIP':'VIP lock override guide');
+}
+$('vipLockGuideEn').addEventListener('click',()=>setVipLockGuideLanguage('en'));
+$('vipLockGuideTh').addEventListener('click',()=>setVipLockGuideLanguage('th'));
 for(const id of ['vipLockIdentity','vipLockAbandoned','vipLockPhrase'])$(id).addEventListener('input',vipLockControls);
 $('vipLockConfirm').addEventListener('click',()=>vipLockRun(async()=>{
  const r=vipLockReviewed;if(!r)return;
