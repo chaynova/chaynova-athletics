@@ -1099,6 +1099,10 @@ function installPhase1OrderPanel(){
                 Switch to USPS
             </button>
 
+            <button type="button" id="phase1-combine-open">
+                Combine Orders
+            </button>
+
             <button type="button"
                     data-order-action="PROCESS">
                 Mark processing
@@ -1150,7 +1154,7 @@ function installPhase1OrderPanel(){
         </section>
 
         <details id="phase1-combine-orders" style="margin:12px 0;padding:12px;border:1px solid #c8d1c8;border-radius:8px;">
-            <summary>Combine two orders before shipping</summary>
+            <summary>Combine Orders</summary>
             <p class="muted">Review both orders before combining. They must be paid and processing, with the same customer, recipient, delivery address and eligible delivery service.</p>
             <label for="phase1-combine-first-id">First order ID</label>
             <input id="phase1-combine-first-id" type="text" maxlength="128" autocomplete="off">
@@ -1250,6 +1254,7 @@ function installPhase1OrderPanel(){
             ({
                 "phase1-order-mail-load":"Register UPS or FedEx tracking and prepare a manual customer email.",
                 "phase1-order-track-save":"Save the confirmed carrier tracking reference without changing delivery method.",
+                "phase1-combine-open":"Open Combine Orders and use the entered order ID. No orders are changed.",
                 "phase1-combine-review":"Read and compare both orders before assigning a shared tracking number.",
                 "phase1-combine-save":"Assign one tracking number to two matching paid processing orders before carrier handoff.",
                 "phase1-tracking-email-open":"Review the stored carrier tracking, customer email and notification history before sending.",
@@ -1628,6 +1633,7 @@ function installPhase1OrderPanel(){
     // Preview-first combined tracking. Both order IDs are visible in this
     // section, and the existing authenticated ORDER/INFO requests are read-only.
     const combineRoot=panel.querySelector("#phase1-combine-orders");
+    const combineOpen=panel.querySelector("#phase1-combine-open");
     const combineFirst=panel.querySelector("#phase1-combine-first-id");
     const combineSecond=panel.querySelector("#phase1-combine-second-id");
     const combineCarrier=panel.querySelector("#phase1-combine-carrier");
@@ -1657,8 +1663,29 @@ function installPhase1OrderPanel(){
         combineFirst.value=idInput.value.trim();combineSecond.value="";
         combineTracking.value="";
     });
+    combineOpen.addEventListener("click",()=>{
+        if(busy||!adminSecret)return;
+        const id=idInput.value.trim();
+        if(id&&!validCombineId(id)){
+            invalidateCombineReview("Enter a valid first order ID.");
+            combineRoot.open=true;
+            combineRoot.scrollIntoView({block:"start",behavior:"auto"});
+            idInput.focus({preventScroll:true});
+            return;
+        }
+        if(id&&combineFirst.value.trim()!==id){
+            invalidateCombineReview("Review both orders again.");
+            combineFirst.value=id;
+            combineSecond.value="";
+            combineTracking.value="";
+        }
+        combineRoot.open=true;
+        combineRoot.scrollIntoView({block:"start",behavior:"auto"});
+        (combineFirst.value.trim()&&!combineSecond.value.trim()?combineSecond:combineFirst).focus({preventScroll:true});
+    });
     combineRoot.addEventListener("toggle",()=>{
-        if(combineRoot.open&&!combineFirst.value.trim())combineFirst.value=idInput.value.trim();
+        const id=idInput.value.trim();
+        if(combineRoot.open&&!combineFirst.value.trim()&&validCombineId(id))combineFirst.value=id;
     });
     panel.addEventListener("phase1-clear",clearCombine);
     combineFirst.addEventListener("input",()=>invalidateCombineReview("Review both orders again."));
@@ -2877,7 +2904,7 @@ deliveryHelpButton.addEventListener("click", () =>
     "ORDER/COMBINE/<FIRST ORDER ID>/<SECOND ORDER ID>/USPS/<USPS TRACKING>",
     "Assign one tracking number to two orders in the same parcel.",
     "ใช้เลขติดตามเดียวกันกับสองคำสั่งซื้อในพัสดุเดียว",
-    "Use ORDER/INFO for both IDs first; the dashboard “Combine two orders before shipping” review is recommended. Both must be distinct, live PAID, PROCESSING, same eligible carrier service, exact shipping address, verified email and final recipient. First may be untracked or already have this exact reference; second must be untracked. No third order may use it; existing tracking notification records can block the change. Same physical parcel only. Does not mark shipped, charge, consume stock or email; dispatch then mark each shipped and review each email separately.",
+    "Use ORDER/INFO for both IDs first; the dashboard “Combine Orders” review is recommended. Both must be distinct, live PAID, PROCESSING, same eligible carrier service, exact shipping address, verified email and final recipient. First may be untracked or already have this exact reference; second must be untracked. No third order may use it; existing tracking notification records can block the change. Same physical parcel only. Does not mark shipped, charge, consume stock or email; dispatch then mark each shipped and review each email separately.",
     "ใช้ ORDER/INFO ตรวจทั้งสองรหัสก่อน แนะนำหน้าตรวจสอบ Combine Orders ทั้งสองต้องเป็นคนละคำสั่งซื้อ ชำระเงินจริงแล้ว สถานะ PROCESSING บริการขนส่งเดียวกัน ที่อยู่ตรงกันทุกส่วน อีเมลและชื่อผู้รับที่ยืนยันแล้วตรงกัน รายการแรกไม่มีเลขหรือมีเลขเดียวกันนี้ รายการที่สองต้องไม่มีเลข ห้ามมีรายการที่สามใช้เลขนี้ ประวัติอีเมลติดตามอาจทำให้ไม่อนุญาต ใช้เมื่ออยู่ในพัสดุเดียวจริง ไม่เปลี่ยนสถานะส่ง ไม่เก็บเงิน ไม่ตัดสต็อก และไม่ส่งอีเมล หลังส่งจริงให้เปลี่ยนสถานะและตรวจอีเมลของแต่ละรายการแยกกัน"
   ],
   [
